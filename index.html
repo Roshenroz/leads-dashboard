@@ -478,7 +478,8 @@ async function send(req,okMsg,backTo){
 function openNote(l){
   $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>הערה: ${E(l.name)}</h3><div style="color:var(--muted);font-size:13px">${E(l.id)} · ההערה תיכנס ל"יומן הערות" עם השם שלך והשעה</div>
   <div class="sec"><textarea class="notebox" id="noteText" maxlength="2000"></textarea></div><div class="ferr" id="ferr"></div>
-  <div class="bar"><button class="btn" id="fsave">שמור הערה</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
+  <div class="bar"><button class="btn" id="fsave">שמור הערה</button><button class="btn ghost" id="fcancel">ביטול</button></div>
+  <div class="sec"><h4>הערות קיימות (לקריאה בלבד)</h4>${l.remarks?`<div class="note" style="white-space:pre-wrap"><div class="d">הערות</div>${E(l.remarks)}</div>`:""}${l.notes.map(n=>`<div class="note"><div class="d">${fd(n.d)} · ${E(n.a)}</div>${E(n.x)}</div>`).join("")}${!l.remarks&&!l.notes.length?"<div style='color:var(--muted)'>אין הערות עדיין</div>":""}</div>`;
   $("fcancel").onclick=()=>card(l.id);
   $("fsave").onclick=()=>{const x=$("noteText").value.trim();if(!x){$("ferr").textContent="ההערה ריקה";return}
     send(Object.assign(baseReq("note",l.id),{note:x}),"ההערה נשמרה כבקשה ותיכנס ליומן אחרי שהסוכן יעדכן את הקובץ.",l.id)};
