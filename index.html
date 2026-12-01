@@ -360,7 +360,7 @@ const FIELDS=[
   ["contact","אשת קשר בחברה","select",()=>C.lists.contactPeople],
   ["status","סטטוס ליד","select",()=>STATUSES],
   ["reason","סיבה לא רלוונטי","select",()=>C.notRelevantReasons],
-  ["remarks","הערות","area"],
+  ["remarks","הערות","area",null,2],   // 2 = locked on every lead (אביטל 11:27): new notes only through "הוספת הערה"
   ["src","מקור הגעה","select",()=>C.lists.sources,1],
   ["medium","אמצעי תקשורת","combo",()=>uniq(LEADS.map(l=>l.medium)),1],
   ["campaign","קמפיין","combo",()=>uniq(LEADS.map(l=>l.campaign)),1],
@@ -391,7 +391,7 @@ async function reqDetails(p){
 const fv=v=>v===true?"☑":v===false?"☐":v===""||v==null?"(ריק)":String(v);
 function describe(r){
   if(r.kind==="note")return "הערה: "+E(r.note);
-  if(r.kind==="new")return "ליד חדש: "+E(r.fields["שם ליד"]||"");
+  if(r.kind==="new")return "ליד חדש: "+E(r.fields["שם ליד"]||"")+(r.note?" · הערה: "+E(r.note):"");
   if(r.kind==="resolve")return "סימון כנבדק: "+E((r.flags||[]).join(", "))+(r.note?" · "+E(r.note):"");
   if(r.kind==="merge")return `איחוד: ${E(r.mergeId)} יאוחד לתוך ${E(r.leadId)}`;
   return (r.changes||[]).map(c=>`${E(c.field)}: ${E(fv(c.old))} ← ${E(fv(c.new))}`).join("<br>")+(r.reasonNote?`<br>פירוט: ${E(r.reasonNote)}`:"");
@@ -401,6 +401,8 @@ function formHtml(l,isNew){
   const auto=!isNew&&!l.manual;
   const rows=FIELDS.map(([k,h,kind,opts,lockA])=>{
     const v=k==="evDate"?ymd(l.evDate):(l[k]||"");
+    if(lockA===2&&isNew)return "";
+    if(lockA===2)return `<label>${E(h)}</label><div class="lock" style="white-space:pre-wrap" title="הערות קיימות נעולות. הערה חדשה: כפתור &quot;הוספת הערה&quot;">${E(v)||"—"}</div>`;
     if(auto&&lockA)return `<label>${E(h)}</label><div class="lock" title="ליד שנכנס אוטומטית: השדה נעול">${E(v)||"—"}</div>`;
     const id="f_"+k; let inp;
     if(kind==="select"){const o=opts();inp=`<select id="${id}"><option value=""></option>${o.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}${v&&!o.includes(v)?`<option selected>${E(v)}</option>`:""}</select>`}
@@ -409,7 +411,7 @@ function formHtml(l,isNew){
     else inp=`<input id="${id}" type="${kind}" value="${E(v)}"${kind==="tel"||kind==="email"?' dir="ltr"':""}>`;
     return `<label for="${id}">${E(h)}${!auto&&REQUIRED.includes(k)?' <span style="color:var(--warn)">*</span>':""}</label><div>${inp}</div>`+(k==="reason"?`<label for="f_reasonNote" class="rn">פירוט ל"אחר"</label><div class="rn"><input id="f_reasonNote" maxlength="200" placeholder="נכתב ללוג הפעילות"></div>`:"");
   }).join("");
-  return `<div class="form">${rows}</div><div class="sec"><h4>שלבים</h4><div class="stages stg">${STAGES.map((s,i)=>`<label><input type="checkbox" data-stage="${i}" ${l.stages[i]?"checked":""}> ${E(s)}</label>`).join("")}</div></div>`;
+  return `<div class="form">${rows}${isNew?`<label for="f_note">הערה</label><div><textarea id="f_note" maxlength="2000" placeholder="תיכנס ליומן ההערות כהערה הראשונה"></textarea></div>`:""}</div><div class="sec"><h4>שלבים</h4><div class="stages stg">${STAGES.map((s,i)=>`<label><input type="checkbox" data-stage="${i}" ${l.stages[i]?"checked":""}> ${E(s)}</label>`).join("")}</div></div>`;
 }
 function syncReason(){ // the reason applies only to "לא רלוונטי"; "אחר" also asks for a short text (D-006)
   const st=$("f_status"),rs=$("f_reason");if(!st||!rs)return;
@@ -429,7 +431,8 @@ function openForm(l,isNew){
 }
 function readForm(l,isNew){
   const out={},auto=!isNew&&!l.manual;
-  FIELDS.forEach(([k,h,kind,o,lockA])=>{if(auto&&lockA)return;const el=$("f_"+k);out[k]=el?el.value.trim():""});
+  FIELDS.forEach(([k,h,kind,o,lockA])=>{if((auto&&lockA)||lockA===2)return;const el=$("f_"+k);out[k]=el?el.value.trim():""});
+  if(isNew)out.note=($("f_note")||{}).value?.trim()||"";
   out.stages=STAGES.map((_,i)=>document.querySelector(`[data-stage="${i}"]`).checked);
   out.reasonNote=($("f_reasonNote")||{}).value?.trim()||"";
   return out;
@@ -457,7 +460,7 @@ async function saveForm(l,isNew){
   let req;
   if(isNew){
     const fields={};FIELDS.forEach(([k,h])=>{if(f[k])fields[h]=f[k]});STAGES.forEach((s,i)=>fields[s]=f.stages[i]);
-    req=Object.assign(baseReq("new"),{fields,reasonNote:f.reasonNote||undefined});
+    req=Object.assign(baseReq("new"),{fields,reasonNote:f.reasonNote||undefined,note:f.note||undefined});
   }else{
     const changes=[];
     FIELDS.forEach(([k,h])=>{if(!(k in f))return;const old=k==="evDate"?ymd(l.evDate):(l[k]||"");if(f[k]!==old)changes.push({field:h,old,new:f[k]})});
