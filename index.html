@@ -307,7 +307,7 @@ function kpis(list){
 }
 
 /* ---------- table ---------- */
-const COLS=[["id","מזהה"],["created","תאריך כניסה"],["name","שם"],["phone","טלפון"],["type","סוג ליד"],["evType","סוג אירוע"],["project","סוג פרויקט"],["status","סטטוס"],["src","מקור"],["remarks","הערות"],["flags","דורש בדיקה"]];
+const COLS=[["id","מזהה"],["created","תאריך כניסה"],["name","שם"],["phone","טלפון"],["type","סוג ליד"],["evType","סוג אירוע"],["city","עיר"],["project","סוג פרויקט"],["status","סטטוס"],["src","מקור"],["remarks","הערות"],["flags","דורש בדיקה"]];
 function focusFilter(l){
   if(!S.focus)return true; const {key,val,extra}=S.focus;
   if(key==="kpi")return KP[val][1](l);
@@ -325,7 +325,7 @@ function table(list){
   const sc=count(list.filter(focusFilter),l=>l.status,STATUSES).filter(x=>x[1]);
   $("chips").innerHTML=`<button class="chip ${S.chip?"":"on"}" data-chip="">הכל</button>`+sc.map(([s,c])=>`<button class="chip ${S.chip===s?"on":""}" data-chip="${E(s)}">${E(s)} (${c})</button>`).join("");
   $("tbl").innerHTML=`<thead><tr>${COLS.map(([k,h])=>`<th data-sort="${k}"${k==="evType"?' class="ctr"':""}>${h}${S.sort===k?(S.dir>0?" ▲":" ▼"):""}</th>`).join("")}</tr></thead><tbody>`+
-    rows.map(l=>{return `<tr data-id="${E(l.id)}"><td>${E(l.id)}${pendingFor(l.id).length?`<span class="pend" data-tip="יש בקשת עדכון שממתינה לסוכן">ממתין</span>`:""}</td><td>${fd(l.created)}</td><td class="nm" title="${E(l.name)}"><b>${E(l.name)}</b></td><td dir="ltr" style="text-align:end">${E(l.phone)}</td><td>${E(l.type)}</td><td class="ctr">${E(l.evType)}</td><td>${E(l.project)}</td><td><span class="st">${E(l.status)}</span></td><td>${E(l.src)}</td><td class="rm" title="${E(latestNote(l))}">${E(latestNote(l))}</td><td class="flag">${l.flags.length?"⚠ "+E(l.flags.join("; ")):""}</td></tr>`}).join("")+`</tbody>`;
+    rows.map(l=>{return `<tr data-id="${E(l.id)}"><td>${E(l.id)}${pendingFor(l.id).length?`<span class="pend" data-tip="יש בקשת עדכון שממתינה לסוכן">ממתין</span>`:""}</td><td>${fd(l.created)}</td><td class="nm" title="${E(l.name)}"><b>${E(l.name)}</b></td><td dir="ltr" style="text-align:end">${E(l.phone)}</td><td>${E(l.type)}</td><td class="ctr">${E(l.evType)}</td><td>${E(l.city)}</td><td>${E(l.project)}</td><td><span class="st">${E(l.status)}</span></td><td>${E(l.src)}</td><td class="rm" title="${E(latestNote(l))}">${E(latestNote(l))}</td><td class="flag">${l.flags.length?"⚠ "+E(l.flags.join("; ")):""}</td></tr>`}).join("")+`</tbody>`;
 }
 
 /* ---------- lead card ---------- */
