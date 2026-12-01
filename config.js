@@ -1,9 +1,9 @@
 // Public configuration of the leads dashboard. Nothing here is a secret:
 // the ids below only work for a user who signs in with a company account that has access.
 window.LEADS_CONFIG = {
-  // Entra app registration (single tenant, SPA). Filled in after אביטל registers the app.
-  clientId: "",
-  tenantId: "",
+  // Entra app registration (single tenant, SPA). Registered by Yael with admin@; ids sent by אביטל 01.12.
+  clientId: "e3fd9490-c4be-4975-8c1f-8756be0a5097",
+  tenantId: "d339c356-8196-4c1d-beef-49d432cbfb53",
   redirectUri: "https://roshenroz.github.io/leads-dashboard/",
   scopes: ["User.Read", "Files.ReadWrite.All"],
   // "מעקב לידים- שיווק.xlsx"
@@ -12,4 +12,7 @@ window.LEADS_CONFIG = {
   mainSheet: "מעקב לידים",
   notesSheet: "יומן הערות",
   autoRefreshMinutes: 15,
+  // D-006 (אביטל 30.11): reasons for "לא רלוונטי", same wording and order as the dropdown in column M.
+  // "אחר" also asks for a short text: M stays "אחר" and the text goes to the activity log.
+  notRelevantReasons: ["מיקום", "מחיר", "שלב בתהליך", "אחר"],
 };
