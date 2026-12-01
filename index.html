@@ -396,7 +396,7 @@ const fv=v=>v===true?"☑":v===false?"☐":v===""||v==null?"(ריק)":String(v);
 function describe(r){
   if(r.kind==="note")return "הערה: "+E(r.note);
   if(r.kind==="new")return "ליד חדש: "+E(r.fields["שם ליד"]||"")+(r.note?" · הערה: "+E(r.note):"");
-  if(r.kind==="resolve")return "סימון כנבדק: "+E((r.flags||[]).join(", "))+(r.note?" · "+E(r.note):"");
+  if(r.kind==="resolve")return "הסרת סימון: "+E((r.flags||[]).join(", "))+(r.note?" · "+E(r.note):"");
   if(r.kind==="merge")return `איחוד: ${E(r.mergeId)} יאוחד לתוך ${E(r.leadId)}`;
   return (r.changes||[]).map(c=>`${E(c.field)}: ${E(fv(c.old))} ← ${E(fv(c.new))}`).join("<br>")+(r.reasonNote?`<br>פירוט: ${E(r.reasonNote)}`:"");
 }
@@ -490,7 +490,10 @@ function openNote(l){
 }
 
 /* ---------- duplicates: related leads, "checked", merge (אביטל 01.12 10:49) ---------- */
-const DUP_FLAGS=["כפילות אפשרית (אותו טלפון)","כפילות אפשרית (אותו מייל)","שם זהה לליד אחר","פנייה חוזרת מליד שסומן כלא רלוונטי"];
+// אביטל 01.12 13:03: a repeat of the same phone/e-mail is "נרשם שוב" → "טופל"; two rows that may be one person → "לא אותו אדם" / "לאחד"
+const REG_FLAGS=["נרשם שוב","פנייה חוזרת מליד שסומן כלא רלוונטי"];
+const SAME_FLAGS=["שם זהה לליד אחר","כפילות אפשרית (אותו טלפון)","כפילות אפשרית (אותו מייל)"];
+const DUP_FLAGS=[...REG_FLAGS,...SAME_FLAGS];
 const np=v=>{let d=String(v||"").replace(/\D/g,"");if(d.startsWith("972"))d="0"+d.slice(3);return d.length>=9?d:""};
 const ne=v=>String(v||"").trim().toLowerCase();
 function related(l){
@@ -502,12 +505,13 @@ const repeats=l=>l.log.split("\n").filter(s=>s.includes("פנייה חוזרת")
 const lockedOf=l=>!CAN_EDIT||l.toOdoo==="כן";
 function flagSec(l){
   const rel=related(l),rp=repeats(l),dup=l.flags.filter(f=>DUP_FLAGS.includes(f)),lock=lockedOf(l);
+  const reg=l.flags.some(f=>REG_FLAGS.includes(f)),same=l.flags.some(f=>SAME_FLAGS.includes(f));
   let h="";
   if(l.flags.length)h+=`<div class="sec"><h4>דורש בדיקה</h4><div class="flag">⚠ ${E(l.flags.join("; "))}</div>`+
-    (dup.length&&!lock?`<div style="margin-top:8px"><button class="btn ghost" data-resolve="${E(l.id)}">בדקתי: תקין / לא אותו אדם</button></div>`:"")+`</div>`;
+    (!lock&&(reg||same)?`<div style="margin-top:8px;display:flex;gap:8px">${reg?`<button class="btn ghost" data-resolve="${E(l.id)}|reg">טופל</button>`:""}${same?`<button class="btn ghost" data-resolve="${E(l.id)}|same">לא אותו אדם</button>`:""}</div>`:"")+`</div>`;
   if(rel.length||rp.length||dup.length){
     h+=`<div class="sec"><h4>לידים קשורים</h4>`;
-    if(rp.length)h+=`<div style="font-size:12px;color:var(--muted);margin-bottom:4px">פניות חוזרות מהלוג. לפנייה חוזרת לא נפתחת שורה חדשה, ולכן אין ליד שני:</div>${rp.map(s=>`<div class="note">${E(s)}</div>`).join("")}`;
+    if(rp.length)h+=`<div style="font-size:12px;color:var(--muted);margin-bottom:4px">רישומים חוזרים מהלוג. כשאותו טלפון או מייל נרשם שוב, לא נפתחת שורה חדשה:</div>${rp.map(s=>`<div class="note">${E(s)}</div>`).join("")}`;
     h+=rel.length?rel.map(({x,why})=>`<div class="req" style="background:var(--blue-soft)"><b style="color:var(--ink)">${E(x.id)}</b> · ${E(x.name)} · נכנס ${fd(x.created)} · <span dir="ltr">${E(x.phone)}</span> · ${E(x.src||"מקור לא צוין")} · <span class="st">${E(x.status)}</span>
       <div style="color:var(--muted);margin:2px 0 6px">אותו ${why.join(", ")}${x.toOdoo==="כן"?" · הועבר לאודו":""}</div>
       <button class="btn ghost" data-open="${E(x.id)}" style="padding:2px 10px">פתיחת הכרטיס</button>${!lock&&x.toOdoo!=="כן"?` <button class="btn ghost" data-merge="${E(l.id)}|${E(x.id)}" style="padding:2px 10px">לאחד</button>`:""}</div>`).join("")
@@ -516,14 +520,15 @@ function flagSec(l){
   }
   return h;
 }
-function openResolve(l){
-  const dup=l.flags.filter(f=>DUP_FLAGS.includes(f));
-  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>סימון כנבדק: ${E(l.name)}</h3><div style="color:var(--muted);font-size:13px">${E(l.id)} · הסימונים שיוסרו מ"דורש בדיקה". בלוג יירשם מי בדקה ומתי.</div>
+function openResolve(l,mode){
+  const reg=mode==="reg",dup=l.flags.filter(f=>(reg?REG_FLAGS:SAME_FLAGS).includes(f));
+  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${reg?"טופל":"לא אותו אדם"}: ${E(l.name)}</h3><div style="color:var(--muted);font-size:13px">${E(l.id)} · ${reg?"הרישום החוזר טופל. ":"הלידים הקשורים הם אנשים שונים. "}הסימונים יוסרו מ"דורש בדיקה", ובלוג יירשם מי ומתי.</div>
   <div class="sec stg">${dup.map((f,i)=>`<label><input type="checkbox" data-rf="${i}" checked> ${E(f)}</label>`).join("")}</div>
-  <div class="sec"><label for="rnote" style="font-size:13px;color:var(--muted)">מה בדקת? (לא חובה)</label><textarea class="notebox" id="rnote" maxlength="500"></textarea></div><div class="ferr" id="ferr"></div>
+  <div class="sec"><label for="rnote" style="font-size:13px;color:var(--muted)">${reg?"מה עשית? (חובה, למשל: דיברתי איתה, לא יכלה להגיע ב-18.11 ונרשמה ל-02.12)":"הערה (לא חובה)"}</label><textarea class="notebox" id="rnote" maxlength="500"></textarea></div><div class="ferr" id="ferr"></div>
   <div class="bar"><button class="btn" id="fsave">שמור</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
   $("fcancel").onclick=()=>card(l.id);
   $("fsave").onclick=()=>{const flags=dup.filter((f,i)=>document.querySelector(`[data-rf="${i}"]`).checked);if(!flags.length){$("ferr").textContent="לא נבחר סימון";return}
+    if(reg&&!$("rnote").value.trim()){$("ferr").textContent="כתבי בקצרה מה נעשה";return}
     send(Object.assign(baseReq("resolve",l.id),{flags,note:$("rnote").value.trim()||undefined}),"נשמר כבקשה. הסימון יוסר כשהסוכן יעדכן את הקובץ.",l.id)};
   $("drawer").classList.add("open");
 }
@@ -575,7 +580,7 @@ document.addEventListener("click",e=>{
   else if(e.target.id==="dx")$("drawer").classList.remove("open");
   else if(e.target.dataset.edit){const l=LEADS.find(x=>x.id===e.target.dataset.edit);if(l)openForm(l,false)}
   else if(e.target.dataset.open)card(e.target.dataset.open);
-  else if(e.target.dataset.resolve){const l=LEADS.find(x=>x.id===e.target.dataset.resolve);if(l)openResolve(l)}
+  else if(e.target.dataset.resolve){const [id,mode]=e.target.dataset.resolve.split("|");const l=LEADS.find(x=>x.id===id);if(l)openResolve(l,mode)}
   else if(e.target.dataset.merge){const [a,b]=e.target.dataset.merge.split("|");openMerge(a,b)}
   else if(e.target.dataset.note){const l=LEADS.find(x=>x.id===e.target.dataset.note);if(l)openNote(l)}
   else if(e.target.id==="newLead")openForm(Object.assign({},EMPTY,{stages:STAGES.map(()=>false)}),true);
