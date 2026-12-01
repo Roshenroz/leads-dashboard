@@ -18,7 +18,10 @@ window.LEADS_CONFIG = {
   // D-003 (01.12): the request queue, team@'s OneDrive → "דשבורדים/בקשות עדכון" (same drive as the file).
   // "שמור" writes one small JSON file there; only the agent writes to the workbook.
   requestsFolderId: "01WVZSGPRZTWB3NU67S5EY7Z2J7ODGHPHE",
-  // Lists for the edit form whose sheet dropdowns cannot be read through Graph. While a list is empty the field
-  // is free text with suggestions from the values already in the sheet.
-  lists: { projectStatuses: [], contactPeople: [] },
+  // Lists for the edit form (אביטל 01.12 09:58). The dashboard is the single source of these lists.
+  // contactPeople = the Odoo user names, so "אשת קשר בחברה" maps to the Odoo salesperson (odoo-sales-agent D-018).
+  lists: {
+    projectStatuses: ["חיפוש מגרש/הסדרה", "תכנון ראשוני", "מחכה להיתר", "מכרז קבלנים"],
+    contactPeople: ["יעל אוחנה דניאל", "מיטל מילברג", "דלית מילברג"],
+  },
 };
