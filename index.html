@@ -357,7 +357,7 @@ const FIELDS=[
   ["status","סטטוס ליד","select",()=>STATUSES],
   ["reason","סיבה לא רלוונטי","select",()=>C.notRelevantReasons],
   ["remarks","הערות","area"],
-  ["src","מקור הגעה","combo",()=>uniq(LEADS.map(l=>l.src)),1],
+  ["src","מקור הגעה","select",()=>C.lists.sources,1],
   ["medium","אמצעי תקשורת","combo",()=>uniq(LEADS.map(l=>l.medium)),1],
   ["campaign","קמפיין","combo",()=>uniq(LEADS.map(l=>l.campaign)),1],
 ];
