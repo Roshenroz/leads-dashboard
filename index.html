@@ -334,7 +334,7 @@ function card(id){
   <div class="sec"><h4>שלבים</h4><div class="stages">${STAGES.map((s,i)=>`<span class="${l.stages[i]?"on":"off"}">${s}</span>`).join("")}</div></div>
   <div class="sec"><h4>מקור</h4>${kv([["מקור הגעה",E(l.src)],["אמצעי תקשורת",E(l.medium)],["קמפיין",E(l.campaign)]])}</div>
   ${l.remarks?`<div class="sec"><h4>הערות</h4><div style="font-size:13px;white-space:pre-wrap">${E(l.remarks)}</div></div>`:""}<div class="sec"><h4>יומן הערות</h4>${l.notes.length?l.notes.map(n=>`<div class="note"><div class="d">${fd(n.d)} · ${E(n.a)}</div>${E(n.x)}</div>`).join(""):"<div style='color:var(--muted)'>אין הערות עדיין</div>"}</div>
-  ${l.flags.length?`<div class="sec"><h4>דורש בדיקה</h4><div class="flag">⚠ ${E(l.flags.join("; "))}</div></div>`:""}
+  ${flagSec(l)}
   <div class="sec"><h4>אודו</h4>${kv([["העברה לאודו",E(l.toOdoo)],["Odoo ID",E(l.odooId)]])}</div>
   <div class="sec"><h4>לוג פעילות</h4><div style="font-size:13px;white-space:pre-wrap">${E(l.log)}</div></div>`;
   $("drawer").classList.add("open"); $("dx").focus();
@@ -367,7 +367,7 @@ const NOT_REL="לא רלוונטי", OTHER="אחר";
 const REQUIRED=["name","phone","type","src"];   // a lead added in the dashboard (אביטל 01.12 10:04); "סטטוס ליד" starts as "חדש"
 let PENDING=[], CAN_EDIT=false, EDIT_ERR="";
 const REQ_CACHE={};
-const pendingFor=id=>PENDING.filter(p=>p.lead===id);
+const pendingFor=id=>PENDING.filter(p=>p.lead.split("+").includes(id));
 async function loadPending(){
   try{
     const r=await graph(`/drives/${C.driveId}/items/${C.requestsFolderId}/children?$select=id,name,file,createdDateTime,createdBy&$top=999`);
@@ -390,6 +390,8 @@ const fv=v=>v===true?"☑":v===false?"☐":v===""||v==null?"(ריק)":String(v);
 function describe(r){
   if(r.kind==="note")return "הערה: "+E(r.note);
   if(r.kind==="new")return "ליד חדש: "+E(r.fields["שם ליד"]||"");
+  if(r.kind==="resolve")return "סימון כנבדק: "+E((r.flags||[]).join(", "))+(r.note?" · "+E(r.note):"");
+  if(r.kind==="merge")return `איחוד: ${E(r.mergeId)} יאוחד לתוך ${E(r.leadId)}`;
   return (r.changes||[]).map(c=>`${E(c.field)}: ${E(fv(c.old))} ← ${E(fv(c.new))}`).join("<br>")+(r.reasonNote?`<br>פירוט: ${E(r.reasonNote)}`:"");
 }
 function toast(msg){const t=$("toast");t.textContent=msg;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",6000)}
@@ -442,10 +444,11 @@ function check(f,manual){
 function baseReq(kind,leadId){const a=msalApp.getActiveAccount()||{};return {schema:1,app:"leads-dashboard",kind,leadId:leadId||null,at:new Date().toISOString(),by:{name:a.name||"",email:a.username||""}}}
 async function putRequest(req){
   const d=new Date(),p=n=>String(n).padStart(2,"0");
-  const name=`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_${req.leadId||"new"}_${req.kind}_${Math.random().toString(36).slice(2,6)}.json`;
+  const lead=(req.leadId||"new")+(req.mergeId?"+"+req.mergeId:"");
+  const name=`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_${lead}_${req.kind}_${Math.random().toString(36).slice(2,6)}.json`;
   const it=await graph(`/drives/${C.driveId}/items/${C.requestsFolderId}:/${encodeURIComponent(name)}:/content?@microsoft.graph.conflictBehavior=fail`,{method:"PUT",body:JSON.stringify(req,null,1)});
   REQ_CACHE[name]=req;
-  PENDING.push({id:it&&it.id,name,lead:req.leadId||"new",kind:req.kind,at:Date.now(),by:req.by.name});
+  PENDING.push({id:it&&it.id,name,lead,kind:req.kind,at:Date.now(),by:req.by.name});
 }
 async function saveForm(l,isNew){
   const f=readForm(l,isNew),err=check(f,isNew||l.manual);$("ferr").textContent=err;if(err)return;
@@ -475,6 +478,60 @@ function openNote(l){
   $("fsave").onclick=()=>{const x=$("noteText").value.trim();if(!x){$("ferr").textContent="ההערה ריקה";return}
     send(Object.assign(baseReq("note",l.id),{note:x}),"ההערה נשמרה כבקשה ותיכנס ליומן אחרי שהסוכן יעדכן את הקובץ.",l.id)};
   $("drawer").classList.add("open");$("noteText").focus();
+}
+
+/* ---------- duplicates: related leads, "checked", merge (אביטל 01.12 10:49) ---------- */
+const DUP_FLAGS=["כפילות אפשרית (אותו טלפון)","כפילות אפשרית (אותו מייל)","שם זהה לליד אחר","פנייה חוזרת מליד שסומן כלא רלוונטי"];
+const np=v=>{let d=String(v||"").replace(/\D/g,"");if(d.startsWith("972"))d="0"+d.slice(3);return d.length>=9?d:""};
+const ne=v=>String(v||"").trim().toLowerCase();
+function related(l){
+  const p=np(l.phone),m=ne(l.email),n=l.name.trim();
+  return LEADS.filter(x=>x.id!==l.id).map(x=>{const why=[];if(p&&np(x.phone)===p)why.push("טלפון");if(m&&ne(x.email)===m)why.push("מייל");
+    if(n&&n!=="ללא שם"&&x.name.trim()===n)why.push("שם");return why.length?{x,why}:null}).filter(Boolean);
+}
+const repeats=l=>l.log.split("\n").filter(s=>s.includes("פנייה חוזרת"));
+const lockedOf=l=>!CAN_EDIT||l.toOdoo==="כן";
+function flagSec(l){
+  const rel=related(l),rp=repeats(l),dup=l.flags.filter(f=>DUP_FLAGS.includes(f)),lock=lockedOf(l);
+  let h="";
+  if(l.flags.length)h+=`<div class="sec"><h4>דורש בדיקה</h4><div class="flag">⚠ ${E(l.flags.join("; "))}</div>`+
+    (dup.length&&!lock?`<div style="margin-top:8px"><button class="btn ghost" data-resolve="${E(l.id)}">בדקתי: תקין / לא אותו אדם</button></div>`:"")+`</div>`;
+  if(rel.length||rp.length||dup.length){
+    h+=`<div class="sec"><h4>לידים קשורים</h4>`;
+    if(rp.length)h+=`<div style="font-size:12px;color:var(--muted);margin-bottom:4px">פניות חוזרות מהלוג. לפנייה חוזרת לא נפתחת שורה חדשה, ולכן אין ליד שני:</div>${rp.map(s=>`<div class="note">${E(s)}</div>`).join("")}`;
+    h+=rel.length?rel.map(({x,why})=>`<div class="req" style="background:var(--blue-soft)"><b style="color:var(--ink)">${E(x.id)}</b> · ${E(x.name)} · נכנס ${fd(x.created)} · <span dir="ltr">${E(x.phone)}</span> · ${E(x.src||"מקור לא צוין")} · <span class="st">${E(x.status)}</span>
+      <div style="color:var(--muted);margin:2px 0 6px">אותו ${why.join(", ")}${x.toOdoo==="כן"?" · הועבר לאודו":""}</div>
+      <button class="btn ghost" data-open="${E(x.id)}" style="padding:2px 10px">פתיחת הכרטיס</button>${!lock&&x.toOdoo!=="כן"?` <button class="btn ghost" data-merge="${E(l.id)}|${E(x.id)}" style="padding:2px 10px">לאחד</button>`:""}</div>`).join("")
+      :`<div style="font-size:12px;color:var(--muted)">אין בקובץ ליד אחר עם אותו טלפון, מייל או שם.</div>`;
+    h+=`</div>`;
+  }
+  return h;
+}
+function openResolve(l){
+  const dup=l.flags.filter(f=>DUP_FLAGS.includes(f));
+  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>סימון כנבדק: ${E(l.name)}</h3><div style="color:var(--muted);font-size:13px">${E(l.id)} · הסימונים שיוסרו מ"דורש בדיקה". בלוג יירשם מי בדקה ומתי.</div>
+  <div class="sec stg">${dup.map((f,i)=>`<label><input type="checkbox" data-rf="${i}" checked> ${E(f)}</label>`).join("")}</div>
+  <div class="sec"><label for="rnote" style="font-size:13px;color:var(--muted)">מה בדקת? (לא חובה)</label><textarea class="notebox" id="rnote" maxlength="500"></textarea></div><div class="ferr" id="ferr"></div>
+  <div class="bar"><button class="btn" id="fsave">שמור</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
+  $("fcancel").onclick=()=>card(l.id);
+  $("fsave").onclick=()=>{const flags=dup.filter((f,i)=>document.querySelector(`[data-rf="${i}"]`).checked);if(!flags.length){$("ferr").textContent="לא נבחר סימון";return}
+    send(Object.assign(baseReq("resolve",l.id),{flags,note:$("rnote").value.trim()||undefined}),"נשמר כבקשה. הסימון יוסר כשהסוכן יעדכן את הקובץ.",l.id)};
+  $("drawer").classList.add("open");
+}
+function openMerge(aId,bId){
+  const a=LEADS.find(x=>x.id===aId),b=LEADS.find(x=>x.id===bId);if(!a||!b)return;
+  const older=(a.created<b.created||(a.created===b.created&&a.id<b.id))?a:b;
+  const box=(l)=>`<label class="req" style="display:block;background:var(--blue-soft);cursor:pointer"><input type="radio" name="keep" value="${E(l.id)}" ${l===older?"checked":""}> <b style="color:var(--ink)">${E(l.id)} נשאר</b>
+    <div class="kv" style="margin-top:4px">${[["שם",E(l.name)],["נכנס",fd(l.created)],["טלפון",`<span dir="ltr">${E(l.phone)}</span>`],['דוא"ל',E(l.email)],["מקור",E(l.src)],["קמפיין",E(l.campaign)],["סטטוס",E(l.status)],["אשת קשר",E(l.contact)]].map(([k,v])=>`<div>${k}</div><div>${v||"—"}</div>`).join("")}</div></label>`;
+  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>איחוד לידים</h3>
+  <div style="color:var(--muted);font-size:13px">בחרי איזה ליד נשאר. ברירת המחדל היא הליד שנכנס קודם.</div>
+  <div class="sec">${box(a)}${box(b)}</div>
+  <div class="hint" style="font-size:13px">הפרטים של הליד השני (טלפון, מייל, מקור, קמפיין והערות) יועתקו ללוג של הליד שנשאר, והערות מהיומן יישארו. הליד השני לא נמחק: הוא יסומן "אוחד ל-…".</div><div class="ferr" id="ferr"></div>
+  <div class="bar"><button class="btn" id="fsave">שמור איחוד</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
+  $("fcancel").onclick=()=>card(aId);
+  $("fsave").onclick=()=>{const keep=document.querySelector('input[name="keep"]:checked').value,other=keep===a.id?b.id:a.id;
+    send(Object.assign(baseReq("merge",keep),{mergeId:other}),`נשמר כבקשת איחוד: ${other} יאוחד לתוך ${keep} כשהסוכן יעדכן את הקובץ.`,keep)};
+  $("drawer").classList.add("open");
 }
 
 /* ---------- render ---------- */
@@ -508,6 +565,9 @@ document.addEventListener("click",e=>{
   else if(ch){S.chip=ch.dataset.chip;table(base())}
   else if(e.target.id==="dx")$("drawer").classList.remove("open");
   else if(e.target.dataset.edit){const l=LEADS.find(x=>x.id===e.target.dataset.edit);if(l)openForm(l,false)}
+  else if(e.target.dataset.open)card(e.target.dataset.open);
+  else if(e.target.dataset.resolve){const l=LEADS.find(x=>x.id===e.target.dataset.resolve);if(l)openResolve(l)}
+  else if(e.target.dataset.merge){const [a,b]=e.target.dataset.merge.split("|");openMerge(a,b)}
   else if(e.target.dataset.note){const l=LEADS.find(x=>x.id===e.target.dataset.note);if(l)openNote(l)}
   else if(e.target.id==="newLead")openForm(Object.assign({},EMPTY,{stages:STAGES.map(()=>false)}),true);
   else if(e.target.id==="afClear"){S.focus=null;draw()}
