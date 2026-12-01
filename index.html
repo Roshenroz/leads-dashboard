@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
+<script src="version.js"></script>
 <script src="config.js"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
@@ -208,7 +209,7 @@ async function token(){
 async function graph(path,opt){
   const o=opt||{}, h={Authorization:"Bearer "+await token()};
   if(o.body!=null)h["Content-Type"]=o.type||"application/json";
-  const r=await fetch("https://graph.microsoft.com/v1.0"+path,{method:o.method||"GET",headers:h,body:o.body});
+  const r=await fetch("https://graph.microsoft.com/v1.0"+path,{method:o.method||"GET",headers:h,body:o.body,cache:"no-store"});
   if(!r.ok){let m="";try{m=(await r.json()).error.message}catch(_){}throw new Error(`Graph ${r.status}: ${m}`)}
   return r.json();
 }
@@ -579,7 +580,10 @@ function fillSources(){const v=$("fSource").value;$("fSource").innerHTML=`<optio
 $("fType").innerHTML+=TYPES.map(s=>`<option>${s}</option>`).join(""); $("fType").onchange=e=>{S.type=e.target.value;draw()};
 $("fSearch").oninput=e=>{S.q=e.target.value.trim();draw()};
 $("fStale").oninput=e=>{S.stale=Math.max(1,+e.target.value||14);draw()};
-$("refresh").onclick=()=>reload();
+// "רענן עכשיו" reads the file again; if a newer version of the dashboard was published, it reloads the page first
+async function newVersion(){try{const r=await fetch("version.js?t="+Date.now(),{cache:"no-store"}),m=(await r.text()).match(/APP_VERSION="([^"]+)"/);
+  return !!(m&&window.APP_VERSION&&m[1]!==window.APP_VERSION)}catch(_){return false}}
+$("refresh").onclick=async()=>{if(await newVersion()){location.reload();return}reload()};
 $("reset").onclick=()=>{Object.assign(S,{period:0,source:"",type:"",q:"",stale:14,focus:null,chip:""});
   $("fPeriod").value="0";$("fSource").value="";$("fType").value="";$("fSearch").value="";$("fStale").value="14";draw()};
 let timer=null; const setAuto=()=>{clearInterval(timer);const m=+$("auto").value;if(m)timer=setInterval(()=>reload(),m*60000)};
