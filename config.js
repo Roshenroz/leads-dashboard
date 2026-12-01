@@ -15,4 +15,10 @@ window.LEADS_CONFIG = {
   // D-006 (אביטל 30.11): reasons for "לא רלוונטי", same wording and order as the dropdown in column M.
   // "אחר" also asks for a short text: M stays "אחר" and the text goes to the activity log.
   notRelevantReasons: ["מיקום", "מחיר", "שלב בתהליך", "אחר"],
+  // D-003 (01.12): the request queue, team@'s OneDrive → "דשבורדים/בקשות עדכון" (same drive as the file).
+  // "שמור" writes one small JSON file there; only the agent writes to the workbook.
+  requestsFolderId: "01WVZSGPRZTWB3NU67S5EY7Z2J7ODGHPHE",
+  // Lists for the edit form whose sheet dropdowns cannot be read through Graph. While a list is empty the field
+  // is free text with suggestions from the values already in the sheet.
+  lists: { projectStatuses: [], contactPeople: [] },
 };

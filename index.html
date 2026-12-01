@@ -106,6 +106,19 @@ table.leads tbody tr{cursor:pointer} table.leads tbody tr:hover{background:var(-
 body.busy #refresh{opacity:.6;pointer-events:none}
 .who{font-size:13px;color:var(--ink2)} .who a{color:inherit}
 footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
+.pend{display:inline-block;font-size:11px;padding:0 7px;border-radius:999px;background:var(--warn-bg);color:var(--warn);font-weight:600;margin-inline-start:6px}
+.req{font-size:12px;background:var(--warn-bg);color:var(--ink);border-radius:8px;padding:7px 9px;margin-bottom:6px}
+.req b{color:var(--warn)}
+.form{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;align-items:center;font-size:13px}
+.form>label{color:var(--muted)}
+.form input,.form select,.form textarea,.notebox{border:1px solid var(--axis);background:var(--surface);border-radius:7px;padding:5px 7px;width:100%}
+.form textarea,.notebox{min-height:64px;resize:vertical}
+.form .lock{color:var(--ink2)} .form .lock::after{content:" 🔒";font-size:11px}
+.form [disabled]{opacity:.5}
+.stg label{display:flex;gap:6px;align-items:center;font-size:13px}
+.bar{display:flex;gap:8px;margin-top:12px;position:sticky;bottom:-16px;background:var(--surface);padding:10px 0;border-top:1px solid var(--line)}
+.ferr{color:var(--warn);font-size:13px;margin-top:8px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:9px 16px;border-radius:9px;font-size:13px;z-index:70;display:none;max-width:90vw}
 @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card.wide{grid-column:span 2}}
 @media (max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.card.wide{grid-column:auto}}
 </style>
@@ -121,7 +134,7 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
       <select id="auto"><option value="0">כבוי</option><option value="5">כל 5 דקות</option><option value="15" selected>כל 15 דקות</option><option value="60">כל שעה</option></select>
     </label>
     <button class="btn" id="refresh">רענן עכשיו</button>
-    <button class="btn ghost" disabled title="בשלב הבא: הוספת ליד ידנית">+ ליד חדש</button>
+    <button class="btn ghost" id="newLead" disabled title="בודק הרשאה…">+ ליד חדש</button>
   </div>
 </header>
 
@@ -151,20 +164,21 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
 
 <section class="tablecard">
   <div class="tablehead">
-    <h2 style="font-size:15px;margin:0">רשימת לידים <span id="cnt" style="color:var(--muted);font-weight:400"></span></h2>
+    <h2 style="font-size:15px;margin:0">רשימת לידים <span id="cnt" style="color:var(--muted);font-weight:400"></span> <span id="newPend" class="pend" style="display:none"></span></h2>
     <div class="chips" id="chips"></div>
   </div>
   <div class="tw"><table class="leads" id="tbl"></table></div>
-  <div class="hint">לחיצה על כותרת ממיינת · לחיצה על שורה פותחת את כרטיס הליד · <span class="stale">⚠ בכתום</span> = ליד פעיל בלי פעילות יותר מהמספר שנבחר · עריכה תתאפשר בשלב הבא</div>
+  <div class="hint">לחיצה על כותרת ממיינת · לחיצה על שורה פותחת את כרטיס הליד · <span class="stale">⚠ בכתום</span> = ליד פעיל בלי פעילות יותר מהמספר שנבחר · <span class="pend" style="margin:0">ממתין</span> = נשמרה בקשת עדכון שהסוכן עוד לא הכניס לקובץ</div>
 </section>
 
-<footer>הנתונים נטענים ישירות מקובץ "מעקב לידים" ב-Microsoft 365, לפי ההרשאות של המשתמש המחובר. יש בהם פרטים אישיים של לידים.</footer>
+<footer>הנתונים נטענים ישירות מקובץ "מעקב לידים" ב-Microsoft 365, לפי ההרשאות של המשתמש המחובר. יש בהם פרטים אישיים של לידים. עריכה בדשבורד נשמרת כבקשה בתיקייה "בקשות עדכון", ורק הסוכן מעדכן את הקובץ.</footer>
 </div>
 
 <div class="gate" id="gate"><div class="box"><h2>דשבורד לידים</h2><p id="gateMsg">כדי לראות את הלידים צריך להתחבר עם חשבון ה-Microsoft של החברה.</p>
 <button class="btn" id="login">התחברות עם Microsoft</button><div class="err" id="gateErr"></div></div></div>
 <aside class="drawer" id="drawer" aria-label="כרטיס ליד"></aside>
 <div class="tip" id="tip"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 /* ---------- fake data, same columns as the real sheet ---------- */
@@ -188,8 +202,10 @@ async function token(){
   try{return (await msalApp.acquireTokenSilent({scopes:C.scopes,account})).accessToken}
   catch(e){await msalApp.acquireTokenRedirect({scopes:C.scopes,account});throw e}
 }
-async function graph(path){
-  const r=await fetch("https://graph.microsoft.com/v1.0"+path,{headers:{Authorization:"Bearer "+await token()}});
+async function graph(path,opt){
+  const o=opt||{}, h={Authorization:"Bearer "+await token()};
+  if(o.body!=null)h["Content-Type"]=o.type||"application/json";
+  const r=await fetch("https://graph.microsoft.com/v1.0"+path,{method:o.method||"GET",headers:h,body:o.body});
   if(!r.ok){let m="";try{m=(await r.json()).error.message}catch(_){}throw new Error(`Graph ${r.status}: ${m}`)}
   return r.json();
 }
@@ -206,9 +222,9 @@ async function loadLeads(){
     const g=h=>str(r[at(h)]), id=g("מזהה ליד"); if(!id)continue;
     out.push({id,created:serial(r[at("תאריך כניסה")]),name:g("שם ליד"),phone:g("טלפון"),email:g('דוא"ל'),city:g("עיר"),
       type:g("סוג ליד"),evType:g("סוג אירוע"),evDate:serial(r[at("תאריך אירוע")]),project:g("סוג פרויקט"),projStatus:g("סטטוס פרויקט"),
-      status:g("סטטוס ליד"),stages:STAGES.map(c=>String(r[at(c)]).toUpperCase()==="TRUE"),src:g("מקור הגעה"),medium:g("אמצעי תקשורת"),
+      status:g("סטטוס ליד"),contact:g("אשת קשר בחברה"),reason:g("סיבה לא רלוונטי"),stages:STAGES.map(c=>String(r[at(c)]).toUpperCase()==="TRUE"),src:g("מקור הגעה"),medium:g("אמצעי תקשורת"),
       campaign:g("קמפיין"),remarks:g("הערות"),notes:(byLead[id]||[]).sort((a,b)=>b.d-a.d),flags:g("דורש בדיקה").split("; ").filter(Boolean),
-      toOdoo:g("העברה לאודו"),odooId:g("Odoo ID"),log:g("לוג פעילות")});
+      toOdoo:g("העברה לאודו"),odooId:g("Odoo ID"),log:g("לוג פעילות"),manual:g("לוג פעילות").includes(MANUAL_MARK)});
   }
   return out;
 }
@@ -297,10 +313,11 @@ function table(list){
   const val=(l,k)=>k==="last"?lastAct(l):k==="flags"?l.flags.length:l[k];
   rows.sort((a,b)=>{const x=val(a,S.sort),y=val(b,S.sort);return (x>y?1:x<y?-1:0)*S.dir});
   $("cnt").textContent=`(${rows.length})`;
+  const np=pendingFor("new").length;$("newPend").style.display=np?"":"none";$("newPend").textContent=np===1?"ליד חדש אחד ממתין להוספה":`${np} לידים חדשים ממתינים להוספה`;
   const sc=count(list.filter(focusFilter),l=>l.status,STATUSES).filter(x=>x[1]);
   $("chips").innerHTML=`<button class="chip ${S.chip?"":"on"}" data-chip="">הכל</button>`+sc.map(([s,c])=>`<button class="chip ${S.chip===s?"on":""}" data-chip="${E(s)}">${E(s)} (${c})</button>`).join("");
   $("tbl").innerHTML=`<thead><tr>${COLS.map(([k,h])=>`<th data-sort="${k}">${h}${S.sort===k?(S.dir>0?" ▲":" ▼"):""}</th>`).join("")}</tr></thead><tbody>`+
-    rows.map(l=>{const st=staleOf(l);return `<tr data-id="${E(l.id)}"><td>${E(l.id)}</td><td>${fd(l.created)}</td><td><b>${E(l.name)}</b></td><td dir="ltr" style="text-align:end">${E(l.phone)}</td><td>${E(l.type)}</td><td>${E(l.project)}</td><td><span class="st">${E(l.status)}</span></td><td>${E(l.src)}</td><td class="${st?"stale":""}">${st?"⚠ ":""}${fd(lastAct(l))}</td><td class="flag">${l.flags.length?"⚠ "+E(l.flags.join("; ")):""}</td></tr>`}).join("")+`</tbody>`;
+    rows.map(l=>{const st=staleOf(l);return `<tr data-id="${E(l.id)}"><td>${E(l.id)}${pendingFor(l.id).length?`<span class="pend" data-tip="יש בקשת עדכון שממתינה לסוכן">ממתין</span>`:""}</td><td>${fd(l.created)}</td><td><b>${E(l.name)}</b></td><td dir="ltr" style="text-align:end">${E(l.phone)}</td><td>${E(l.type)}</td><td>${E(l.project)}</td><td><span class="st">${E(l.status)}</span></td><td>${E(l.src)}</td><td class="${st?"stale":""}">${st?"⚠ ":""}${fd(lastAct(l))}</td><td class="flag">${l.flags.length?"⚠ "+E(l.flags.join("; ")):""}</td></tr>`}).join("")+`</tbody>`;
 }
 
 /* ---------- lead card ---------- */
@@ -308,9 +325,10 @@ function card(id){
   const l=LEADS.find(x=>x.id===id); if(!l)return;
   const kv=a=>`<div class="kv">${a.map(([k,v])=>`<div>${k}</div><div>${v||"<span style='color:var(--muted)'>—</span>"}</div>`).join("")}</div>`;
   $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${E(l.name)}</h3><div style="color:var(--muted);font-size:13px">${l.id} · נכנס ${fd(l.created)}</div>
-  <div style="margin-top:10px;display:flex;gap:8px"><button class="btn ghost" disabled title="בשלב הבא">עדכון סטטוס</button><button class="btn ghost" disabled title="בשלב הבא">הוספת הערה</button></div>
+  <div style="margin-top:10px;display:flex;gap:8px">${editBtns(l)}</div>
+  <div id="pendBox">${pendingFor(l.id).length?`<div class="sec"><h4>בקשות שממתינות לעדכון</h4><div id="pendList">${pendingFor(l.id).map(p=>`<div class="req" data-req="${E(p.name)}"><b>ממתין</b> · ${fd(p.at)} ${tm(p.at)} · ${E(p.by)}</div>`).join("")}</div></div>`:""}</div>
   <div class="sec"><h4>פרטי קשר</h4>${kv([["טלפון",`<span dir="ltr">${E(l.phone)}</span>`],["דוא\"ל",E(l.email)],["עיר",E(l.city)]])}</div>
-  <div class="sec"><h4>סיווג</h4>${kv([["סוג ליד",E(l.type)],["סוג אירוע",E(l.evType)],["תאריך אירוע",fd(l.evDate)],["סוג פרויקט",E(l.project)],["סטטוס פרויקט",E(l.projStatus)],["סטטוס ליד",`<span class="st">${E(l.status)}</span>`]])}</div>
+  <div class="sec"><h4>סיווג</h4>${kv([["סוג ליד",E(l.type)],["סוג אירוע",E(l.evType)],["תאריך אירוע",fd(l.evDate)],["סוג פרויקט",E(l.project)],["סטטוס פרויקט",E(l.projStatus)],["אשת קשר בחברה",E(l.contact)],["סטטוס ליד",`<span class="st">${E(l.status)}</span>`],["סיבה לא רלוונטי",E(l.reason)]])}</div>
   <div class="sec"><h4>שלבים</h4><div class="stages">${STAGES.map((s,i)=>`<span class="${l.stages[i]?"on":"off"}">${s}</span>`).join("")}</div></div>
   <div class="sec"><h4>מקור</h4>${kv([["מקור הגעה",E(l.src)],["אמצעי תקשורת",E(l.medium)],["קמפיין",E(l.campaign)]])}</div>
   ${l.remarks?`<div class="sec"><h4>הערות</h4><div style="font-size:13px;white-space:pre-wrap">${E(l.remarks)}</div></div>`:""}<div class="sec"><h4>יומן הערות</h4>${l.notes.length?l.notes.map(n=>`<div class="note"><div class="d">${fd(n.d)} · ${E(n.a)}</div>${E(n.x)}</div>`).join(""):"<div style='color:var(--muted)'>אין הערות עדיין</div>"}</div>
@@ -318,6 +336,142 @@ function card(id){
   <div class="sec"><h4>אודו</h4>${kv([["העברה לאודו",E(l.toOdoo)],["Odoo ID",E(l.odooId)]])}</div>
   <div class="sec"><h4>לוג פעילות</h4><div style="font-size:13px;white-space:pre-wrap">${E(l.log)}</div></div>`;
   $("drawer").classList.add("open"); $("dx").focus();
+  pendingFor(l.id).forEach(async p=>{const r=await reqDetails(p),el=document.querySelector(`[data-req="${CSS.escape(p.name)}"]`);if(r&&el)el.innerHTML+=`<div>${describe(r)}</div>`});
+}
+
+/* ---------- editing (D-003, D-007): requests only, the agent is the only writer to the workbook ---------- */
+const MANUAL_MARK="נוצר בדשבורד";   // the agent writes this into "לוג פעילות" when it adds a lead from the dashboard
+const uniq=a=>[...new Set(a.map(x=>String(x||"").trim()).filter(Boolean))].sort((x,y)=>x.localeCompare(y,"he"));
+const ymd=t=>{if(!t)return "";const d=new Date(t),p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
+const tm=t=>new Date(t).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"});
+// key, sheet header, input kind, options, locked on leads that came in automatically (D-007)
+const FIELDS=[
+  ["name","שם ליד","text"],["phone","טלפון","tel"],["email",'דוא"ל',"email"],
+  ["city","עיר","combo",()=>uniq(LEADS.map(l=>l.city))],
+  ["type","סוג ליד","select",()=>TYPES],
+  ["evType","סוג אירוע","combo",()=>uniq(LEADS.map(l=>l.evType))],
+  ["evDate","תאריך אירוע","date"],
+  ["project","סוג פרויקט","select",()=>PROJECTS],
+  ["projStatus","סטטוס פרויקט","combo",()=>uniq([...(C.lists||{}).projectStatuses||[],...LEADS.map(l=>l.projStatus)])],
+  ["contact","אשת קשר בחברה","combo",()=>uniq([...(C.lists||{}).contactPeople||[],...LEADS.map(l=>l.contact)])],
+  ["status","סטטוס ליד","select",()=>STATUSES],
+  ["reason","סיבה לא רלוונטי","select",()=>C.notRelevantReasons],
+  ["remarks","הערות","area"],
+  ["src","מקור הגעה","combo",()=>uniq(LEADS.map(l=>l.src)),1],
+  ["medium","אמצעי תקשורת","combo",()=>uniq(LEADS.map(l=>l.medium)),1],
+  ["campaign","קמפיין","combo",()=>uniq(LEADS.map(l=>l.campaign)),1],
+];
+const NOT_REL="לא רלוונטי", OTHER="אחר";
+let PENDING=[], CAN_EDIT=false, EDIT_ERR="";
+const REQ_CACHE={};
+const pendingFor=id=>PENDING.filter(p=>p.lead===id);
+async function loadPending(){
+  try{
+    const r=await graph(`/drives/${C.driveId}/items/${C.requestsFolderId}/children?$select=id,name,file,createdDateTime,createdBy&$top=999`);
+    PENDING=r.value.filter(x=>x.file&&/\.json$/.test(x.name)).map(x=>{const [,lead,kind]=x.name.replace(/\.json$/,"").split("_");
+      return {id:x.id,name:x.name,lead,kind,at:Date.parse(x.createdDateTime),by:((x.createdBy||{}).user||{}).displayName||""}}).sort((a,b)=>a.at-b.at);
+    CAN_EDIT=true;EDIT_ERR="";
+  }catch(e){PENDING=[];CAN_EDIT=false;EDIT_ERR=/40[134]/.test(String(e.message))?"אין לך גישה לתיקיית בקשות העדכון. אפשר לצפות, אבל לא לערוך.":"לא הצלחתי לבדוק את תיקיית בקשות העדכון: "+(e.message||e)}
+}
+function editState(){const b=$("newLead");b.disabled=!CAN_EDIT;b.title=CAN_EDIT?"הוספת ליד חדש (נשמר כבקשה)":EDIT_ERR}
+function editBtns(l){
+  const why=!CAN_EDIT?EDIT_ERR:l.toOdoo==="כן"?"הליד הועבר לאודו, והעבודה עליו נמשכת באודו":"";
+  return `<button class="btn" data-edit="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>עריכה</button><button class="btn ghost" data-note="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>הוספת הערה</button>`;
+}
+async function reqDetails(p){
+  if(REQ_CACHE[p.name])return REQ_CACHE[p.name];
+  try{const r=await fetch(`https://graph.microsoft.com/v1.0/drives/${C.driveId}/items/${p.id}/content`,{headers:{Authorization:"Bearer "+await token()}});
+      if(!r.ok)return null;return REQ_CACHE[p.name]=await r.json()}catch(_){return null}
+}
+const fv=v=>v===true?"☑":v===false?"☐":v===""||v==null?"(ריק)":String(v);
+function describe(r){
+  if(r.kind==="note")return "הערה: "+E(r.note);
+  if(r.kind==="new")return "ליד חדש: "+E(r.fields["שם ליד"]||"");
+  return (r.changes||[]).map(c=>`${E(c.field)}: ${E(fv(c.old))} ← ${E(fv(c.new))}`).join("<br>")+(r.reasonNote?`<br>פירוט: ${E(r.reasonNote)}`:"");
+}
+function toast(msg){const t=$("toast");t.textContent=msg;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",6000)}
+function formHtml(l,isNew){
+  const auto=!isNew&&!l.manual;
+  const rows=FIELDS.map(([k,h,kind,opts,lockA])=>{
+    const v=k==="evDate"?ymd(l.evDate):(l[k]||"");
+    if(auto&&lockA)return `<label>${E(h)}</label><div class="lock" title="ליד שנכנס אוטומטית: השדה נעול">${E(v)||"—"}</div>`;
+    const id="f_"+k; let inp;
+    if(kind==="select"){const o=opts();inp=`<select id="${id}"><option value=""></option>${o.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}${v&&!o.includes(v)?`<option selected>${E(v)}</option>`:""}</select>`}
+    else if(kind==="combo")inp=`<input id="${id}" list="dl_${k}" value="${E(v)}" autocomplete="off"><datalist id="dl_${k}">${opts().map(x=>`<option value="${E(x)}">`).join("")}</datalist>`;
+    else if(kind==="area")inp=`<textarea id="${id}">${E(v)}</textarea>`;
+    else inp=`<input id="${id}" type="${kind}" value="${E(v)}"${kind==="tel"||kind==="email"?' dir="ltr"':""}>`;
+    return `<label for="${id}">${E(h)}</label><div>${inp}</div>`+(k==="reason"?`<label for="f_reasonNote" class="rn">פירוט ל"אחר"</label><div class="rn"><input id="f_reasonNote" maxlength="200" placeholder="נכתב ללוג הפעילות"></div>`:"");
+  }).join("");
+  return `<div class="form">${rows}</div><div class="sec"><h4>שלבים</h4><div class="stages stg">${STAGES.map((s,i)=>`<label><input type="checkbox" data-stage="${i}" ${l.stages[i]?"checked":""}> ${E(s)}</label>`).join("")}</div></div>`;
+}
+function syncReason(){ // the reason applies only to "לא רלוונטי"; "אחר" also asks for a short text (D-006)
+  const st=$("f_status"),rs=$("f_reason");if(!st||!rs)return;
+  const nr=st.value===NOT_REL;rs.disabled=!nr;if(!nr)rs.value="";
+  document.querySelectorAll(".rn").forEach(x=>x.style.display=nr&&rs.value===OTHER?"":"none");
+}
+const EMPTY={name:"",phone:"",email:"",city:"",type:"",evType:"",evDate:0,project:"",projStatus:"",contact:"",status:"חדש",reason:"",remarks:"",src:"",medium:"",campaign:"",manual:true};
+function openForm(l,isNew){
+  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${isNew?"ליד חדש":"עריכה: "+E(l.name)}</h3>
+  <div style="color:var(--muted);font-size:13px">${isNew?"תאריך הכניסה והמזהה נקבעים כשהסוכן מוסיף את הליד לקובץ":E(l.id)+(l.manual?" · ליד שנוסף בדשבורד":" · ליד שנכנס אוטומטית: מקור, אמצעי תקשורת וקמפיין נעולים")}</div>
+  <div class="sec">${formHtml(l,isNew)}</div><div class="ferr" id="ferr"></div>
+  <div class="bar"><button class="btn" id="fsave">שמור</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
+  $("f_status").onchange=syncReason;$("f_reason").onchange=syncReason;syncReason();
+  $("fcancel").onclick=()=>isNew?$("drawer").classList.remove("open"):card(l.id);
+  $("fsave").onclick=()=>saveForm(l,isNew);
+  $("drawer").classList.add("open");$("f_name")?$("f_name").focus():$("dx").focus();
+}
+function readForm(l,isNew){
+  const out={},auto=!isNew&&!l.manual;
+  FIELDS.forEach(([k,h,kind,o,lockA])=>{if(auto&&lockA)return;const el=$("f_"+k);out[k]=el?el.value.trim():""});
+  out.stages=STAGES.map((_,i)=>document.querySelector(`[data-stage="${i}"]`).checked);
+  out.reasonNote=($("f_reasonNote")||{}).value?.trim()||"";
+  return out;
+}
+function check(f){
+  if(f.name==="")return "חסר שם ליד";
+  if(f.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email))return 'כתובת הדוא"ל לא תקינה';
+  if(f.phone&&!/^[\d\s+\-()]{7,20}$/.test(f.phone))return "מספר הטלפון לא תקין";
+  if(f.status===NOT_REL&&!f.reason)return 'בסטטוס "לא רלוונטי" צריך לבחור סיבה';
+  if(f.reason===OTHER&&!f.reasonNote)return 'לסיבה "אחר" צריך לכתוב פירוט קצר';
+  return "";
+}
+function baseReq(kind,leadId){const a=msalApp.getActiveAccount()||{};return {schema:1,app:"leads-dashboard",kind,leadId:leadId||null,at:new Date().toISOString(),by:{name:a.name||"",email:a.username||""}}}
+async function putRequest(req){
+  const d=new Date(),p=n=>String(n).padStart(2,"0");
+  const name=`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_${req.leadId||"new"}_${req.kind}_${Math.random().toString(36).slice(2,6)}.json`;
+  const it=await graph(`/drives/${C.driveId}/items/${C.requestsFolderId}:/${encodeURIComponent(name)}:/content?@microsoft.graph.conflictBehavior=fail`,{method:"PUT",body:JSON.stringify(req,null,1)});
+  REQ_CACHE[name]=req;
+  PENDING.push({id:it&&it.id,name,lead:req.leadId||"new",kind:req.kind,at:Date.now(),by:req.by.name});
+}
+async function saveForm(l,isNew){
+  const f=readForm(l,isNew),err=check(f);$("ferr").textContent=err;if(err)return;
+  let req;
+  if(isNew){
+    if(!f.phone&&!f.email&&!confirm('אין טלפון ואין דוא"ל. לשמור בכל זאת?'))return;
+    const fields={};FIELDS.forEach(([k,h])=>{if(f[k])fields[h]=f[k]});STAGES.forEach((s,i)=>fields[s]=f.stages[i]);
+    req=Object.assign(baseReq("new"),{fields,reasonNote:f.reasonNote||undefined});
+  }else{
+    const changes=[];
+    FIELDS.forEach(([k,h])=>{if(!(k in f))return;const old=k==="evDate"?ymd(l.evDate):(l[k]||"");if(f[k]!==old)changes.push({field:h,old,new:f[k]})});
+    STAGES.forEach((s,i)=>{if(f.stages[i]!==l.stages[i])changes.push({field:s,old:l.stages[i],new:f.stages[i]})});
+    if(!changes.length){$("ferr").textContent="לא שונה שום שדה";return}
+    req=Object.assign(baseReq("update",l.id),{changes,reasonNote:f.reason===OTHER?f.reasonNote:undefined});
+  }
+  await send(req,isNew?"ליד חדש נשמר כבקשה. הוא יופיע ברשימה אחרי שהסוכן יוסיף אותו לקובץ.":"השינוי נשמר כבקשת עדכון ומסומן \"ממתין\" עד שהסוכן יעדכן את הקובץ.",isNew?null:l.id);
+}
+async function send(req,okMsg,backTo){
+  const b=$("fsave");if(b){b.disabled=true;b.textContent="שומר…"}
+  try{await putRequest(req);toast(okMsg);draw();if(backTo)card(backTo);else $("drawer").classList.remove("open")}
+  catch(e){$("ferr").textContent="השמירה נכשלה, שום דבר לא נשמר: "+(e.message||e);if(b){b.disabled=false;b.textContent="שמור"}}
+}
+function openNote(l){
+  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>הערה: ${E(l.name)}</h3><div style="color:var(--muted);font-size:13px">${E(l.id)} · ההערה תיכנס ל"יומן הערות" עם השם שלך והשעה</div>
+  <div class="sec"><textarea class="notebox" id="noteText" maxlength="2000"></textarea></div><div class="ferr" id="ferr"></div>
+  <div class="bar"><button class="btn" id="fsave">שמור הערה</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
+  $("fcancel").onclick=()=>card(l.id);
+  $("fsave").onclick=()=>{const x=$("noteText").value.trim();if(!x){$("ferr").textContent="ההערה ריקה";return}
+    send(Object.assign(baseReq("note",l.id),{note:x}),"ההערה נשמרה כבקשה ותיכנס ליומן אחרי שהסוכן יעדכן את הקובץ.",l.id)};
+  $("drawer").classList.add("open");$("noteText").focus();
 }
 
 /* ---------- render ---------- */
@@ -350,6 +504,9 @@ document.addEventListener("click",e=>{
   else if(tr)card(tr.dataset.id);
   else if(ch){S.chip=ch.dataset.chip;table(base())}
   else if(e.target.id==="dx")$("drawer").classList.remove("open");
+  else if(e.target.dataset.edit){const l=LEADS.find(x=>x.id===e.target.dataset.edit);if(l)openForm(l,false)}
+  else if(e.target.dataset.note){const l=LEADS.find(x=>x.id===e.target.dataset.note);if(l)openNote(l)}
+  else if(e.target.id==="newLead")openForm(Object.assign({},EMPTY,{stages:STAGES.map(()=>false)}),true);
   else if(e.target.id==="afClear"){S.focus=null;draw()}
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("drawer").classList.remove("open");if(e.key==="Enter"&&e.target.matches(".hb"))e.target.click()});
@@ -368,7 +525,7 @@ function gate(msg,err){$("gateMsg").textContent=msg||"כדי לראות את ה�
 async function reload(){
   document.body.classList.add("busy");
   try{TODAY=(()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime()})();
-      LEADS=await loadLeads();fillSources();stamp();$("gate").classList.remove("show");draw()}
+      [LEADS]=await Promise.all([loadLeads(),loadPending()]);fillSources();stamp();editState();$("gate").classList.remove("show");draw()}
   catch(e){if(!LEADS.length)gate("לא הצלחתי לטעון את הקובץ.",String(e.message||e));else $("upd").textContent="רענון נכשל: "+(e.message||e)}
   finally{document.body.classList.remove("busy")}
 }
