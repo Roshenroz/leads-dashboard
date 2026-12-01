@@ -233,6 +233,10 @@ async function loadLeads(){
   return out;
 }
 const lastAct=l=>l.notes.length?l.notes[0].d:l.created;
+// אביטל 01.12 11:39: one "הערות" list – notes from "יומן הערות" newest first, and the old "הערות" text last
+const notesHtml=l=>(l.notes.map(n=>`<div class="note"><div class="d">${fd(n.d)} · ${E(n.a)}</div><div style="white-space:pre-wrap">${E(n.x)}</div></div>`).join("")+
+  (l.remarks?`<div class="note"><div class="d">הערה קיימת (מאודו/מהקובץ)</div><div style="white-space:pre-wrap">${E(l.remarks)}</div></div>`:""))||"<div style='color:var(--muted)'>אין הערות עדיין</div>";
+const latestNote=l=>l.notes.length?l.notes[0].x:l.remarks;
 const isActive=l=>l.status!=="לא רלוונטי";
 const fd=t=>t?new Date(t).toLocaleDateString("he-IL",{day:"2-digit",month:"2-digit",year:"2-digit"}):"";
 const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
@@ -314,14 +318,14 @@ function focusFilter(l){
 }
 function table(list){
   let rows=list.filter(focusFilter).filter(l=>!S.chip||l.status===S.chip);
-  const val=(l,k)=>k==="last"?lastAct(l):k==="flags"?l.flags.length:l[k];
+  const val=(l,k)=>k==="last"?lastAct(l):k==="flags"?l.flags.length:k==="remarks"?latestNote(l):l[k];
   rows.sort((a,b)=>{const x=val(a,S.sort),y=val(b,S.sort);return (x>y?1:x<y?-1:0)*S.dir});
   $("cnt").textContent=`(${rows.length})`;
   const np=pendingFor("new").length;$("newPend").style.display=np?"":"none";$("newPend").textContent=np===1?"ליד חדש אחד ממתין להוספה":`${np} לידים חדשים ממתינים להוספה`;
   const sc=count(list.filter(focusFilter),l=>l.status,STATUSES).filter(x=>x[1]);
   $("chips").innerHTML=`<button class="chip ${S.chip?"":"on"}" data-chip="">הכל</button>`+sc.map(([s,c])=>`<button class="chip ${S.chip===s?"on":""}" data-chip="${E(s)}">${E(s)} (${c})</button>`).join("");
   $("tbl").innerHTML=`<thead><tr>${COLS.map(([k,h])=>`<th data-sort="${k}"${k==="evType"?' class="ctr"':""}>${h}${S.sort===k?(S.dir>0?" ▲":" ▼"):""}</th>`).join("")}</tr></thead><tbody>`+
-    rows.map(l=>{return `<tr data-id="${E(l.id)}"><td>${E(l.id)}${pendingFor(l.id).length?`<span class="pend" data-tip="יש בקשת עדכון שממתינה לסוכן">ממתין</span>`:""}</td><td>${fd(l.created)}</td><td class="nm" title="${E(l.name)}"><b>${E(l.name)}</b></td><td dir="ltr" style="text-align:end">${E(l.phone)}</td><td>${E(l.type)}</td><td class="ctr">${E(l.evType)}</td><td>${E(l.project)}</td><td><span class="st">${E(l.status)}</span></td><td>${E(l.src)}</td><td class="rm" title="${E(l.remarks)}">${E(l.remarks)}</td><td class="flag">${l.flags.length?"⚠ "+E(l.flags.join("; ")):""}</td></tr>`}).join("")+`</tbody>`;
+    rows.map(l=>{return `<tr data-id="${E(l.id)}"><td>${E(l.id)}${pendingFor(l.id).length?`<span class="pend" data-tip="יש בקשת עדכון שממתינה לסוכן">ממתין</span>`:""}</td><td>${fd(l.created)}</td><td class="nm" title="${E(l.name)}"><b>${E(l.name)}</b></td><td dir="ltr" style="text-align:end">${E(l.phone)}</td><td>${E(l.type)}</td><td class="ctr">${E(l.evType)}</td><td>${E(l.project)}</td><td><span class="st">${E(l.status)}</span></td><td>${E(l.src)}</td><td class="rm" title="${E(latestNote(l))}">${E(latestNote(l))}</td><td class="flag">${l.flags.length?"⚠ "+E(l.flags.join("; ")):""}</td></tr>`}).join("")+`</tbody>`;
 }
 
 /* ---------- lead card ---------- */
@@ -333,7 +337,7 @@ function card(id){
   <div id="pendBox">${pendingFor(l.id).length?`<div class="sec"><h4>בקשות שממתינות לעדכון</h4><div id="pendList">${pendingFor(l.id).map(p=>`<div class="req" data-req="${E(p.name)}"><b>ממתין</b> · ${fd(p.at)} ${tm(p.at)} · ${E(p.by)}</div>`).join("")}</div></div>`:""}</div>
   <div class="sec"><h4>פרטי קשר</h4>${kv([["טלפון",`<span dir="ltr">${E(l.phone)}</span>`],["דוא\"ל",E(l.email)],["עיר",E(l.city)]])}</div>
   <div class="sec"><h4>סיווג</h4>${kv([["סוג ליד",E(l.type)],["סוג אירוע",E(l.evType)],["תאריך אירוע",fd(l.evDate)],["סוג פרויקט",E(l.project)],["סטטוס פרויקט",E(l.projStatus)],["אשת קשר בחברה",E(l.contact)],["סטטוס ליד",`<span class="st">${E(l.status)}</span>`],["סיבה לא רלוונטי",E(l.reason)]])}</div>
-  ${l.remarks?`<div class="sec"><h4>הערות</h4><div style="font-size:13px;white-space:pre-wrap">${E(l.remarks)}</div></div>`:""}<div class="sec"><h4>יומן הערות</h4>${l.notes.length?l.notes.map(n=>`<div class="note"><div class="d">${fd(n.d)} · ${E(n.a)}</div>${E(n.x)}</div>`).join(""):"<div style='color:var(--muted)'>אין הערות עדיין</div>"}</div>
+  <div class="sec"><h4>הערות</h4>${notesHtml(l)}</div>
   <div class="sec"><h4>שלבים</h4><div class="stages">${STAGES.map((s,i)=>`<span class="${l.stages[i]?"on":"off"}">${s}</span>`).join("")}</div></div>
   <div class="sec"><h4>מקור</h4>${kv([["מקור הגעה",E(l.src)],["אמצעי תקשורת",E(l.medium)],["קמפיין",E(l.campaign)]])}</div>
   ${flagSec(l)}
@@ -401,8 +405,7 @@ function formHtml(l,isNew){
   const auto=!isNew&&!l.manual;
   const rows=FIELDS.map(([k,h,kind,opts,lockA])=>{
     const v=k==="evDate"?ymd(l.evDate):(l[k]||"");
-    if(lockA===2&&isNew)return "";
-    if(lockA===2)return `<label>${E(h)}</label><div class="lock" style="white-space:pre-wrap" title="הערות קיימות נעולות. הערה חדשה: כפתור &quot;הוספת הערה&quot;">${E(v)||"—"}</div>`;
+    if(lockA===2)return "";   // notes: shown in the card, added only through "הוספת הערה"
     if(auto&&lockA)return `<label>${E(h)}</label><div class="lock" title="ליד שנכנס אוטומטית: השדה נעול">${E(v)||"—"}</div>`;
     const id="f_"+k; let inp;
     if(kind==="select"){const o=opts();inp=`<select id="${id}"><option value=""></option>${o.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}${v&&!o.includes(v)?`<option selected>${E(v)}</option>`:""}</select>`}
@@ -479,7 +482,7 @@ function openNote(l){
   $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>הערה: ${E(l.name)}</h3><div style="color:var(--muted);font-size:13px">${E(l.id)} · ההערה תיכנס ל"יומן הערות" עם השם שלך והשעה</div>
   <div class="sec"><textarea class="notebox" id="noteText" maxlength="2000"></textarea></div><div class="ferr" id="ferr"></div>
   <div class="bar"><button class="btn" id="fsave">שמור הערה</button><button class="btn ghost" id="fcancel">ביטול</button></div>
-  <div class="sec"><h4>הערות קיימות (לקריאה בלבד)</h4>${l.remarks?`<div class="note" style="white-space:pre-wrap"><div class="d">הערות</div>${E(l.remarks)}</div>`:""}${l.notes.map(n=>`<div class="note"><div class="d">${fd(n.d)} · ${E(n.a)}</div>${E(n.x)}</div>`).join("")}${!l.remarks&&!l.notes.length?"<div style='color:var(--muted)'>אין הערות עדיין</div>":""}</div>`;
+  <div class="sec"><h4>הערות קיימות (לקריאה בלבד)</h4>${notesHtml(l)}</div>`;
   $("fcancel").onclick=()=>card(l.id);
   $("fsave").onclick=()=>{const x=$("noteText").value.trim();if(!x){$("ferr").textContent="ההערה ריקה";return}
     send(Object.assign(baseReq("note",l.id),{note:x}),"ההערה נשמרה כבקשה ותיכנס ליומן אחרי שהסוכן יעדכן את הקובץ.",l.id)};
