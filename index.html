@@ -333,9 +333,9 @@ function card(id){
   <div id="pendBox">${pendingFor(l.id).length?`<div class="sec"><h4>בקשות שממתינות לעדכון</h4><div id="pendList">${pendingFor(l.id).map(p=>`<div class="req" data-req="${E(p.name)}"><b>ממתין</b> · ${fd(p.at)} ${tm(p.at)} · ${E(p.by)}</div>`).join("")}</div></div>`:""}</div>
   <div class="sec"><h4>פרטי קשר</h4>${kv([["טלפון",`<span dir="ltr">${E(l.phone)}</span>`],["דוא\"ל",E(l.email)],["עיר",E(l.city)]])}</div>
   <div class="sec"><h4>סיווג</h4>${kv([["סוג ליד",E(l.type)],["סוג אירוע",E(l.evType)],["תאריך אירוע",fd(l.evDate)],["סוג פרויקט",E(l.project)],["סטטוס פרויקט",E(l.projStatus)],["אשת קשר בחברה",E(l.contact)],["סטטוס ליד",`<span class="st">${E(l.status)}</span>`],["סיבה לא רלוונטי",E(l.reason)]])}</div>
+  ${l.remarks?`<div class="sec"><h4>הערות</h4><div style="font-size:13px;white-space:pre-wrap">${E(l.remarks)}</div></div>`:""}<div class="sec"><h4>יומן הערות</h4>${l.notes.length?l.notes.map(n=>`<div class="note"><div class="d">${fd(n.d)} · ${E(n.a)}</div>${E(n.x)}</div>`).join(""):"<div style='color:var(--muted)'>אין הערות עדיין</div>"}</div>
   <div class="sec"><h4>שלבים</h4><div class="stages">${STAGES.map((s,i)=>`<span class="${l.stages[i]?"on":"off"}">${s}</span>`).join("")}</div></div>
   <div class="sec"><h4>מקור</h4>${kv([["מקור הגעה",E(l.src)],["אמצעי תקשורת",E(l.medium)],["קמפיין",E(l.campaign)]])}</div>
-  ${l.remarks?`<div class="sec"><h4>הערות</h4><div style="font-size:13px;white-space:pre-wrap">${E(l.remarks)}</div></div>`:""}<div class="sec"><h4>יומן הערות</h4>${l.notes.length?l.notes.map(n=>`<div class="note"><div class="d">${fd(n.d)} · ${E(n.a)}</div>${E(n.x)}</div>`).join(""):"<div style='color:var(--muted)'>אין הערות עדיין</div>"}</div>
   ${flagSec(l)}
   <div class="sec"><h4>אודו</h4>${kv([["העברה לאודו",E(l.toOdoo)],["Odoo ID",E(l.odooId)]])}</div>
   <div class="sec"><h4>לוג פעילות</h4><div style="font-size:13px;white-space:pre-wrap">${E(l.log)}</div></div>`;
