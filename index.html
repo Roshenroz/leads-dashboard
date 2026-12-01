@@ -362,6 +362,7 @@ const FIELDS=[
   ["campaign","קמפיין","combo",()=>uniq(LEADS.map(l=>l.campaign)),1],
 ];
 const NOT_REL="לא רלוונטי", OTHER="אחר";
+const REQUIRED=["name","phone","type","src"];   // a lead added in the dashboard (אביטל 01.12 10:04); "סטטוס ליד" starts as "חדש"
 let PENDING=[], CAN_EDIT=false, EDIT_ERR="";
 const REQ_CACHE={};
 const pendingFor=id=>PENDING.filter(p=>p.lead===id);
@@ -400,7 +401,7 @@ function formHtml(l,isNew){
     else if(kind==="combo")inp=`<input id="${id}" list="dl_${k}" value="${E(v)}" autocomplete="off"><datalist id="dl_${k}">${opts().map(x=>`<option value="${E(x)}">`).join("")}</datalist>`;
     else if(kind==="area")inp=`<textarea id="${id}">${E(v)}</textarea>`;
     else inp=`<input id="${id}" type="${kind}" value="${E(v)}"${kind==="tel"||kind==="email"?' dir="ltr"':""}>`;
-    return `<label for="${id}">${E(h)}</label><div>${inp}</div>`+(k==="reason"?`<label for="f_reasonNote" class="rn">פירוט ל"אחר"</label><div class="rn"><input id="f_reasonNote" maxlength="200" placeholder="נכתב ללוג הפעילות"></div>`:"");
+    return `<label for="${id}">${E(h)}${!auto&&REQUIRED.includes(k)?' <span style="color:var(--warn)">*</span>':""}</label><div>${inp}</div>`+(k==="reason"?`<label for="f_reasonNote" class="rn">פירוט ל"אחר"</label><div class="rn"><input id="f_reasonNote" maxlength="200" placeholder="נכתב ללוג הפעילות"></div>`:"");
   }).join("");
   return `<div class="form">${rows}</div><div class="sec"><h4>שלבים</h4><div class="stages stg">${STAGES.map((s,i)=>`<label><input type="checkbox" data-stage="${i}" ${l.stages[i]?"checked":""}> ${E(s)}</label>`).join("")}</div></div>`;
 }
@@ -413,7 +414,7 @@ const EMPTY={name:"",phone:"",email:"",city:"",type:"",evType:"",evDate:0,projec
 function openForm(l,isNew){
   $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${isNew?"ליד חדש":"עריכה: "+E(l.name)}</h3>
   <div style="color:var(--muted);font-size:13px">${isNew?"תאריך הכניסה והמזהה נקבעים כשהסוכן מוסיף את הליד לקובץ":E(l.id)+(l.manual?" · ליד שנוסף בדשבורד":" · ליד שנכנס אוטומטית: מקור, אמצעי תקשורת וקמפיין נעולים")}</div>
-  <div class="sec">${formHtml(l,isNew)}</div><div class="ferr" id="ferr"></div>
+  <div class="sec">${formHtml(l,isNew)}</div><div class="ferr" id="ferr"></div>${isNew||l.manual?'<div class="hint"><span style="color:var(--warn)">*</span> שדה חובה</div>':""}
   <div class="bar"><button class="btn" id="fsave">שמור</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
   $("f_status").onchange=syncReason;$("f_reason").onchange=syncReason;syncReason();
   $("fcancel").onclick=()=>isNew?$("drawer").classList.remove("open"):card(l.id);
@@ -427,8 +428,9 @@ function readForm(l,isNew){
   out.reasonNote=($("f_reasonNote")||{}).value?.trim()||"";
   return out;
 }
-function check(f){
+function check(f,manual){
   if(f.name==="")return "חסר שם ליד";
+  if(manual){const miss=REQUIRED.filter(k=>!f[k]).map(k=>FIELDS.find(x=>x[0]===k)[1]);if(miss.length)return "שדות חובה חסרים: "+miss.join(", ")}
   if(f.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email))return 'כתובת הדוא"ל לא תקינה';
   if(f.phone&&!/^[\d\s+\-()]{7,20}$/.test(f.phone))return "מספר הטלפון לא תקין";
   if(f.status===NOT_REL&&!f.reason)return 'בסטטוס "לא רלוונטי" צריך לבחור סיבה';
@@ -444,10 +446,9 @@ async function putRequest(req){
   PENDING.push({id:it&&it.id,name,lead:req.leadId||"new",kind:req.kind,at:Date.now(),by:req.by.name});
 }
 async function saveForm(l,isNew){
-  const f=readForm(l,isNew),err=check(f);$("ferr").textContent=err;if(err)return;
+  const f=readForm(l,isNew),err=check(f,isNew||l.manual);$("ferr").textContent=err;if(err)return;
   let req;
   if(isNew){
-    if(!f.phone&&!f.email&&!confirm('אין טלפון ואין דוא"ל. לשמור בכל זאת?'))return;
     const fields={};FIELDS.forEach(([k,h])=>{if(f[k])fields[h]=f[k]});STAGES.forEach((s,i)=>fields[s]=f.stages[i]);
     req=Object.assign(baseReq("new"),{fields,reasonNote:f.reasonNote||undefined});
   }else{
