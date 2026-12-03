@@ -47,7 +47,7 @@ h1{font-size:22px;margin:0;letter-spacing:.2px}
 .filters select,.filters input{border:1px solid var(--axis);background:var(--surface);border-radius:8px;padding:5px 8px;min-width:130px}
 .active-filter{display:none;align-items:center;gap:6px;background:var(--mint-soft);border-radius:999px;padding:4px 10px;font-size:13px}
 .active-filter button{border:0;background:none;cursor:pointer;font-size:15px;line-height:1}
-.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--bar);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:start}
 .kpi.warn{border-top-color:var(--warn)} .kpi.good{border-top-color:var(--mint)}
 .kpi:hover{background:var(--hover)}
@@ -87,7 +87,6 @@ table.leads td.nm{max-width:150px;overflow:hidden;text-overflow:ellipsis}
 table.leads th.ctr,table.leads td.ctr{text-align:center}
 table.leads td.rm{max-width:280px;overflow:hidden;text-overflow:ellipsis;color:var(--ink2)}
 .st{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--blue-soft);font-size:12px}
-.stale{color:var(--warn);font-weight:600}
 .flag{color:var(--warn);font-size:12px}
 .hint{color:var(--muted);font-size:12px;margin-top:6px}
 .drawer{position:fixed;inset-block:0;inset-inline-start:0;width:min(460px,100vw);background:var(--surface);border-inline-end:1px solid var(--line);box-shadow:0 0 40px rgba(0,0,0,.18);transform:translateX(105%);transition:transform .2s;z-index:40;overflow:auto;padding:16px 18px}
@@ -148,7 +147,6 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
   <label>סוג ליד<select id="fType"><option value="">הכל</option></select></label>
   <label>סטטוס ליד<select id="fStatus"><option value="">הכל</option></select></label>
   <label>חיפוש<input id="fSearch" type="search" placeholder="שם, טלפון, מזהה…"></label>
-  <label>ללא פעילות מעל (ימים)<input id="fStale" type="number" min="1" value="14" style="min-width:80px;width:90px"></label>
   <div class="fend">
     <span class="active-filter" id="af"><span id="afText"></span><button id="afClear" aria-label="נקה סינון">×</button></span>
     <button class="btn reset" id="reset" title="חזרה לכל הלידים, בלי סינון">↺ איפוס סינון</button>
@@ -243,13 +241,12 @@ const fd=t=>t?new Date(t).toLocaleDateString("he-IL",{day:"2-digit",month:"2-dig
 const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
 
 /* ---------- state ---------- */
-const S={period:0,source:"",type:"",status:"",q:"",stale:14,focus:null,chip:"",sort:"created",dir:-1};
+const S={period:0,source:"",type:"",status:"",q:"",focus:null,chip:"",sort:"created",dir:-1};
 const $=id=>document.getElementById(id);
 function base(){ // global filters
   return LEADS.filter(l=>(!S.period||TODAY-l.created<=S.period*DAY)&&(!S.source||l.src===S.source)&&(!S.type||l.type===S.type)&&(!S.status||l.status===S.status)&&
     (!S.q||[l.name,l.phone,l.id,l.email].some(v=>v.includes(S.q))));
 }
-const staleOf=l=>isActive(l)&&TODAY-lastAct(l)>S.stale*DAY;
 const topStage=l=>{let k=-1;l.stages.forEach((v,i)=>{if(v)k=i});return k};
 
 /* ---------- tooltip ---------- */
@@ -298,12 +295,11 @@ const KP={
   week:["חדשים ב-7 ימים",l=>TODAY-l.created<7*DAY],
   active:["לידים פעילים",isActive],
   review:["דורשים בדיקה",l=>l.flags.length>0],
-  stale:["ללא פעילות",l=>staleOf(l)],
   odoo:["הועברו לאודו",l=>l.toOdoo==="כן"],
 };
 function kpis(list){
   const v=k=>list.filter(KP[k][1]).length;
-  const tiles=[["all",""],["week",""],["active","לא כולל \"לא רלוונטי\""],["review","⚠ לטיפול","warn"],["stale",`⚠ מעל ${S.stale} ימים`,"warn"],["odoo","\"העברה לאודו\" = כן","good"]];
+  const tiles=[["all",""],["week",""],["active","לא כולל \"לא רלוונטי\""],["review","⚠ לטיפול","warn"],["odoo","\"העברה לאודו\" = כן","good"]];
   $("kpis").innerHTML=tiles.map(([k,s,c])=>`<button class="kpi ${c||""}" data-f="kpi|${k}"><div class="v">${v(k)}</div><div class="l">${KP[k][0]}</div><div class="s">${s||"&nbsp;"}</div></button>`).join("");
 }
 
@@ -596,13 +592,12 @@ function fillSources(){fillSelect("fSource",C.lists.sources,"src");fillSelect("f
 $("fType").innerHTML+=TYPES.map(s=>`<option>${s}</option>`).join(""); $("fType").onchange=e=>{S.type=e.target.value;draw()};
 $("fStatus").onchange=e=>{S.status=e.target.value;draw()};
 $("fSearch").oninput=e=>{S.q=e.target.value.trim();draw()};
-$("fStale").oninput=e=>{S.stale=Math.max(1,+e.target.value||14);draw()};
 // "רענן עכשיו" reads the file again; if a newer version of the dashboard was published, it reloads the page first
 async function newVersion(){try{const r=await fetch("version.js?t="+Date.now(),{cache:"no-store"}),m=(await r.text()).match(/APP_VERSION="([^"]+)"/);
   return !!(m&&window.APP_VERSION&&m[1]!==window.APP_VERSION)}catch(_){return false}}
 $("refresh").onclick=async()=>{if(await newVersion()){location.reload();return}reload()};
-$("reset").onclick=()=>{Object.assign(S,{period:0,source:"",type:"",status:"",q:"",stale:14,focus:null,chip:""});
-  $("fPeriod").value="0";$("fSource").value="";$("fType").value="";$("fStatus").value="";$("fSearch").value="";$("fStale").value="14";draw()};
+$("reset").onclick=()=>{Object.assign(S,{period:0,source:"",type:"",status:"",q:"",focus:null,chip:""});
+  $("fPeriod").value="0";$("fSource").value="";$("fType").value="";$("fStatus").value="";$("fSearch").value="";draw()};
 let timer=null; const setAuto=()=>{clearInterval(timer);const m=+$("auto").value;if(m)timer=setInterval(()=>reload(),m*60000)};
 $("auto").onchange=setAuto;
 window.addEventListener("resize",()=>weeks($("cWeeks"),base()));
