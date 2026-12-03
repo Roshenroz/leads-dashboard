@@ -21,7 +21,7 @@ window.LEADS_CONFIG = {
   // Lists for the edit form (אביטל 01.12 09:58). The dashboard is the single source of these lists.
   // contactPeople = the Odoo user names, so "אשת קשר בחברה" maps to the Odoo salesperson (odoo-sales-agent D-018).
   lists: {
-    projectStatuses: ["חיפוש מגרש/הסדרה", "תכנון ראשוני", "מחכה להיתר", "מכרז קבלנים"],
+    projectStatuses: ["הסדרה/חיפוש מגרש", "תכנון ראשוני", "מחכה להיתר", "מכרז קבלנים"],  // file wording (אביטל 03.12)
     contactPeople: ["יעל אוחנה דניאל", "מיטל מילברג", "דלית מילברג"],
     // "מקור הגעה": the same values and order as the dropdown in column Z of the file (אביטל 03.12)
     sources: ["פייסבוק", "גוגל", "אתר", "אירוע מקצועי", "הפניה אדריכל/ית", "הפניה לקוח", "הפניה עובד", "הפניה מפקח", "הפניה אחר"],
