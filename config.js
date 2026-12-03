@@ -23,7 +23,7 @@ window.LEADS_CONFIG = {
   lists: {
     projectStatuses: ["חיפוש מגרש/הסדרה", "תכנון ראשוני", "מחכה להיתר", "מכרז קבלנים"],
     contactPeople: ["יעל אוחנה דניאל", "מיטל מילברג", "דלית מילברג"],
-    // "מקור הגעה" for leads added in the dashboard: the three automatic sources plus the referrals (אביטל 10:02)
-    sources: ["פייסבוק", "גוגל", "אתר", 'הופנה ע"י עובד', 'הופנה ע"י לקוח', 'הופנה ע"י אדריכל', 'הופנה ע"י מפקח'],
+    // "מקור הגעה": the same values and order as the dropdown in column Z of the file (אביטל 03.12)
+    sources: ["פייסבוק", "גוגל", "אתר", "אירוע מקצועי", "הפניה אדריכל/ית", "הפניה לקוח", "הפניה עובד", "הפניה מפקח", "הפניה אחר"],
   },
 };

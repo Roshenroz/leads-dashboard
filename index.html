@@ -146,6 +146,7 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
   <label>תקופה<select id="fPeriod"><option value="0">כל הזמן</option><option value="7">7 ימים אחרונים</option><option value="30">30 ימים אחרונים</option><option value="90">90 ימים אחרונים</option></select></label>
   <label>מקור הגעה<select id="fSource"><option value="">הכל</option></select></label>
   <label>סוג ליד<select id="fType"><option value="">הכל</option></select></label>
+  <label>סטטוס ליד<select id="fStatus"><option value="">הכל</option></select></label>
   <label>חיפוש<input id="fSearch" type="search" placeholder="שם, טלפון, מזהה…"></label>
   <label>ללא פעילות מעל (ימים)<input id="fStale" type="number" min="1" value="14" style="min-width:80px;width:90px"></label>
   <div class="fend">
@@ -242,10 +243,10 @@ const fd=t=>t?new Date(t).toLocaleDateString("he-IL",{day:"2-digit",month:"2-dig
 const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
 
 /* ---------- state ---------- */
-const S={period:0,source:"",type:"",q:"",stale:14,focus:null,chip:"",sort:"created",dir:-1};
+const S={period:0,source:"",type:"",status:"",q:"",stale:14,focus:null,chip:"",sort:"created",dir:-1};
 const $=id=>document.getElementById(id);
 function base(){ // global filters
-  return LEADS.filter(l=>(!S.period||TODAY-l.created<=S.period*DAY)&&(!S.source||l.src===S.source)&&(!S.type||l.type===S.type)&&
+  return LEADS.filter(l=>(!S.period||TODAY-l.created<=S.period*DAY)&&(!S.source||l.src===S.source)&&(!S.type||l.type===S.type)&&(!S.status||l.status===S.status)&&
     (!S.q||[l.name,l.phone,l.id,l.email].some(v=>v.includes(S.q))));
 }
 const staleOf=l=>isActive(l)&&TODAY-lastAct(l)>S.stale*DAY;
@@ -588,16 +589,20 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("drawer").classList.remove("open");if(e.key==="Enter"&&e.target.matches(".hb"))e.target.click()});
 $("fPeriod").onchange=e=>{S.period=+e.target.value;draw()};
-function fillSources(){const v=$("fSource").value;$("fSource").innerHTML=`<option value="">הכל</option>`+[...new Set(LEADS.map(l=>l.src).filter(Boolean))].map(s=>`<option>${E(s)}</option>`).join("");$("fSource").value=v} $("fSource").onchange=e=>{S.source=e.target.value;draw()};
+// the file's list first, in its order (אביטל 03.12), then any other value found in the file
+const withExtra=(list,key)=>[...new Set([...list,...LEADS.map(l=>l[key]).filter(Boolean)])];
+function fillSelect(id,list,key){const v=$(id).value;$(id).innerHTML=`<option value="">הכל</option>`+withExtra(list,key).map(s=>`<option>${E(s)}</option>`).join("");$(id).value=v}
+function fillSources(){fillSelect("fSource",C.lists.sources,"src");fillSelect("fStatus",STATUSES,"status")} $("fSource").onchange=e=>{S.source=e.target.value;draw()};
 $("fType").innerHTML+=TYPES.map(s=>`<option>${s}</option>`).join(""); $("fType").onchange=e=>{S.type=e.target.value;draw()};
+$("fStatus").onchange=e=>{S.status=e.target.value;draw()};
 $("fSearch").oninput=e=>{S.q=e.target.value.trim();draw()};
 $("fStale").oninput=e=>{S.stale=Math.max(1,+e.target.value||14);draw()};
 // "רענן עכשיו" reads the file again; if a newer version of the dashboard was published, it reloads the page first
 async function newVersion(){try{const r=await fetch("version.js?t="+Date.now(),{cache:"no-store"}),m=(await r.text()).match(/APP_VERSION="([^"]+)"/);
   return !!(m&&window.APP_VERSION&&m[1]!==window.APP_VERSION)}catch(_){return false}}
 $("refresh").onclick=async()=>{if(await newVersion()){location.reload();return}reload()};
-$("reset").onclick=()=>{Object.assign(S,{period:0,source:"",type:"",q:"",stale:14,focus:null,chip:""});
-  $("fPeriod").value="0";$("fSource").value="";$("fType").value="";$("fSearch").value="";$("fStale").value="14";draw()};
+$("reset").onclick=()=>{Object.assign(S,{period:0,source:"",type:"",status:"",q:"",stale:14,focus:null,chip:""});
+  $("fPeriod").value="0";$("fSource").value="";$("fType").value="";$("fStatus").value="";$("fSearch").value="";$("fStale").value="14";draw()};
 let timer=null; const setAuto=()=>{clearInterval(timer);const m=+$("auto").value;if(m)timer=setInterval(()=>reload(),m*60000)};
 $("auto").onchange=setAuto;
 window.addEventListener("resize",()=>weeks($("cWeeks"),base()));
