@@ -18,9 +18,10 @@ window.LEADS_CONFIG = {
   // D-003 (01.12): the request queue, team@'s OneDrive → "דשבורדים/בקשות עדכון" (same drive as the file).
   // "שמור" writes one small JSON file there; only the agent writes to the workbook.
   requestsFolderId: "01WVZSGPRZTWB3NU67S5EY7Z2J7ODGHPHE",
-  // "העבר לאודו" (D-004 / odoo-sales-agent D-018), אביטל only for now (06.12): SHA-256 of the sign-in, lower case,
-  // so no address is published here. The agent opens the opportunity only after the grace period.
-  odooMove: { usersSha256: ["85b10da97ff14e227337f8e8f93ae9f6328d44d2a10691ebb7f08359b50350d1"], graceMinutes: 5 },
+  // "העבר לאודו" (D-004 / odoo-sales-agent D-018). אביטל 06.12 09:17: shown to everyone who can edit in the dashboard
+  // (write access to the request folder). usersSha256 (SHA-256 of the lower-case sign-in) is for limiting it again.
+  // The agent opens the opportunity only after the grace period, and today only after her approval.
+  odooMove: { everyone: true, usersSha256: [], graceMinutes: 5 },
   // Lists for the edit form (אביטל 01.12 09:58). The dashboard is the single source of these lists.
   // contactPeople = the Odoo user names, so "אשת קשר בחברה" maps to the Odoo salesperson (odoo-sales-agent D-018).
   lists: {

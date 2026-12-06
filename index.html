@@ -523,7 +523,7 @@ function flagSec(l){
 const ODOO_DONE=["נפתחה הזדמנות באודו","הומר להזדמנות באודו"];
 let CAN_MOVE=false;
 async function sha256(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-async function moveRights(acc){try{CAN_MOVE=!!(C.odooMove&&(C.odooMove.usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase())))}catch(_){CAN_MOVE=false}}
+async function moveRights(acc){try{const m=C.odooMove||{};CAN_MOVE=!!(m.everyone||(m.usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase())))}catch(_){CAN_MOVE=false}}
 function odooState(l){
   if(ODOO_DONE.some(m=>l.log.includes(m)))return {s:"moved"};
   const rq=PENDING.filter(p=>p.lead===l.id&&(p.kind==="odoo"||p.kind==="odoo-cancel")).sort((a,b)=>a.at-b.at),last=rq[rq.length-1];
