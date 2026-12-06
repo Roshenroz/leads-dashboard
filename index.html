@@ -13,6 +13,7 @@
   --line:#e1e8ed; --axis:#c3ced6; --bar:#5b8ab4; --bar-sel:#2e6390; --bar-dim:#cfdce7; --hover:#eef4f7;
   --mint:#2c8a74; --mint-ink:#ffffff; --mint-soft:#dcf2eb; --blue-soft:#e3eef7;
   --warn:#9a5800; --warn-bg:#fff4df; --chip:#e9eff3; --focus:#2e6390;
+  --late:#b3261e; --late-bg:#fde7e5;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -20,6 +21,7 @@
     --line:#26333d; --axis:#3a4a56; --bar:#7fb0d6; --bar-sel:#b5d5ee; --bar-dim:#34495a; --hover:#22303a;
     --mint:#5cc8a8; --mint-ink:#10201b; --mint-soft:#1d3a33; --blue-soft:#1e3242;
     --warn:#f2b250; --warn-bg:#3a2c12; --chip:#24323c; --focus:#b5d5ee;
+    --late:#ff8a80; --late-bg:#3d1d1b;
   }
 }
 :root[data-theme="dark"]{
@@ -27,6 +29,7 @@
   --line:#26333d; --axis:#3a4a56; --bar:#7fb0d6; --bar-sel:#b5d5ee; --bar-dim:#34495a; --hover:#22303a;
   --mint:#5cc8a8; --mint-ink:#10201b; --mint-soft:#1d3a33; --blue-soft:#1e3242;
   --warn:#f2b250; --warn-bg:#3a2c12; --chip:#24323c; --focus:#b5d5ee;
+  --late:#ff8a80; --late-bg:#3d1d1b;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",Arial,sans-serif}
@@ -47,7 +50,7 @@ h1{font-size:22px;margin:0;letter-spacing:.2px}
 .filters select,.filters input{border:1px solid var(--axis);background:var(--surface);border-radius:8px;padding:5px 8px;min-width:130px}
 .active-filter{display:none;align-items:center;gap:6px;background:var(--mint-soft);border-radius:999px;padding:4px 10px;font-size:13px}
 .active-filter button{border:0;background:none;cursor:pointer;font-size:15px;line-height:1}
-.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--bar);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:start}
 .kpi.warn{border-top-color:var(--warn)} .kpi.good{border-top-color:var(--mint)}
 .kpi:hover{background:var(--hover)}
@@ -109,6 +112,13 @@ table.leads td.rm{max-width:280px;overflow:hidden;text-overflow:ellipsis;color:v
 body.busy #refresh{opacity:.6;pointer-events:none}
 .who{font-size:13px;color:var(--ink2)} .who a{color:inherit}
 footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
+.rem{display:inline-block;font-size:12px;padding:0 7px;border-radius:999px;font-weight:600;white-space:nowrap;background:var(--chip)}
+.rem.today{background:var(--warn-bg);color:var(--warn)} .rem.late{background:var(--late-bg);color:var(--late)}
+.banner{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-inline-start:4px solid var(--warn);border-radius:12px;padding:8px 12px;margin-bottom:14px;font-size:14px}
+.remitem{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0}
+.remitem .meta{color:var(--muted);font-size:12px}
+.mail{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface)}
+.mail h5{margin:12px 0 4px;font-size:14px}
 .pend{display:inline-block;font-size:11px;padding:0 7px;border-radius:999px;background:var(--warn-bg);color:var(--warn);font-weight:600;margin-inline-start:6px}
 .req{font-size:12px;background:var(--warn-bg);color:var(--ink);border-radius:8px;padding:7px 9px;margin-bottom:6px}
 .req b{color:var(--warn)}
@@ -146,6 +156,7 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
   <label>מקור הגעה<select id="fSource"><option value="">הכל</option></select></label>
   <label>סוג ליד<select id="fType"><option value="">הכל</option></select></label>
   <label>סטטוס ליד<select id="fStatus"><option value="">הכל</option></select></label>
+  <label>תזכורות<select id="fRem"><option value="">הכל</option><option value="any">יש תזכורת פתוחה</option><option value="today">להיום</option><option value="late">באיחור</option><option value="week">השבוע</option><option value="future">עתידיות</option><option value="mine">שלי</option></select></label>
   <label>חיפוש<input id="fSearch" type="search" placeholder="שם, טלפון, מזהה…"></label>
   <div class="fend">
     <span class="active-filter" id="af"><span id="afText"></span><button id="afClear" aria-label="נקה סינון">×</button></span>
@@ -153,6 +164,7 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
   </div>
 </div>
 
+<div class="banner" id="remBanner" style="display:none"></div>
 <section class="kpis" id="kpis"></section>
 
 <section class="grid">
@@ -241,10 +253,10 @@ const fd=t=>t?new Date(t).toLocaleDateString("he-IL",{day:"2-digit",month:"2-dig
 const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
 
 /* ---------- state ---------- */
-const S={period:0,source:"",type:"",status:"",q:"",focus:null,chip:"",sort:"created",dir:-1};
+const S={period:0,source:"",type:"",status:"",rem:"",q:"",focus:null,chip:"",sort:"created",dir:-1};
 const $=id=>document.getElementById(id);
 function base(){ // global filters
-  return LEADS.filter(l=>(!S.period||TODAY-l.created<=S.period*DAY)&&(!S.source||l.src===S.source)&&(!S.type||l.type===S.type)&&(!S.status||l.status===S.status)&&
+  return LEADS.filter(l=>(!S.period||TODAY-l.created<=S.period*DAY)&&(!S.source||l.src===S.source)&&(!S.type||l.type===S.type)&&(!S.status||l.status===S.status)&&remFilter(l)&&
     (!S.q||[l.name,l.phone,l.id,l.email].some(v=>v.includes(S.q))));
 }
 const topStage=l=>{let k=-1;l.stages.forEach((v,i)=>{if(v)k=i});return k};
@@ -296,15 +308,16 @@ const KP={
   active:["לידים פעילים",isActive],
   review:["דורשים בדיקה",l=>l.flags.length>0],
   odoo:["הועברו לאודו",l=>l.toOdoo==="כן"],
+  rem:["תזכורות להיום / באיחור",l=>{const r=nextRem(l);return !!r&&r.date<=TODAY}],
 };
 function kpis(list){
   const v=k=>list.filter(KP[k][1]).length;
-  const tiles=[["all",""],["week",""],["active","לא כולל \"לא רלוונטי\""],["review","⚠ לטיפול","warn"],["odoo","\"העברה לאודו\" = כן","good"]];
+  const tiles=[["all",""],["week",""],["active","לא כולל \"לא רלוונטי\""],["review","⚠ לטיפול","warn"],["rem","⏰ לטיפול היום","warn"],["odoo","\"העברה לאודו\" = כן","good"]];
   $("kpis").innerHTML=tiles.map(([k,s,c])=>`<button class="kpi ${c||""}" data-f="kpi|${k}"><div class="v">${v(k)}</div><div class="l">${KP[k][0]}</div><div class="s">${s||"&nbsp;"}</div></button>`).join("");
 }
 
 /* ---------- table ---------- */
-const COLS=[["id","מזהה"],["created","תאריך כניסה"],["name","שם"],["phone","טלפון"],["type","סוג ליד"],["evType","סוג אירוע"],["city","עיר"],["project","סוג פרויקט"],["status","סטטוס"],["src","מקור"],["remarks","הערות"],["flags","דורש בדיקה"]];
+const COLS=[["id","מזהה"],["created","תאריך כניסה"],["name","שם"],["phone","טלפון"],["type","סוג ליד"],["evType","סוג אירוע"],["city","עיר"],["project","סוג פרויקט"],["status","סטטוס"],["src","מקור"],["rem","תזכורת"],["remarks","הערות"],["flags","דורש בדיקה"]];
 function focusFilter(l){
   if(!S.focus)return true; const {key,val,extra}=S.focus;
   if(key==="kpi")return KP[val][1](l);
@@ -315,14 +328,14 @@ function focusFilter(l){
 }
 function table(list){
   let rows=list.filter(focusFilter).filter(l=>!S.chip||l.status===S.chip);
-  const val=(l,k)=>k==="last"?lastAct(l):k==="flags"?l.flags.length:k==="remarks"?latestNote(l):l[k];
+  const val=(l,k)=>k==="last"?lastAct(l):k==="flags"?l.flags.length:k==="remarks"?latestNote(l):k==="rem"?((nextRem(l)||{}).date||(S.dir>0?9e15:-1)):l[k];
   rows.sort((a,b)=>{const x=val(a,S.sort),y=val(b,S.sort);return (x>y?1:x<y?-1:0)*S.dir});
   $("cnt").textContent=`(${rows.length})`;
   const np=pendingFor("new").length;$("newPend").style.display=np?"":"none";$("newPend").textContent=np===1?"ליד חדש אחד ממתין להוספה":`${np} לידים חדשים ממתינים להוספה`;
   const sc=count(list.filter(focusFilter),l=>l.status,STATUSES).filter(x=>x[1]);
   $("chips").innerHTML=`<button class="chip ${S.chip?"":"on"}" data-chip="">הכל</button>`+sc.map(([s,c])=>`<button class="chip ${S.chip===s?"on":""}" data-chip="${E(s)}">${E(s)} (${c})</button>`).join("");
   $("tbl").innerHTML=`<thead><tr>${COLS.map(([k,h])=>`<th data-sort="${k}"${k==="evType"?' class="ctr"':""}>${h}${S.sort===k?(S.dir>0?" ▲":" ▼"):""}</th>`).join("")}</tr></thead><tbody>`+
-    rows.map(l=>{return `<tr data-id="${E(l.id)}"><td>${E(l.id)}${pendingFor(l.id).length?`<span class="pend" data-tip="יש בקשת עדכון שממתינה לסוכן">ממתין</span>`:""}</td><td>${fd(l.created)}</td><td class="nm" title="${E(l.name)}"><b>${E(l.name)}</b></td><td dir="ltr" style="text-align:end">${E(l.phone)}</td><td>${E(l.type)}</td><td class="ctr">${E(l.evType)}</td><td>${E(l.city)}</td><td>${E(l.project)}</td><td><span class="st">${E(l.status)}</span></td><td>${E(l.src)}</td><td class="rm" title="${E(latestNote(l))}">${E(latestNote(l))}</td><td class="flag">${l.flags.length?"⚠ "+E(l.flags.join("; ")):""}</td></tr>`}).join("")+`</tbody>`;
+    rows.map(l=>{return `<tr data-id="${E(l.id)}"><td>${E(l.id)}${pendingFor(l.id).length?`<span class="pend" data-tip="יש בקשת עדכון שממתינה לסוכן">ממתין</span>`:""}</td><td>${fd(l.created)}</td><td class="nm" title="${E(l.name)}"><b>${E(l.name)}</b></td><td dir="ltr" style="text-align:end">${E(l.phone)}</td><td>${E(l.type)}</td><td class="ctr">${E(l.evType)}</td><td>${E(l.city)}</td><td>${E(l.project)}</td><td><span class="st">${E(l.status)}</span></td><td>${E(l.src)}</td><td>${remBadge(nextRem(l))}</td><td class="rm" title="${E(latestNote(l))}">${E(latestNote(l))}</td><td class="flag">${l.flags.length?"⚠ "+E(l.flags.join("; ")):""}</td></tr>`}).join("")+`</tbody>`;
 }
 
 /* ---------- lead card ---------- */
@@ -334,6 +347,7 @@ function card(id){
   <div id="pendBox">${pendingFor(l.id).length?`<div class="sec"><h4>בקשות שממתינות לעדכון</h4><div id="pendList">${pendingFor(l.id).map(p=>`<div class="req" data-req="${E(p.name)}"><b>ממתין</b> · ${fd(p.at)} ${tm(p.at)} · ${E(p.by)}</div>`).join("")}</div></div>`:""}</div>
   <div class="sec"><h4>פרטי קשר</h4>${kv([["טלפון",`<span dir="ltr">${E(l.phone)}</span>`],["דוא\"ל",E(l.email)],["עיר",E(l.city)]])}</div>
   <div class="sec"><h4>סיווג</h4>${kv([["סוג ליד",E(l.type)],["סוג אירוע",E(l.evType)],["תאריך אירוע",fd(l.evDate)],["סוג פרויקט",E(l.project)],["סטטוס פרויקט",E(l.projStatus)],["אשת קשר בחברה",E(l.contact)],["סטטוס ליד",`<span class="st">${E(l.status)}</span>`],["סיבה לא רלוונטי",E(l.reason)]])}</div>
+  ${remSec(l)}
   <div class="sec"><h4>הערות</h4>${notesHtml(l)}</div>
   <div class="sec"><h4>שלבים</h4><div class="stages">${STAGES.map((s,i)=>`<span class="${l.stages[i]?"on":"off"}">${s}</span>`).join("")}</div></div>
   <div class="sec"><h4>מקור</h4>${kv([["מקור הגעה",E(l.src)],["אמצעי תקשורת",E(l.medium)],["קמפיין",E(l.campaign)]])}</div>
@@ -382,7 +396,7 @@ async function loadPending(){
 function editState(){const b=$("newLead");b.disabled=!CAN_EDIT;b.title=CAN_EDIT?"הוספת ליד חדש (נשמר כבקשה)":EDIT_ERR}
 function editBtns(l){
   const why=!CAN_EDIT?EDIT_ERR:l.toOdoo==="כן"?"הליד הועבר לאודו, והעבודה עליו נמשכת באודו":odooState(l).s==="pending"?"ממתין להעברה לאודו":"";
-  return `<button class="btn" data-edit="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>עריכה</button><button class="btn ghost" data-note="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>הוספת הערה</button>`;
+  return `<button class="btn" data-edit="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>עריכה</button><button class="btn ghost" data-note="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>הוספת הערה</button><button class="btn ghost" data-remind="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>הכנס תזכורת</button>`;
 }
 async function reqDetails(p){
   if(REQ_CACHE[p.name])return REQ_CACHE[p.name];
@@ -393,6 +407,9 @@ const fv=v=>v===true?"☑":v===false?"☐":v===""||v==null?"(ריק)":String(v);
 function describe(r){
   if(r.kind==="note")return "הערה: "+E(r.note);
   if(r.kind==="odoo")return "העברה לאודו";
+  if(r.kind==="reminder")return `תזכורת ל-${E(dmy(r.date))}${r.time?" "+E(r.time):""}: ${E(r.text)}`;
+  if(r.kind==="reminder-snooze")return `דחיית תזכורת ל-${E(dmy(r.date))}${r.time?" "+E(r.time):""}`;
+  if(r.kind==="reminder-done")return "תזכורת בוצעה";
   if(r.kind==="odoo-cancel")return "ביטול העברה לאודו";
   if(r.kind==="new")return "ליד חדש: "+E(r.fields["שם ליד"]||"")+(r.note?" · הערה: "+E(r.note):"");
   if(r.kind==="resolve")return "הסרת סימון: "+E((r.flags||[]).join(", "))+(r.note?" · "+E(r.note):"");
@@ -448,7 +465,7 @@ function check(f,manual){
   if(f.reason===OTHER&&!f.reasonNote)return 'לסיבה "אחר" צריך לכתוב פירוט קצר';
   return "";
 }
-function baseReq(kind,leadId){const a=msalApp.getActiveAccount()||{};return {schema:1,app:"leads-dashboard",kind,leadId:leadId||null,at:new Date().toISOString(),by:{name:a.name||"",email:a.username||""}}}
+function baseReq(kind,leadId){const a=msalApp.getActiveAccount()||{};return {schema:1,app:"leads-dashboard",kind,leadId:leadId||null,at:new Date().toISOString(),by:{name:ME||a.name||"",email:a.username||""}}}
 async function putRequest(req){
   const d=new Date(),p=n=>String(n).padStart(2,"0");
   const lead=(req.leadId||"new")+(req.mergeId?"+"+req.mergeId:"");
@@ -474,7 +491,7 @@ async function saveForm(l,isNew){
 }
 async function send(req,okMsg,backTo){
   const b=$("fsave");if(b){b.disabled=true;b.textContent="שומר…"}
-  try{await putRequest(req);toast(okMsg);draw();if(backTo)card(backTo);else $("drawer").classList.remove("open")}
+  try{await putRequest(req);if(String(req.kind).startsWith("reminder"))await mergeRems();toast(okMsg);draw();if(backTo)card(backTo);else $("drawer").classList.remove("open")}
   catch(e){const fe=$("ferr"),msg="השמירה נכשלה, שום דבר לא נשמר: "+(e.message||e);if(fe)fe.textContent=msg;else toast(msg);if(b){b.disabled=false;b.textContent="שמור"}}
 }
 function openNote(l){
@@ -519,6 +536,108 @@ function flagSec(l){
   }
   return h;
 }
+/* ---------- reminders (D-010) ---------- */
+let REMS=[],REMS_FILE=[],ME="";
+const RC=()=>C.reminders||{people:[]};
+const PEOPLE=()=>RC().people.map(p=>p.name);
+const dmy=ymd=>{const m=String(ymd||"").match(/^(\d{4})-(\d\d)-(\d\d)$/);return m?`${m[3]}/${m[2]}/${m[1]}`:String(ymd||"")};
+const ymdMs=ymd=>{const m=String(ymd||"").match(/^(\d{4})-(\d\d)-(\d\d)$/);return m?new Date(+m[1],+m[2]-1,+m[3]).getTime():0};
+const msYmd=t=>{const d=new Date(t),p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
+async function whoAmI(acc){try{const h=await sha256(String(acc&&acc.username||"").toLowerCase());const p=RC().people.find(x=>x.sha===h);ME=p?p.name:(acc&&acc.name)||""}catch(_){ME=(acc&&acc.name)||""}}
+async function loadReminders(){
+  try{const v=await sheet(RC().sheet||"תזכורות");if(!v||v.length<2)return [];
+    const H=v[0].map(h=>String(h).trim()),g=(r,h)=>str(r[H.indexOf(h)]);
+    return v.slice(1).filter(r=>g(r,"מזהה תזכורת")).map(r=>({id:g(r,"מזהה תזכורת"),lead:g(r,"מזהה ליד"),date:serial(r[H.indexOf("תאריך")]),time:g(r,"שעה"),
+      text:g(r,"תזכורת"),by:g(r,'נוצר ע"י'),to:g(r,"למי").split("; ").filter(Boolean),email:g(r,"מייל")==="כן",status:g(r,"סטטוס"),hist:g(r,"היסטוריה"),pending:false}));
+  }catch(_){return []}    // the tab does not exist yet, or no access: no reminders
+}
+async function mergeRems(){    // the file's reminders plus what is still waiting in the request folder
+  const ps=PENDING.filter(p=>/^reminder/.test(p.kind)).sort((a,b)=>a.at-b.at);
+  const reqs=await Promise.all(ps.map(reqDetails));
+  const out=REMS_FILE.map(r=>({...r}));
+  reqs.forEach((q,i)=>{if(!q)return;const r=out.find(x=>x.id===q.reminderId);
+    if(q.kind==="reminder"&&!r)out.push({id:q.reminderId,lead:q.leadId,date:ymdMs(q.date),time:q.time||"",text:q.text||"",by:(q.by||{}).name||"",
+      to:[...new Set([(q.by||{}).name||"",...(q.assignees||[])].filter(Boolean))],email:q.email===true,status:"פתוחה",hist:"",pending:true});
+    else if(q.kind==="reminder-snooze"&&r){r.date=ymdMs(q.date);r.time=q.time||"";r.pending=true}
+    else if(q.kind==="reminder-done"&&r){r.status="בוצעה";r.pending=true}});
+  REMS=out;
+}
+const openRems=l=>REMS.filter(r=>r.lead===l.id&&r.status==="פתוחה").sort((a,b)=>a.date-b.date||String(a.time).localeCompare(String(b.time)));
+const nextRem=l=>openRems(l)[0]||null;
+const remCls=r=>r.date<TODAY?"late":r.date===TODAY?"today":"";
+const remBadge=r=>r?`<span class="rem ${remCls(r)}" title="${E(r.text)}">${fd(r.date)}${r.time?" "+E(r.time):""}</span>`:"";
+function remFilter(l){
+  if(!S.rem)return true;const os=openRems(l);if(!os.length)return false;const r=os[0];
+  if(S.rem==="any")return true; if(S.rem==="today")return r.date===TODAY; if(S.rem==="late")return r.date<TODAY;
+  if(S.rem==="week")return os.some(x=>x.date>=TODAY&&x.date<TODAY+7*DAY); if(S.rem==="future")return os.some(x=>x.date>TODAY);
+  if(S.rem==="mine")return os.some(x=>x.to.includes(ME));
+  return true;
+}
+function remSec(l){
+  const os=openRems(l),done=REMS.filter(r=>r.lead===l.id&&r.status!=="פתוחה");
+  if(!os.length&&!done.length)return "";
+  const can=CAN_EDIT;
+  return `<div class="sec"><h4>תזכורות</h4>${os.map(r=>`<div class="remitem">${remBadge(r)}${r.pending?'<span class="pend">ממתין</span>':""} ${E(r.text)}
+    <div class="meta">למי: ${E(r.to.join(", "))}${r.email?" · מייל":""}${r.by?" · נוצר ע\"י "+E(r.by):""}</div>
+    ${can?`<div style="margin-top:6px;display:flex;gap:6px"><button class="btn ghost" data-remdone="${E(l.id)}|${E(r.id)}" style="padding:2px 10px">בוצע</button><button class="btn ghost" data-remsnooze="${E(l.id)}|${E(r.id)}" style="padding:2px 10px">דחייה</button></div>`:""}</div>`).join("")}
+    ${done.length?`<details><summary class="hint" style="cursor:pointer">היסטוריה (${done.length})</summary>${done.map(r=>`<div class="remitem"><b>${E(r.status)}</b> · ${fd(r.date)} · ${E(r.text)}${r.hist?`<div class="meta" style="white-space:pre-wrap">${E(r.hist)}</div>`:""}</div>`).join("")}</details>`:""}</div>`;
+}
+function openRemind(l){
+  const others=PEOPLE().filter(n=>n!==ME);
+  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>תזכורת: ${E(l.name)}</h3><div style="color:var(--muted);font-size:13px">${E(l.id)} · התזכורת שלך${ME?` (${E(ME)})`:""}, ואפשר להוסיף עוד אנשים</div>
+  <div class="form"><label for="rText">מה לעשות</label><div><textarea id="rText" maxlength="500" placeholder="למשל: לחזור אליה אחרי הוובינר"></textarea></div>
+  <label for="rDate">תאריך</label><div><input id="rDate" type="date" min="${msYmd(TODAY)}" value="${msYmd(TODAY+DAY)}"></div>
+  <label for="rTime">שעה (לא חובה)</label><div><input id="rTime" type="time"></div>
+  <label>עוד אנשים</label><div>${others.map((n,i)=>`<label style="display:block"><input type="checkbox" data-ra="${i}" value="${E(n)}"> ${E(n)}</label>`).join("")||"—"}</div>
+  <label for="rMail">מייל</label><div><label><input type="checkbox" id="rMail" checked> שלחו תזכורת במייל (סיכום בוקר ב-${E(RC().emailTime||"07:30")})</label></div></div>
+  <div class="ferr" id="ferr"></div><div class="bar"><button class="btn" id="fsave">שמור תזכורת</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
+  $("fcancel").onclick=()=>card(l.id);
+  $("fsave").onclick=()=>{const text=$("rText").value.trim(),date=$("rDate").value,time=$("rTime").value;
+    if(!text){$("ferr").textContent="כתבי מה לעשות";return} if(!date){$("ferr").textContent="בחרי תאריך";return}
+    if(ymdMs(date)<TODAY){$("ferr").textContent="התאריך כבר עבר";return}
+    const d=new Date(),p=n=>String(n).padStart(2,"0"),rid=`R-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${Math.random().toString(36).slice(2,6).padEnd(4,"0")}`;
+    const assignees=[...document.querySelectorAll("[data-ra]")].filter(x=>x.checked).map(x=>x.value);
+    send(Object.assign(baseReq("reminder",l.id),{reminderId:rid,text,date,time:time||undefined,assignees,email:$("rMail").checked}),`התזכורת נשמרה ל-${dmy(date)}.`,l.id)};
+  $("drawer").classList.add("open");$("rText").focus();
+}
+function openSnooze(l,rid){
+  const r=REMS.find(x=>x.id===rid);if(!r)return;
+  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>דחיית תזכורת</h3><div style="color:var(--muted);font-size:13px">${E(l.id)} · ${E(r.text)} · עכשיו: ${fd(r.date)}${r.time?" "+E(r.time):""}</div>
+  <div class="sec" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost" data-sq="1">מחר</button><button class="btn ghost" data-sq="2">מחרתיים</button><button class="btn ghost" data-sq="7">עוד שבוע</button></div>
+  <div class="form"><label for="sDate">תאריך חדש</label><div><input id="sDate" type="date" min="${msYmd(TODAY)}" value="${msYmd(Math.max(TODAY,r.date)+DAY)}"></div>
+  <label for="sTime">שעה (לא חובה)</label><div><input id="sTime" type="time" value="${E(r.time)}"></div></div>
+  <div class="ferr" id="ferr"></div><div class="bar"><button class="btn" id="fsave">שמור דחייה</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
+  document.querySelectorAll("[data-sq]").forEach(b=>b.onclick=()=>$("sDate").value=msYmd(TODAY+(+b.dataset.sq)*DAY));
+  $("fcancel").onclick=()=>card(l.id);
+  $("fsave").onclick=()=>{const date=$("sDate").value;if(!date||ymdMs(date)<TODAY){$("ferr").textContent="בחרי תאריך מהיום והלאה";return}
+    send(Object.assign(baseReq("reminder-snooze",l.id),{reminderId:rid,date,time:$("sTime").value||undefined}),`התזכורת נדחתה ל-${dmy(date)}.`,l.id)};
+  $("drawer").classList.add("open");
+}
+function remBanner(){
+  const b=$("remBanner");if(!ME){b.style.display="none";return}
+  const mine=REMS.filter(r=>r.status==="פתוחה"&&r.to.includes(ME)),late=mine.filter(r=>r.date<TODAY).length,today=mine.filter(r=>r.date===TODAY).length,fut=mine.filter(r=>r.date>TODAY).length;
+  b.style.display="";
+  b.innerHTML=`⏰ <b>התזכורות שלי:</b> ${today} להיום · ${late} באיחור · ${fut} עתידיות
+    <button class="btn ghost" id="remMine" style="padding:2px 10px">הצג את שלי</button><button class="btn ghost" id="remMail" style="padding:2px 10px">תצוגת המייל</button>`;
+  $("remMine").onclick=()=>{S.rem="mine";$("fRem").value="mine";draw()};
+  $("remMail").onclick=()=>mailPreview();
+}
+function mailPreview(){   // what the morning mail will look like (D-010); nothing is sent from here
+  const mine=REMS.filter(r=>r.status==="פתוחה"&&r.email&&r.to.includes(ME)).sort((a,b)=>a.date-b.date||String(a.time).localeCompare(String(b.time)));
+  const late=mine.filter(r=>r.date<TODAY),today=mine.filter(r=>r.date===TODAY),lead=id=>LEADS.find(x=>x.id===id)||{name:""};
+  const item=r=>`<li><b>${E(r.lead)} · ${E(lead(r.lead).name)}</b>${r.time?` · ${E(r.time)}`:""}${r.date<TODAY?` · מ-${fd(r.date)}`:""}<br>${E(r.text)}<br><a href="${location.origin+location.pathname}#${E(r.lead)}">פתיחה בדשבורד</a></li>`;
+  const d=new Date(TODAY),p=n=>String(n).padStart(2,"0");
+  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>תצוגת המייל</h3>
+  <div class="hint" style="font-size:13px">תצוגה בלבד. המייל עוד לא נשלח. כשיופעל, הוא יישלח בימים א'–ה' ב-${E(RC().emailTime||"07:30")} רק לתזכורות שסומן בהן "מייל".</div>
+  <div class="mail"><div class="meta" style="color:var(--muted);font-size:12px">אל: ${E(ME)} · נושא: תזכורות להיום – ${p(d.getDate())}.${p(d.getMonth()+1)}</div>
+  <p>בוקר טוב ${E(ME)},</p>
+  ${late.length?`<h5>באיחור (${late.length})</h5><ul>${late.map(item).join("")}</ul>`:""}
+  ${today.length?`<h5>להיום (${today.length})</h5><ul>${today.map(item).join("")}</ul>`:""}
+  ${!late.length&&!today.length?`<p>אין תזכורות להיום. (בימים כאלה המייל לא יישלח.)</p>`:""}
+  <p class="hint">נשלח אוטומטית מדשבורד הלידים.</p></div>`;
+  $("drawer").classList.add("open");
+}
+
 /* ---------- move to Odoo (D-004, odoo-sales-agent D-018) ---------- */
 const ODOO_DONE=["נפתחה הזדמנות באודו","הומר להזדמנות באודו"];
 let CAN_MOVE=false;
@@ -590,6 +709,7 @@ function setFocus(key,val,extra,label){
 }
 function draw(){
   const list=base();
+  remBanner();
   kpis(list);
   weeks($("cWeeks"),list);
   hbars($("cStatus"),count(list,l=>l.status,STATUSES),"status","סטטוס");
@@ -618,6 +738,9 @@ document.addEventListener("click",e=>{
   else if(e.target.dataset.resolve){const [id,mode]=e.target.dataset.resolve.split("|");const l=LEADS.find(x=>x.id===id);if(l)openResolve(l,mode)}
   else if(e.target.dataset.merge){const [a,b]=e.target.dataset.merge.split("|");openMerge(a,b)}
   else if(e.target.dataset.note){const l=LEADS.find(x=>x.id===e.target.dataset.note);if(l)openNote(l)}
+  else if(e.target.dataset.remind){const l=LEADS.find(x=>x.id===e.target.dataset.remind);if(l)openRemind(l)}
+  else if(e.target.dataset.remsnooze){const [id,rid]=e.target.dataset.remsnooze.split("|");const l=LEADS.find(x=>x.id===id);if(l)openSnooze(l,rid)}
+  else if(e.target.dataset.remdone){const [id,rid]=e.target.dataset.remdone.split("|");send(Object.assign(baseReq("reminder-done",id),{reminderId:rid}),"התזכורת סומנה כבוצעה.",id)}
   else if(e.target.dataset.odoo){const l=LEADS.find(x=>x.id===e.target.dataset.odoo);if(l)openOdoo(l)}
   else if(e.target.dataset.odoocancel){const id=e.target.dataset.odoocancel;send(baseReq("odoo-cancel",id),"ההעברה לאודו בוטלה. הליד לא יועבר.",id)}
   else if(e.target.id==="newLead")openForm(Object.assign({},EMPTY,{stages:STAGES.map(()=>false)}),true);
@@ -631,13 +754,14 @@ function fillSelect(id,list,key){const v=$(id).value;$(id).innerHTML=`<option va
 function fillSources(){fillSelect("fSource",C.lists.sources,"src");fillSelect("fStatus",STATUSES,"status")} $("fSource").onchange=e=>{S.source=e.target.value;draw()};
 $("fType").innerHTML+=TYPES.map(s=>`<option>${s}</option>`).join(""); $("fType").onchange=e=>{S.type=e.target.value;draw()};
 $("fStatus").onchange=e=>{S.status=e.target.value;draw()};
+$("fRem").onchange=e=>{S.rem=e.target.value;draw()};
 $("fSearch").oninput=e=>{S.q=e.target.value.trim();draw()};
 // "רענן עכשיו" reads the file again; if a newer version of the dashboard was published, it reloads the page first
 async function newVersion(){try{const r=await fetch("version.js?t="+Date.now(),{cache:"no-store"}),m=(await r.text()).match(/APP_VERSION="([^"]+)"/);
   return !!(m&&window.APP_VERSION&&m[1]!==window.APP_VERSION)}catch(_){return false}}
 $("refresh").onclick=async()=>{if(await newVersion()){location.reload();return}reload()};
-$("reset").onclick=()=>{Object.assign(S,{period:0,source:"",type:"",status:"",q:"",focus:null,chip:""});
-  $("fPeriod").value="0";$("fSource").value="";$("fType").value="";$("fStatus").value="";$("fSearch").value="";draw()};
+$("reset").onclick=()=>{Object.assign(S,{period:0,source:"",type:"",status:"",rem:"",q:"",focus:null,chip:""});
+  $("fPeriod").value="0";$("fSource").value="";$("fType").value="";$("fStatus").value="";$("fRem").value="";$("fSearch").value="";draw()};
 let timer=null; const setAuto=()=>{clearInterval(timer);const m=+$("auto").value;if(m)timer=setInterval(()=>reload(),m*60000)};
 $("auto").onchange=setAuto;
 window.addEventListener("resize",()=>weeks($("cWeeks"),base()));
@@ -645,7 +769,8 @@ function gate(msg,err){$("gateMsg").textContent=msg||"כדי לראות את ה�
 async function reload(){
   document.body.classList.add("busy");
   try{TODAY=(()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime()})();
-      [LEADS]=await Promise.all([loadLeads(),loadPending()]);fillSources();stamp();editState();$("gate").classList.remove("show");draw()}
+      [LEADS,REMS_FILE]=await Promise.all([loadLeads(),loadReminders(),loadPending()]);await mergeRems();fillSources();stamp();editState();$("gate").classList.remove("show");draw();
+      const h=location.hash.match(/^#(L-\d{4})$/);if(h&&!reload.opened){reload.opened=true;card(h[1])}}
   catch(e){if(!LEADS.length)gate("לא הצלחתי לטעון את הקובץ.",String(e.message||e));else $("upd").textContent="רענון נכשל: "+(e.message||e)}
   finally{document.body.classList.remove("busy")}
 }
@@ -659,7 +784,7 @@ $("login").onclick=()=>msalApp.loginRedirect({scopes:C.scopes});
   msalApp.setActiveAccount(acc);
   $("who").innerHTML=`${E(acc.name||acc.username)} · <a href="#" id="logout">יציאה</a>`;
   $("logout").onclick=e=>{e.preventDefault();msalApp.logoutRedirect()};
-  await moveRights(acc);await reload();setAuto();
+  await moveRights(acc);await whoAmI(acc);await reload();setAuto();
 })();
 </script>
 </body>

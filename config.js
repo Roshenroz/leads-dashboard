@@ -22,6 +22,18 @@ window.LEADS_CONFIG = {
   // (write access to the request folder). usersSha256 (SHA-256 of the lower-case sign-in) is for limiting it again.
   // The agent opens the opportunity only after the grace period, and today only after her approval.
   odooMove: { everyone: true, usersSha256: [], graceMinutes: 5 },
+  // Reminders (D-010, אביטל 06.12). people: who can get a reminder; sha = SHA-256 of the lower-case sign-in, so the
+  // dashboard knows "me" without publishing addresses. The agent keeps the same map (with the addresses) on the server.
+  reminders: {
+    sheet: "תזכורות",
+    emailTime: "07:30",
+    people: [
+      { name: "אביטל", sha: "85b10da97ff14e227337f8e8f93ae9f6328d44d2a10691ebb7f08359b50350d1" },
+      { name: "יעל אוחנה דניאל", sha: "ccdd2248bbe266d4468d4cb1156f09ee46e3d0a3394fabf062d3d3a765b8c73a" },
+      { name: "מיטל מילברג", sha: "735f2fd846f176c12d383f73eb73eb5e5991f784ca9aed75e97ed260224b4f0d" },
+      { name: "דלית מילברג", sha: "1ce6de52d64fdc445441c4c5a08b2f0e4394461106333f6f76cc587be0e93454" },
+    ],
+  },
   // Lists for the edit form (אביטל 01.12 09:58). The dashboard is the single source of these lists.
   // contactPeople = the Odoo user names, so "אשת קשר בחברה" maps to the Odoo salesperson (odoo-sales-agent D-018).
   lists: {
