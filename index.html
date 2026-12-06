@@ -410,6 +410,8 @@ function describe(r){
   if(r.kind==="reminder")return `תזכורת ל-${E(dmy(r.date))}${r.time?" "+E(r.time):""}: ${E(r.text)}`;
   if(r.kind==="reminder-snooze")return `דחיית תזכורת ל-${E(dmy(r.date))}${r.time?" "+E(r.time):""}`;
   if(r.kind==="reminder-done")return "תזכורת בוצעה";
+  if(r.kind==="reminder-cancel")return "ביטול תזכורת";
+  if(r.kind==="reminder-edit")return `עריכת תזכורת: ${E(dmy(r.date))}${r.time?" "+E(r.time):""} · ${E(r.text)}`;
   if(r.kind==="odoo-cancel")return "ביטול העברה לאודו";
   if(r.kind==="new")return "ליד חדש: "+E(r.fields["שם ליד"]||"")+(r.note?" · הערה: "+E(r.note):"");
   if(r.kind==="resolve")return "הסרת סימון: "+E((r.flags||[]).join(", "))+(r.note?" · "+E(r.note):"");
@@ -559,7 +561,10 @@ async function mergeRems(){    // the file's reminders plus what is still waitin
     if(q.kind==="reminder"&&!r)out.push({id:q.reminderId,lead:q.leadId,date:ymdMs(q.date),time:q.time||"",text:q.text||"",by:(q.by||{}).name||"",
       to:[...new Set([(q.by||{}).name||"",...(q.assignees||[])].filter(Boolean))],email:q.email===true,status:"פתוחה",hist:"",pending:true});
     else if(q.kind==="reminder-snooze"&&r){r.date=ymdMs(q.date);r.time=q.time||"";r.pending=true}
-    else if(q.kind==="reminder-done"&&r){r.status="בוצעה";r.pending=true}});
+    else if(q.kind==="reminder-done"&&r){r.status="בוצעה";r.pending=true}
+    else if(q.kind==="reminder-cancel"&&r){r.status="בוטלה";r.pending=true}
+    else if(q.kind==="reminder-edit"&&r){Object.assign(r,{date:ymdMs(q.date),time:q.time||"",text:q.text||"",email:q.email===true,
+      to:[...new Set([r.by||(r.to[0]||""),...(q.assignees||[])].filter(Boolean))],pending:true})}});
   REMS=out;
 }
 const openRems=l=>REMS.filter(r=>r.lead===l.id&&r.status==="פתוחה").sort((a,b)=>a.date-b.date||String(a.time).localeCompare(String(b.time)));
@@ -579,25 +584,27 @@ function remSec(l){
   const can=CAN_EDIT;
   return `<div class="sec"><h4>תזכורות</h4>${os.map(r=>`<div class="remitem">${remBadge(r)}${r.pending?'<span class="pend">ממתין</span>':""} ${E(r.text)}
     <div class="meta">למי: ${E(r.to.join(", "))}${r.email?" · מייל":""}${r.by?" · נוצר ע\"י "+E(r.by):""}</div>
-    ${can?`<div style="margin-top:6px;display:flex;gap:6px"><button class="btn ghost" data-remdone="${E(l.id)}|${E(r.id)}" style="padding:2px 10px">בוצע</button><button class="btn ghost" data-remsnooze="${E(l.id)}|${E(r.id)}" style="padding:2px 10px">דחייה</button></div>`:""}</div>`).join("")}
+    ${can?`<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost" data-remdone="${E(l.id)}|${E(r.id)}" style="padding:2px 10px">בוצע</button><button class="btn ghost" data-remsnooze="${E(l.id)}|${E(r.id)}" style="padding:2px 10px">דחייה</button><button class="btn ghost" data-remedit="${E(l.id)}|${E(r.id)}" style="padding:2px 10px">עריכה</button><button class="btn ghost" data-remcancel="${E(l.id)}|${E(r.id)}" style="padding:2px 10px">ביטול</button></div>`:""}</div>`).join("")}
     ${done.length?`<details><summary class="hint" style="cursor:pointer">היסטוריה (${done.length})</summary>${done.map(r=>`<div class="remitem"><b>${E(r.status)}</b> · ${fd(r.date)} · ${E(r.text)}${r.hist?`<div class="meta" style="white-space:pre-wrap">${E(r.hist)}</div>`:""}</div>`).join("")}</details>`:""}</div>`;
 }
-function openRemind(l){
-  const others=PEOPLE().filter(n=>n!==ME);
-  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>תזכורת: ${E(l.name)}</h3><div style="color:var(--muted);font-size:13px">${E(l.id)} · התזכורת שלך${ME?` (${E(ME)})`:""}, ואפשר להוסיף עוד אנשים</div>
-  <div class="form"><label for="rText">מה לעשות</label><div><textarea id="rText" maxlength="500" placeholder="למשל: לחזור אליה אחרי הוובינר"></textarea></div>
-  <label for="rDate">תאריך</label><div><input id="rDate" type="date" min="${msYmd(TODAY)}" value="${msYmd(TODAY+DAY)}"></div>
-  <label for="rTime">שעה (לא חובה)</label><div><input id="rTime" type="time"></div>
-  <label>עוד אנשים</label><div>${others.map((n,i)=>`<label style="display:block"><input type="checkbox" data-ra="${i}" value="${E(n)}"> ${E(n)}</label>`).join("")||"—"}</div>
-  <label for="rMail">מייל</label><div><label><input type="checkbox" id="rMail" checked> שלחו תזכורת במייל (סיכום בוקר ב-${E(RC().emailTime||"07:30")})</label></div></div>
-  <div class="ferr" id="ferr"></div><div class="bar"><button class="btn" id="fsave">שמור תזכורת</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
+function openRemind(l,r){       // r: an existing reminder → edit it (אביטל 06.12: change, not add a second one)
+  const owner=r?(r.by||r.to[0]||ME):ME,others=PEOPLE().filter(n=>n!==owner);
+  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${r?"עריכת תזכורת":"תזכורת"}: ${E(l.name)}</h3><div style="color:var(--muted);font-size:13px">${E(l.id)} · ${r?`התזכורת של ${E(owner)}`:`התזכורת שלך${ME?` (${E(ME)})`:""}`}, ואפשר להוסיף עוד אנשים</div>
+  <div class="form"><label for="rText">מה לעשות</label><div><textarea id="rText" maxlength="500" placeholder="למשל: לחזור אליה אחרי הוובינר">${r?E(r.text):""}</textarea></div>
+  <label for="rDate">תאריך</label><div><input id="rDate" type="date" min="${msYmd(r?Math.min(r.date,TODAY):TODAY)}" value="${msYmd(r?r.date:TODAY+DAY)}"></div>
+  <label for="rTime">שעה (לא חובה)</label><div><input id="rTime" type="time" value="${r?E(r.time):""}"></div>
+  <label>עוד אנשים</label><div>${others.map((n,i)=>`<label style="display:block"><input type="checkbox" data-ra="${i}" value="${E(n)}" ${r&&r.to.includes(n)?"checked":""}> ${E(n)}</label>`).join("")||"—"}</div>
+  <label for="rMail">מייל</label><div><label><input type="checkbox" id="rMail" ${!r||r.email?"checked":""}> שלחו תזכורת במייל (סיכום בוקר ב-${E(RC().emailTime||"07:30")})</label></div></div>
+  <div class="ferr" id="ferr"></div><div class="bar"><button class="btn" id="fsave">${r?"שמור שינויים":"שמור תזכורת"}</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
   $("fcancel").onclick=()=>card(l.id);
   $("fsave").onclick=()=>{const text=$("rText").value.trim(),date=$("rDate").value,time=$("rTime").value;
     if(!text){$("ferr").textContent="כתבי מה לעשות";return} if(!date){$("ferr").textContent="בחרי תאריך";return}
-    if(ymdMs(date)<TODAY){$("ferr").textContent="התאריך כבר עבר";return}
+    if(ymdMs(date)<TODAY&&!(r&&ymdMs(date)===r.date)){$("ferr").textContent="התאריך כבר עבר";return}   // an overdue one may keep its date
+    const assignees=[...document.querySelectorAll("[data-ra]")].filter(x=>x.checked).map(x=>x.value),email=$("rMail").checked;
+    if(r){if(text===r.text&&ymdMs(date)===r.date&&(time||"")===(r.time||"")&&email===r.email&&JSON.stringify([...assignees].sort())===JSON.stringify(r.to.filter(n=>n!==owner).sort())){$("ferr").textContent="לא שונה כלום";return}
+      send(Object.assign(baseReq("reminder-edit",l.id),{reminderId:r.id,text,date,time:time||undefined,assignees,email}),`התזכורת עודכנה (${dmy(date)}).`,l.id);return}
     const d=new Date(),p=n=>String(n).padStart(2,"0"),rid=`R-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${Math.random().toString(36).slice(2,6).padEnd(4,"0")}`;
-    const assignees=[...document.querySelectorAll("[data-ra]")].filter(x=>x.checked).map(x=>x.value);
-    send(Object.assign(baseReq("reminder",l.id),{reminderId:rid,text,date,time:time||undefined,assignees,email:$("rMail").checked}),`התזכורת נשמרה ל-${dmy(date)}.`,l.id)};
+    send(Object.assign(baseReq("reminder",l.id),{reminderId:rid,text,date,time:time||undefined,assignees,email}),`התזכורת נשמרה ל-${dmy(date)}.`,l.id)};
   $("drawer").classList.add("open");$("rText").focus();
 }
 function openSnooze(l,rid){
@@ -740,6 +747,8 @@ document.addEventListener("click",e=>{
   else if(e.target.dataset.note){const l=LEADS.find(x=>x.id===e.target.dataset.note);if(l)openNote(l)}
   else if(e.target.dataset.remind){const l=LEADS.find(x=>x.id===e.target.dataset.remind);if(l)openRemind(l)}
   else if(e.target.dataset.remsnooze){const [id,rid]=e.target.dataset.remsnooze.split("|");const l=LEADS.find(x=>x.id===id);if(l)openSnooze(l,rid)}
+  else if(e.target.dataset.remedit){const [id,rid]=e.target.dataset.remedit.split("|");const l=LEADS.find(x=>x.id===id),r=REMS.find(x=>x.id===rid);if(l&&r)openRemind(l,r)}
+  else if(e.target.dataset.remcancel){const [id,rid]=e.target.dataset.remcancel.split("|");if(confirm("לבטל את התזכורת?"))send(Object.assign(baseReq("reminder-cancel",id),{reminderId:rid}),"התזכורת בוטלה.",id)}
   else if(e.target.dataset.remdone){const [id,rid]=e.target.dataset.remdone.split("|");send(Object.assign(baseReq("reminder-done",id),{reminderId:rid}),"התזכורת סומנה כבוצעה.",id)}
   else if(e.target.dataset.odoo){const l=LEADS.find(x=>x.id===e.target.dataset.odoo);if(l)openOdoo(l)}
   else if(e.target.dataset.odoocancel){const id=e.target.dataset.odoocancel;send(baseReq("odoo-cancel",id),"ההעברה לאודו בוטלה. הליד לא יועבר.",id)}
