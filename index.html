@@ -338,7 +338,7 @@ function card(id){
   <div class="sec"><h4>שלבים</h4><div class="stages">${STAGES.map((s,i)=>`<span class="${l.stages[i]?"on":"off"}">${s}</span>`).join("")}</div></div>
   <div class="sec"><h4>מקור</h4>${kv([["מקור הגעה",E(l.src)],["אמצעי תקשורת",E(l.medium)],["קמפיין",E(l.campaign)]])}</div>
   ${flagSec(l)}
-  <div class="sec"><h4>אודו</h4>${kv([["העברה לאודו",E(l.toOdoo)],["Odoo ID",E(l.odooId)]])}</div>
+  <div class="sec"><h4>אודו</h4>${kv([["העברה לאודו",E(l.toOdoo)],["Odoo ID",E(l.odooId)]])}${odooSec(l)}</div>
   <div class="sec"><h4>לוג פעילות</h4><div style="font-size:13px;white-space:pre-wrap">${E(l.log)}</div></div>`;
   $("drawer").classList.add("open"); $("dx").focus();
   pendingFor(l.id).forEach(async p=>{const r=await reqDetails(p),el=document.querySelector(`[data-req="${CSS.escape(p.name)}"]`);if(r&&el)el.innerHTML+=`<div>${describe(r)}</div>`});
@@ -381,7 +381,7 @@ async function loadPending(){
 }
 function editState(){const b=$("newLead");b.disabled=!CAN_EDIT;b.title=CAN_EDIT?"הוספת ליד חדש (נשמר כבקשה)":EDIT_ERR}
 function editBtns(l){
-  const why=!CAN_EDIT?EDIT_ERR:l.toOdoo==="כן"?"הליד הועבר לאודו, והעבודה עליו נמשכת באודו":"";
+  const why=!CAN_EDIT?EDIT_ERR:l.toOdoo==="כן"?"הליד הועבר לאודו, והעבודה עליו נמשכת באודו":odooState(l).s==="pending"?"ממתין להעברה לאודו":"";
   return `<button class="btn" data-edit="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>עריכה</button><button class="btn ghost" data-note="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>הוספת הערה</button>`;
 }
 async function reqDetails(p){
@@ -392,6 +392,8 @@ async function reqDetails(p){
 const fv=v=>v===true?"☑":v===false?"☐":v===""||v==null?"(ריק)":String(v);
 function describe(r){
   if(r.kind==="note")return "הערה: "+E(r.note);
+  if(r.kind==="odoo")return "העברה לאודו";
+  if(r.kind==="odoo-cancel")return "ביטול העברה לאודו";
   if(r.kind==="new")return "ליד חדש: "+E(r.fields["שם ליד"]||"")+(r.note?" · הערה: "+E(r.note):"");
   if(r.kind==="resolve")return "הסרת סימון: "+E((r.flags||[]).join(", "))+(r.note?" · "+E(r.note):"");
   if(r.kind==="merge")return `איחוד: ${E(r.mergeId)} יאוחד לתוך ${E(r.leadId)}`;
@@ -473,7 +475,7 @@ async function saveForm(l,isNew){
 async function send(req,okMsg,backTo){
   const b=$("fsave");if(b){b.disabled=true;b.textContent="שומר…"}
   try{await putRequest(req);toast(okMsg);draw();if(backTo)card(backTo);else $("drawer").classList.remove("open")}
-  catch(e){$("ferr").textContent="השמירה נכשלה, שום דבר לא נשמר: "+(e.message||e);if(b){b.disabled=false;b.textContent="שמור"}}
+  catch(e){const fe=$("ferr"),msg="השמירה נכשלה, שום דבר לא נשמר: "+(e.message||e);if(fe)fe.textContent=msg;else toast(msg);if(b){b.disabled=false;b.textContent="שמור"}}
 }
 function openNote(l){
   $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>הערה: ${E(l.name)}</h3><div style="color:var(--muted);font-size:13px">${E(l.id)} · ההערה תיכנס ל"יומן הערות" עם השם שלך והשעה</div>
@@ -516,6 +518,42 @@ function flagSec(l){
     h+=`</div>`;
   }
   return h;
+}
+/* ---------- move to Odoo (D-004, odoo-sales-agent D-018) ---------- */
+const ODOO_DONE=["נפתחה הזדמנות באודו","הומר להזדמנות באודו"];
+let CAN_MOVE=false;
+async function sha256(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function moveRights(acc){try{CAN_MOVE=!!(C.odooMove&&(C.odooMove.usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase())))}catch(_){CAN_MOVE=false}}
+function odooState(l){
+  if(ODOO_DONE.some(m=>l.log.includes(m)))return {s:"moved"};
+  const rq=PENDING.filter(p=>p.lead===l.id&&(p.kind==="odoo"||p.kind==="odoo-cancel")).sort((a,b)=>a.at-b.at),last=rq[rq.length-1];
+  if(last&&last.kind==="odoo")return {s:"pending",at:last.at,by:last.by};
+  if(l.toOdoo==="כן")return {s:"marked"};
+  return {s:"none"};
+}
+const moveStage=l=>{let k=-1;l.stages.forEach((v,i)=>{if(v)k=i});return k<0?"הזדמנות חדשה (אף שלב לא מסומן)":STAGES[k]+(l.stages.filter(Boolean).length>1?" (השלב המתקדם מבין המסומנים)":"")};
+function odooSec(l){
+  const st=odooState(l),grace=(C.odooMove&&C.odooMove.graceMinutes)||5;
+  if(st.s==="moved")return `<div class="hint" style="margin-top:6px">בטיפול באודו${l.odooId?` · הזדמנות #${E(l.odooId)}`:""}. העבודה על הליד נמשכת באודו.</div>`;
+  if(st.s==="marked")return `<div class="hint" style="margin-top:6px">סומן להעברה. ממתין לפתיחה באודו.</div>`;
+  if(st.s==="pending"){const until=new Date(st.at+grace*60000);
+    return `<div class="hint" style="margin-top:6px">ממתין להעברה – אפשר לבטל עד ${tm(until.getTime())}${st.by?` · ${E(st.by)}`:""}</div>`+
+      (CAN_MOVE&&Date.now()<until.getTime()?`<button class="btn ghost" data-odoocancel="${E(l.id)}" style="margin-top:6px">ביטול העברה</button>`:"")}
+  return CAN_MOVE&&CAN_EDIT?`<button class="btn" data-odoo="${E(l.id)}" style="margin-top:6px">העבר לאודו</button>`:"";
+}
+function openOdoo(l){
+  const grace=(C.odooMove&&C.odooMove.graceMinutes)||5,noContact=!l.phone&&!l.email;
+  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>העברה לאודו: ${E(l.name)}</h3>
+  <div style="color:var(--muted);font-size:13px">${E(l.id)} · כך תיפתח ההזדמנות באודו:</div>
+  <div class="sec"><div class="kv">${[["שם ההזדמנות",E(l.name)],["שלב",E(moveStage(l))],["צוות","מכירות"],["איש מכירות",E(l.contact)||"ריק (לא נבחרה אשת קשר)"],
+    ["סוג פרויקט",E(l.project)||"—"],["מקור הגעה",E(l.src)||"—"]].map(([k,v])=>`<div>${k}</div><div>${v}</div>`).join("")}</div></div>
+  <div class="hint" style="font-size:13px">אחרי השמירה יש ${grace} דקות לבטל. אחר כך הסוכן יפתח את ההזדמנות באודו, והליד יינעל לעריכה. הסוכן לא יפתח אם כבר קיימת באודו הזדמנות עם אותו טלפון או מייל (גם בארכיון).</div>
+  ${noContact?`<div class="ferr">אין טלפון ואין מייל: אי אפשר להעביר לאודו.</div>`:`<div class="sec"><label><input type="checkbox" id="okMove"> בדקתי, להעביר</label></div><div class="ferr" id="ferr"></div>`}
+  <div class="bar">${noContact?"":`<button class="btn" id="fsave" disabled>העבר לאודו</button>`}<button class="btn ghost" id="fcancel">ביטול</button></div>`;
+  $("fcancel").onclick=()=>card(l.id);
+  if(!noContact){$("okMove").onchange=e=>$("fsave").disabled=!e.target.checked;
+    $("fsave").onclick=()=>{if(!$("okMove").checked)return;send(baseReq("odoo",l.id),`נשמר: הליד יועבר לאודו בעוד ${grace} דקות. עד אז אפשר לבטל בכרטיס הליד.`,l.id)}}
+  $("drawer").classList.add("open");
 }
 function openResolve(l,mode){
   const reg=mode==="reg",dup=l.flags.filter(f=>(reg?REG_FLAGS:SAME_FLAGS).includes(f));
@@ -580,6 +618,8 @@ document.addEventListener("click",e=>{
   else if(e.target.dataset.resolve){const [id,mode]=e.target.dataset.resolve.split("|");const l=LEADS.find(x=>x.id===id);if(l)openResolve(l,mode)}
   else if(e.target.dataset.merge){const [a,b]=e.target.dataset.merge.split("|");openMerge(a,b)}
   else if(e.target.dataset.note){const l=LEADS.find(x=>x.id===e.target.dataset.note);if(l)openNote(l)}
+  else if(e.target.dataset.odoo){const l=LEADS.find(x=>x.id===e.target.dataset.odoo);if(l)openOdoo(l)}
+  else if(e.target.dataset.odoocancel){const id=e.target.dataset.odoocancel;send(baseReq("odoo-cancel",id),"ההעברה לאודו בוטלה. הליד לא יועבר.",id)}
   else if(e.target.id==="newLead")openForm(Object.assign({},EMPTY,{stages:STAGES.map(()=>false)}),true);
   else if(e.target.id==="afClear"){S.focus=null;draw()}
 });
@@ -619,7 +659,7 @@ $("login").onclick=()=>msalApp.loginRedirect({scopes:C.scopes});
   msalApp.setActiveAccount(acc);
   $("who").innerHTML=`${E(acc.name||acc.username)} · <a href="#" id="logout">יציאה</a>`;
   $("logout").onclick=e=>{e.preventDefault();msalApp.logoutRedirect()};
-  await reload();setAuto();
+  await moveRights(acc);await reload();setAuto();
 })();
 </script>
 </body>
