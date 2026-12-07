@@ -14,7 +14,8 @@ window.LEADS_CONFIG = {
   autoRefreshMinutes: 15,
   // D-006 (אביטל 30.11): reasons for "לא רלוונטי", same wording and order as the dropdown in column M.
   // "אחר" also asks for a short text: M stays "אחר" and the text goes to the activity log.
-  notRelevantReasons: ["מיקום", "מחיר", "שלב בתהליך", "אחר"],
+  // 07.12 (אביטל): + "בחר קבלן אחר", "החליט לא לבנות" (before "אחר", which stays last).
+  notRelevantReasons: ["מיקום", "מחיר", "שלב בתהליך", "בחר קבלן אחר", "החליט לא לבנות", "אחר"],
   // D-003 (01.12): the request queue, team@'s OneDrive → "דשבורדים/בקשות עדכון" (same drive as the file).
   // "שמור" writes one small JSON file there; only the agent writes to the workbook.
   requestsFolderId: "01WVZSGPRZTWB3NU67S5EY7Z2J7ODGHPHE",
@@ -34,6 +35,9 @@ window.LEADS_CONFIG = {
       { name: "דלית מילברג", sha: "1ce6de52d64fdc445441c4c5a08b2f0e4394461106333f6f76cc587be0e93454" },
     ],
   },
+  // D-011 (אביטל 06.12 11:00): "אנשי מקצוע" leads hidden by default, with a view selector for them.
+  // Switched on 07.12 (אביטל 08:20). Set to false to show everyone in one view again.
+  professionalsView: true,
   // Lists for the edit form (אביטל 01.12 09:58). The dashboard is the single source of these lists.
   // contactPeople = the Odoo user names, so "אשת קשר בחברה" maps to the Odoo salesperson (odoo-sales-agent D-018).
   lists: {
