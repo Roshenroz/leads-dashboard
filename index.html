@@ -129,6 +129,9 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
 .form .lock{color:var(--ink2)} .form .lock::after{content:" 🔒";font-size:11px}
 .form [disabled]{opacity:.5}
 .stg label{display:flex;gap:6px;align-items:center;font-size:13px}
+/* אביטל 08.12: checkboxes keep their own size, right next to their name (the form rule above made them full width) */
+.form input[type=checkbox]{width:auto;padding:0;margin:0;flex:none;border-radius:3px}
+.chk{display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:2px 0;cursor:pointer}
 .bar{display:flex;gap:8px;margin-top:12px;position:sticky;bottom:-16px;background:var(--surface);padding:10px 0;border-top:1px solid var(--line)}
 .ferr{color:var(--warn);font-size:13px;margin-top:8px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:9px 16px;border-radius:9px;font-size:13px;z-index:70;display:none;max-width:90vw}
@@ -610,8 +613,8 @@ function openRemind(l,r){       // r: an existing reminder → edit it (אביט
   <div class="form"><label for="rText">מה לעשות</label><div><textarea id="rText" maxlength="500" placeholder="למשל: לחזור אליה אחרי הוובינר">${r?E(r.text):""}</textarea></div>
   <label for="rDate">תאריך</label><div><input id="rDate" type="date" min="${msYmd(r?Math.min(r.date,TODAY):TODAY)}" value="${msYmd(r?r.date:TODAY+DAY)}"></div>
   <label for="rTime">שעה (לא חובה)</label><div><input id="rTime" type="time" value="${r?E(r.time):""}"></div>
-  <label>עוד אנשים</label><div>${others.map((n,i)=>`<label style="display:block"><input type="checkbox" data-ra="${i}" value="${E(n)}" ${r&&r.to.includes(n)?"checked":""}> ${E(n)}</label>`).join("")||"—"}</div>
-  <label for="rMail">מייל</label><div><label><input type="checkbox" id="rMail" ${!r||r.email?"checked":""}> שלחו תזכורת במייל (סיכום בוקר ב-${E(RC().emailTime||"07:30")})</label></div></div>
+  <label>עוד אנשים</label><div>${others.map((n,i)=>`<label class="chk"><input type="checkbox" data-ra="${i}" value="${E(n)}" ${r&&r.to.includes(n)?"checked":""}><span>${E(n)}</span></label>`).join("")||"—"}</div>
+  <label for="rMail">מייל</label><div><label class="chk"><input type="checkbox" id="rMail" ${!r||r.email?"checked":""}><span>שלחו תזכורת במייל (סיכום בוקר ב-${E(RC().emailTime||"07:30")})</span></label></div></div>
   <div class="ferr" id="ferr"></div><div class="bar"><button class="btn" id="fsave">${r?"שמור שינויים":"שמור תזכורת"}</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
   $("fcancel").onclick=()=>card(l.id);
   $("fsave").onclick=()=>{const text=$("rText").value.trim(),date=$("rDate").value,time=$("rTime").value;
