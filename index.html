@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261208-085242"></script>
-<script src="config.js?v=20261208-085242"></script>
+<script src="version.js?v=20261208-100228"></script>
+<script src="config.js?v=20261208-100228"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -92,6 +92,12 @@ table.leads td.rm{max-width:280px;overflow:hidden;text-overflow:ellipsis;color:v
 .st{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--blue-soft);font-size:12px}
 .flag{color:var(--warn);font-size:12px}
 .hint{color:var(--muted);font-size:12px;margin-top:6px}
+.olmore>summary{cursor:pointer;list-style:none;color:var(--ink2);font-size:13px;margin:6px 0 2px;display:inline-flex;align-items:center;gap:6px;user-select:none}
+.olmore>summary::-webkit-details-marker{display:none}
+.olmore>summary::before{content:"◂";font-size:12px;transition:transform .15s}
+.olmore[open]>summary::before{transform:rotate(-90deg)}
+.olmore[open]>summary{color:var(--muted)}
+.olmore .olo,.olmore[open] .olc{display:none} .olmore[open] .olo{display:inline}
 .drawer{position:fixed;inset-block:0;inset-inline-start:0;width:min(460px,100vw);background:var(--surface);border-inline-end:1px solid var(--line);box-shadow:0 0 40px rgba(0,0,0,.18);transform:translateX(105%);transition:transform .2s;z-index:40;overflow:auto;padding:16px 18px}
 [dir="rtl"] .drawer{inset-inline-start:auto;inset-inline-end:0;transform:translateX(-105%)}
 .drawer.open{transform:none!important}
@@ -254,8 +260,12 @@ const lastAct=l=>l.notes.length?l.notes[0].d:l.created;
 const notesHtml=l=>(l.notes.map(n=>`<div class="note"><div class="d">${fd(n.d)} · ${E(n.a)}</div><div style="white-space:pre-wrap">${E(n.x)}</div></div>`).join("")+
   (l.remarks?`<div class="note"><div class="d">הערה קיימת (מאודו/מהקובץ)</div><div style="white-space:pre-wrap">${E(l.remarks)}</div></div>`:""))||"<div style='color:var(--muted)'>אין הערות עדיין</div>";
 // D-013: what people wrote in the Odoo chatter, "dd/mm/yyyy HH:MM author: text" blocks, newest first (read only)
-const odooLogHtml=l=>l.odooLog.split(/\n\n(?=\d\d\/\d\d\/\d{4} \d\d:\d\d )/).map(b=>{const m=b.match(/^(\d\d\/\d\d\/\d{4}) \d\d:\d\d ([^:\n]+): ([\s\S]*)$/);
-  return m?`<div class="note"><div class="d">${E(m[1].slice(0,2)+"."+m[1].slice(3,5)+"."+m[1].slice(8))} · ${E(m[2])}</div><div style="white-space:pre-wrap">${E(m[3])}</div></div>`:`<div class="note"><div style="white-space:pre-wrap">${E(b)}</div></div>`}).join("");
+const odooLogBlocks=l=>l.odooLog.split(/\n\n(?=\d\d\/\d\d\/\d{4} \d\d:\d\d )/).map(b=>{const m=b.match(/^(\d\d\/\d\d\/\d{4}) \d\d:\d\d ([^:\n]+): ([\s\S]*)$/);
+  return m?`<div class="note"><div class="d">${E(m[1].slice(0,2)+"."+m[1].slice(3,5)+"."+m[1].slice(8))} · ${E(m[2])}</div><div style="white-space:pre-wrap">${E(m[3])}</div></div>`:`<div class="note"><div style="white-space:pre-wrap">${E(b)}</div></div>`});
+// אביטל 08.12 10:01: some leads have many Odoo entries → the newest 2, then a small arrow that opens the rest
+const ODOO_SHOWN=2;
+const odooLogHtml=l=>{const b=odooLogBlocks(l),rest=b.slice(ODOO_SHOWN);
+  return b.slice(0,ODOO_SHOWN).join("")+(rest.length?`<details class="olmore"><summary><span class="olc">הצגת הכל: עוד ${rest.length} רשומות מאודו</span><span class="olo">הסתרה</span></summary>${rest.join("")}</details>`:"")};
 const latestNote=l=>l.notes.length?l.notes[0].x:l.remarks;
 const isActive=l=>l.status!=="לא רלוונטי";
 const fd=t=>t?new Date(t).toLocaleDateString("he-IL",{day:"2-digit",month:"2-digit",year:"2-digit"}):"";
