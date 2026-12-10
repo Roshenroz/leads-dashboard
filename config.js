@@ -34,6 +34,7 @@ window.LEADS_CONFIG = {
       { name: "מיטל מילברג", sha: "735f2fd846f176c12d383f73eb73eb5e5991f784ca9aed75e97ed260224b4f0d" },
       { name: "דלית מילברג", sha: "1ce6de52d64fdc445441c4c5a08b2f0e4394461106333f6f76cc587be0e93454" },
       { name: "מוטי שושן", sha: "5d38628b7a810f0c1e9c3bf3d60ed03aad97b1a638e0468c63dbbafb832ed79f" },   // אביטל 08.12
+      { name: "מיקה בר", sha: "7de30a9532a50a2838d722a4c8da47417f76d9aa34e8f4ffb1fd3c615e0d15ee" },   // אביטל 10.12
     ],
   },
   // D-011 (אביטל 06.12 11:00): "אנשי מקצוע" leads hidden by default, with a view selector for them.
@@ -43,7 +44,8 @@ window.LEADS_CONFIG = {
   // contactPeople = the Odoo user names, so "אשת קשר בחברה" maps to the Odoo salesperson (odoo-sales-agent D-018).
   lists: {
     projectStatuses: ["הסדרה/חיפוש מגרש", "תכנון ראשוני", "מחכה להיתר", "מכרז קבלנים"],  // file wording (אביטל 03.12)
-    contactPeople: ["יעל אוחנה דניאל", "מיטל מילברג", "דלית מילברג"],
+    // 10.12 (אביטל): + מוטי שושן (Odoo user), מיקה בר (not an Odoo user: a move leaves the salesperson empty, with a warning)
+    contactPeople: ["יעל אוחנה דניאל", "מיטל מילברג", "דלית מילברג", "מוטי שושן", "מיקה בר"],
     // "מקור הגעה": the same values and order as the dropdown in column Z of the file (אביטל 03.12)
     sources: ["פייסבוק", "גוגל", "אתר", "אירוע מקצועי", "הפניה אדריכל/ית", "הפניה לקוח", "הפניה עובד", "הפניה מפקח", "הפניה אחר"],
   },
