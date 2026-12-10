@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261210-083125"></script>
-<script src="config.js?v=20261210-083125"></script>
+<script src="version.js?v=20261210-110956"></script>
+<script src="config.js?v=20261210-110956"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -81,6 +81,9 @@ svg text{fill:var(--ink2);font-size:11px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--axis);background:transparent;border-radius:999px;padding:3px 10px;cursor:pointer;font-size:12px}
 .chip.on{background:var(--mint-soft);color:var(--ink);border-color:var(--mint);font-weight:600}
+.chip.cb{display:inline-flex;align-items:center;gap:6px;user-select:none}
+.chip.cb input{width:13px;height:13px;margin:0;flex:none;accent-color:var(--mint);cursor:pointer}
+.chip.all{font-weight:600}
 .tw{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:8px}
 table.leads{width:100%;border-collapse:collapse;font-size:13px}
 table.leads th{position:sticky;top:0;background:var(--blue-soft);text-align:start;padding:8px 6px;border-bottom:1px solid var(--axis);cursor:pointer;white-space:nowrap;font-weight:600}
@@ -273,7 +276,8 @@ const fd=t=>t?new Date(t).toLocaleDateString("he-IL",{day:"2-digit",month:"2-dig
 const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
 
 /* ---------- state ---------- */
-const S={view:"",period:0,source:"",type:"",status:"",rem:"",q:"",focus:null,chip:"",sort:"created",dir:-1};
+const S={view:"",period:0,source:"",type:"",status:"",rem:"",q:"",focus:null,sel:null,sort:"created",dir:-1};   // sel: table status checkboxes, null = all (אביטל 10.12)
+const NOST="ללא סטטוס", stOf=l=>l.status||NOST;
 const $=id=>document.getElementById(id);
 const PRO="אנשי מקצוע";
 // D-011: with professionalsView on, "לידים לעבודה" leaves out the professionals; "אנשי מקצוע" shows only them
@@ -350,14 +354,16 @@ function focusFilter(l){
   return ({status:l.status,src:l.src||"לא צוין",type:l.type,project:l.project})[key]===val;
 }
 function table(list){
-  let rows=list.filter(focusFilter).filter(l=>!S.chip||l.status===S.chip);
+  let rows=list.filter(focusFilter).filter(l=>!S.sel||S.sel.has(stOf(l)));
   const val=(l,k)=>k==="last"?lastAct(l):k==="flags"?l.flags.length:k==="remarks"?latestNote(l):k==="rem"?((nextRem(l)||{}).date||(S.dir>0?9e15:-1)):l[k];
   rows.sort((a,b)=>{const x=val(a,S.sort),y=val(b,S.sort);return (x>y?1:x<y?-1:0)*S.dir});
   const hiddenPro=C.professionalsView&&S.view===""&&S.q?LEADS.filter(l=>l.type===PRO&&[l.name,l.phone,l.id,l.email].some(v=>v.includes(S.q))).length:0;
   $("cnt").textContent=`(${rows.length})`+(hiddenPro?` · עוד ${hiddenPro} באנשי מקצוע`:"");
   const np=pendingFor("new").length;$("newPend").style.display=np?"":"none";$("newPend").textContent=np===1?"ליד חדש אחד ממתין להוספה":`${np} לידים חדשים ממתינים להוספה`;
-  const sc=count(list.filter(focusFilter),l=>l.status,STATUSES).filter(x=>x[1]);
-  $("chips").innerHTML=`<button class="chip ${S.chip?"":"on"}" data-chip="">הכל</button>`+sc.map(([s,c])=>`<button class="chip ${S.chip===s?"on":""}" data-chip="${E(s)}">${E(s)} (${c})</button>`).join("");
+  const sc=count(list.filter(focusFilter),stOf,STATUSES).filter(x=>x[1]||(S.sel&&S.sel.has(x[0])));
+  const on=s=>!S.sel||S.sel.has(s), all=sc.every(([s])=>on(s));
+  $("chips").innerHTML=`<label class="chip cb all ${all?"on":""}"><input type="checkbox" data-stall ${all?"checked":""}>סמן הכל</label>`+
+    sc.map(([s,c])=>`<label class="chip cb ${on(s)?"on":""}"><input type="checkbox" data-st="${E(s)}" ${on(s)?"checked":""}>${E(s)} (${c})</label>`).join("");
   $("tbl").innerHTML=`<thead><tr>${COLS.map(([k,h])=>`<th data-sort="${k}"${k==="evType"?' class="ctr"':""}>${h}${S.sort===k?(S.dir>0?" ▲":" ▼"):""}</th>`).join("")}</tr></thead><tbody>`+
     rows.map(l=>{return `<tr data-id="${E(l.id)}"><td>${E(l.id)}${pendingFor(l.id).length?`<span class="pend" data-tip="יש בקשת עדכון שממתינה לסוכן">ממתין</span>`:""}</td><td>${fd(l.created)}</td><td class="nm" title="${E(l.name)}"><b>${E(l.name)}</b></td><td dir="ltr" style="text-align:end">${E(l.phone)}</td><td>${E(l.type)}</td><td class="ctr">${E(l.evType)}</td><td>${E(l.city)}</td><td>${E(l.project)}</td><td><span class="st">${E(l.status)}</span></td><td>${E(l.src)}</td><td>${remBadge(nextRem(l))}</td><td class="rm" title="${E(latestNote(l))}">${E(latestNote(l))}</td><td class="flag">${l.flags.length?"⚠ "+E(l.flags.join("; ")):""}</td></tr>`}).join("")+`</tbody>`;
 }
@@ -747,7 +753,7 @@ function openMerge(aId,bId){
 
 /* ---------- render ---------- */
 function setFocus(key,val,extra,label){
-  S.focus=S.focus&&S.focus.key===key&&S.focus.val===val&&S.focus.extra===extra?null:{key,val,extra,label};S.chip="";draw();
+  S.focus=S.focus&&S.focus.key===key&&S.focus.val===val&&S.focus.extra===extra?null:{key,val,extra,label};S.sel=null;draw();
   if(S.focus)document.querySelector(".tablecard").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function draw(){
@@ -770,11 +776,10 @@ function stamp(){$("upd").textContent="עודכן לאחרונה: "+new Date().t
 /* ---------- events ---------- */
 const LBL={status:"סטטוס",src:"מקור",type:"סוג ליד",project:"סוג פרויקט",stage:"שלב",week:"שבוע",event:"אירוע",kpi:""};
 document.addEventListener("click",e=>{
-  const f=e.target.closest("[data-f]"), th=e.target.closest("th[data-sort]"), tr=e.target.closest("tr[data-id]"), ch=e.target.closest("[data-chip]");
+  const f=e.target.closest("[data-f]"), th=e.target.closest("th[data-sort]"), tr=e.target.closest("tr[data-id]");
   if(f){const [k,v,x]=f.dataset.f.split("|");const label=k==="kpi"?KP[v][0]:k==="week"?"שבוע מ-"+fd(+v):k==="event"?v+" "+fd(+x):LBL[k]+": "+v;setFocus(k,v,x,label)}
   else if(th){const k=th.dataset.sort;S.dir=S.sort===k?-S.dir:1;S.sort=k;table(base())}
   else if(tr)card(tr.dataset.id);
-  else if(ch){S.chip=ch.dataset.chip;table(base())}
   else if(e.target.id==="dx")$("drawer").classList.remove("open");
   else if(e.target.dataset.edit){const l=LEADS.find(x=>x.id===e.target.dataset.edit);if(l)openForm(l,false)}
   else if(e.target.dataset.open)card(e.target.dataset.open);
@@ -807,8 +812,14 @@ $("fSearch").oninput=e=>{S.q=e.target.value.trim();draw()};
 async function newVersion(){try{const r=await fetch("version.js?t="+Date.now(),{cache:"no-store"}),m=(await r.text()).match(/APP_VERSION="([^"]+)"/);
   return !!(m&&window.APP_VERSION&&m[1]!==window.APP_VERSION)}catch(_){return false}}
 $("refresh").onclick=async()=>{if(await newVersion()){location.reload();return}reload()};
-$("reset").onclick=()=>{Object.assign(S,{view:"",period:0,source:"",type:"",status:"",rem:"",q:"",focus:null,chip:""});
+$("reset").onclick=()=>{Object.assign(S,{view:"",period:0,source:"",type:"",status:"",rem:"",q:"",focus:null,sel:null});
   $("fPeriod").value="0";$("fSource").value="";$("fType").value="";$("fStatus").value="";$("fRem").value="";$("fView").value="";$("fSearch").value="";draw()};
+$("chips").addEventListener("change",e=>{const t=e.target;
+  if(t.hasAttribute("data-stall"))S.sel=t.checked?null:new Set();
+  else if(t.dataset.st!=null){const shown=[...$("chips").querySelectorAll("input[data-st]")].map(x=>x.dataset.st);
+    const sel=S.sel?new Set(S.sel):new Set(shown); t.checked?sel.add(t.dataset.st):sel.delete(t.dataset.st);
+    S.sel=shown.every(x=>sel.has(x))?null:sel}
+  table(base())});
 let timer=null; const setAuto=()=>{clearInterval(timer);const m=+$("auto").value;if(m)timer=setInterval(()=>reload(),m*60000)};
 $("auto").onchange=setAuto;
 window.addEventListener("resize",()=>weeks($("cWeeks"),base()));
