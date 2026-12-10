@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261210-110956"></script>
-<script src="config.js?v=20261210-110956"></script>
+<script src="version.js?v=20261210-112245"></script>
+<script src="config.js?v=20261210-112245"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -81,9 +81,13 @@ svg text{fill:var(--ink2);font-size:11px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--axis);background:transparent;border-radius:999px;padding:3px 10px;cursor:pointer;font-size:12px}
 .chip.on{background:var(--mint-soft);color:var(--ink);border-color:var(--mint);font-weight:600}
-.chip.cb{display:inline-flex;align-items:center;gap:6px;user-select:none}
-.chip.cb input{width:13px;height:13px;margin:0;flex:none;accent-color:var(--mint);cursor:pointer}
-.chip.all{font-weight:600}
+.fbtn{border:1px solid transparent;background:transparent;border-radius:4px;padding:1px 3px;margin-inline-start:4px;cursor:pointer;color:var(--muted);vertical-align:middle;line-height:0}
+.fbtn:hover{border-color:var(--axis)}
+.fbtn.on{color:var(--ink);background:var(--mint-soft);border-color:var(--mint)}
+.stpop{position:absolute;z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.16);padding:8px 10px;min-width:180px;max-height:320px;overflow:auto;font-size:13px}
+.stpop label{display:flex;align-items:center;gap:8px;padding:4px 2px;cursor:pointer;white-space:nowrap}
+.stpop label.all{font-weight:600;border-bottom:1px solid var(--line);margin-bottom:4px;padding-bottom:6px}
+.stpop input{width:13px;height:13px;margin:0;flex:none;accent-color:var(--mint);cursor:pointer}
 .tw{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:8px}
 table.leads{width:100%;border-collapse:collapse;font-size:13px}
 table.leads th{position:sticky;top:0;background:var(--blue-soft);text-align:start;padding:8px 6px;border-bottom:1px solid var(--axis);cursor:pointer;white-space:nowrap;font-weight:600}
@@ -192,10 +196,9 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
 <section class="tablecard">
   <div class="tablehead">
     <h2 style="font-size:15px;margin:0">רשימת לידים <span id="cnt" style="color:var(--muted);font-weight:400"></span> <span id="newPend" class="pend" style="display:none"></span></h2>
-    <div class="chips" id="chips"></div>
   </div>
   <div class="tw"><table class="leads" id="tbl"></table></div>
-  <div class="hint">לחיצה על כותרת ממיינת · לחיצה על שורה פותחת את כרטיס הליד · שם או הערה ארוכים: מעבר עם העכבר מציג את כל הטקסט · <span class="pend" style="margin:0">ממתין</span> = נשמרה בקשת עדכון שהסוכן עוד לא הכניס לקובץ</div>
+  <div class="hint">לחיצה על כותרת ממיינת · סימן המשפך ליד "סטטוס" פותח סינון · לחיצה על שורה פותחת את כרטיס הליד · שם או הערה ארוכים: מעבר עם העכבר מציג את כל הטקסט · <span class="pend" style="margin:0">ממתין</span> = נשמרה בקשת עדכון שהסוכן עוד לא הכניס לקובץ</div>
 </section>
 
 <footer>הנתונים נטענים ישירות מקובץ "מעקב לידים" ב-Microsoft 365, לפי ההרשאות של המשתמש המחובר. יש בהם פרטים אישיים של לידים. עריכה בדשבורד נשמרת כבקשה בתיקייה "בקשות עדכון", ורק הסוכן מעדכן את הקובץ.</footer>
@@ -353,6 +356,22 @@ function focusFilter(l){
   if(key==="stage")return topStage(l)===STAGES.indexOf(val);
   return ({status:l.status,src:l.src||"לא צוין",type:l.type,project:l.project})[key]===val;
 }
+/* status filter in the "סטטוס" header, like Excel's column filter (אביטל 10.12 11:20) */
+let ST_OPTS=[];
+const FUNNEL=()=>`<button class="fbtn ${S.sel?"on":""}" data-stf aria-label="סינון סטטוס" title="סינון סטטוס"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2h13l-5 6.2V13l-3 1.5V8.2z" fill="${S.sel?"currentColor":"none"}" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></button>`;
+function stPopFill(){const on=s=>!S.sel||S.sel.has(s), all=ST_OPTS.every(([s])=>on(s));
+  $("stPop").innerHTML=`<label class="all"><input type="checkbox" data-stall ${all?"checked":""}>סמן הכל</label>`+
+    ST_OPTS.map(([s,c])=>`<label><input type="checkbox" data-st="${E(s)}" ${on(s)?"checked":""}>${E(s)} (${c})</label>`).join("")}
+function stPopClose(){const p=$("stPop");if(p)p.remove()}
+function stPopOpen(btn){stPopClose();const p=document.createElement("div");p.id="stPop";p.className="stpop";p.setAttribute("role","dialog");p.setAttribute("aria-label","סינון סטטוס");
+  document.body.appendChild(p);stPopFill();const r=btn.getBoundingClientRect();
+  p.style.top=(r.bottom+window.scrollY+4)+"px";p.style.left=Math.max(8,Math.min(r.right+window.scrollX-p.offsetWidth,document.documentElement.clientWidth-p.offsetWidth-8))+"px";
+  p.addEventListener("click",e=>e.stopPropagation());
+  p.addEventListener("change",e=>{const t=e.target;
+    if(t.hasAttribute("data-stall"))S.sel=t.checked?null:new Set();
+    else if(t.dataset.st!=null){const shown=ST_OPTS.map(x=>x[0]);const sel=S.sel?new Set(S.sel):new Set(shown);
+      t.checked?sel.add(t.dataset.st):sel.delete(t.dataset.st);S.sel=shown.every(x=>sel.has(x))?null:sel}
+    table(base())})}
 function table(list){
   let rows=list.filter(focusFilter).filter(l=>!S.sel||S.sel.has(stOf(l)));
   const val=(l,k)=>k==="last"?lastAct(l):k==="flags"?l.flags.length:k==="remarks"?latestNote(l):k==="rem"?((nextRem(l)||{}).date||(S.dir>0?9e15:-1)):l[k];
@@ -360,11 +379,9 @@ function table(list){
   const hiddenPro=C.professionalsView&&S.view===""&&S.q?LEADS.filter(l=>l.type===PRO&&[l.name,l.phone,l.id,l.email].some(v=>v.includes(S.q))).length:0;
   $("cnt").textContent=`(${rows.length})`+(hiddenPro?` · עוד ${hiddenPro} באנשי מקצוע`:"");
   const np=pendingFor("new").length;$("newPend").style.display=np?"":"none";$("newPend").textContent=np===1?"ליד חדש אחד ממתין להוספה":`${np} לידים חדשים ממתינים להוספה`;
-  const sc=count(list.filter(focusFilter),stOf,STATUSES).filter(x=>x[1]||(S.sel&&S.sel.has(x[0])));
-  const on=s=>!S.sel||S.sel.has(s), all=sc.every(([s])=>on(s));
-  $("chips").innerHTML=`<label class="chip cb all ${all?"on":""}"><input type="checkbox" data-stall ${all?"checked":""}>סמן הכל</label>`+
-    sc.map(([s,c])=>`<label class="chip cb ${on(s)?"on":""}"><input type="checkbox" data-st="${E(s)}" ${on(s)?"checked":""}>${E(s)} (${c})</label>`).join("");
-  $("tbl").innerHTML=`<thead><tr>${COLS.map(([k,h])=>`<th data-sort="${k}"${k==="evType"?' class="ctr"':""}>${h}${S.sort===k?(S.dir>0?" ▲":" ▼"):""}</th>`).join("")}</tr></thead><tbody>`+
+  ST_OPTS=count(list.filter(focusFilter),stOf,STATUSES).filter(x=>x[1]||(S.sel&&S.sel.has(x[0])));
+  if($("stPop"))stPopFill();
+  $("tbl").innerHTML=`<thead><tr>${COLS.map(([k,h])=>`<th data-sort="${k}"${k==="evType"?' class="ctr"':""}>${h}${S.sort===k?(S.dir>0?" ▲":" ▼"):""}${k==="status"?FUNNEL():""}</th>`).join("")}</tr></thead><tbody>`+
     rows.map(l=>{return `<tr data-id="${E(l.id)}"><td>${E(l.id)}${pendingFor(l.id).length?`<span class="pend" data-tip="יש בקשת עדכון שממתינה לסוכן">ממתין</span>`:""}</td><td>${fd(l.created)}</td><td class="nm" title="${E(l.name)}"><b>${E(l.name)}</b></td><td dir="ltr" style="text-align:end">${E(l.phone)}</td><td>${E(l.type)}</td><td class="ctr">${E(l.evType)}</td><td>${E(l.city)}</td><td>${E(l.project)}</td><td><span class="st">${E(l.status)}</span></td><td>${E(l.src)}</td><td>${remBadge(nextRem(l))}</td><td class="rm" title="${E(latestNote(l))}">${E(latestNote(l))}</td><td class="flag">${l.flags.length?"⚠ "+E(l.flags.join("; ")):""}</td></tr>`}).join("")+`</tbody>`;
 }
 
@@ -776,6 +793,8 @@ function stamp(){$("upd").textContent="עודכן לאחרונה: "+new Date().t
 /* ---------- events ---------- */
 const LBL={status:"סטטוס",src:"מקור",type:"סוג ליד",project:"סוג פרויקט",stage:"שלב",week:"שבוע",event:"אירוע",kpi:""};
 document.addEventListener("click",e=>{
+  const fb=e.target.closest("[data-stf]");if(fb){e.stopPropagation();$("stPop")?stPopClose():stPopOpen(fb);return}
+  stPopClose();
   const f=e.target.closest("[data-f]"), th=e.target.closest("th[data-sort]"), tr=e.target.closest("tr[data-id]");
   if(f){const [k,v,x]=f.dataset.f.split("|");const label=k==="kpi"?KP[v][0]:k==="week"?"שבוע מ-"+fd(+v):k==="event"?v+" "+fd(+x):LBL[k]+": "+v;setFocus(k,v,x,label)}
   else if(th){const k=th.dataset.sort;S.dir=S.sort===k?-S.dir:1;S.sort=k;table(base())}
@@ -796,7 +815,7 @@ document.addEventListener("click",e=>{
   else if(e.target.id==="newLead")openForm(Object.assign({},EMPTY,{stages:STAGES.map(()=>false)}),true);
   else if(e.target.id==="afClear"){S.focus=null;draw()}
 });
-document.addEventListener("keydown",e=>{if(e.key==="Escape")$("drawer").classList.remove("open");if(e.key==="Enter"&&e.target.matches(".hb"))e.target.click()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("drawer").classList.remove("open");stPopClose()}if(e.key==="Enter"&&e.target.matches(".hb"))e.target.click()});
 $("fPeriod").onchange=e=>{S.period=+e.target.value;draw()};
 // the file's list first, in its order (אביטל 03.12), then any other value found in the file
 const withExtra=(list,key)=>[...new Set([...list,...LEADS.map(l=>l[key]).filter(Boolean)])];
@@ -814,12 +833,6 @@ async function newVersion(){try{const r=await fetch("version.js?t="+Date.now(),{
 $("refresh").onclick=async()=>{if(await newVersion()){location.reload();return}reload()};
 $("reset").onclick=()=>{Object.assign(S,{view:"",period:0,source:"",type:"",status:"",rem:"",q:"",focus:null,sel:null});
   $("fPeriod").value="0";$("fSource").value="";$("fType").value="";$("fStatus").value="";$("fRem").value="";$("fView").value="";$("fSearch").value="";draw()};
-$("chips").addEventListener("change",e=>{const t=e.target;
-  if(t.hasAttribute("data-stall"))S.sel=t.checked?null:new Set();
-  else if(t.dataset.st!=null){const shown=[...$("chips").querySelectorAll("input[data-st]")].map(x=>x.dataset.st);
-    const sel=S.sel?new Set(S.sel):new Set(shown); t.checked?sel.add(t.dataset.st):sel.delete(t.dataset.st);
-    S.sel=shown.every(x=>sel.has(x))?null:sel}
-  table(base())});
 let timer=null; const setAuto=()=>{clearInterval(timer);const m=+$("auto").value;if(m)timer=setInterval(()=>reload(),m*60000)};
 $("auto").onchange=setAuto;
 window.addEventListener("resize",()=>weeks($("cWeeks"),base()));
