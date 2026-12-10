@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261210-115107"></script>
-<script src="config.js?v=20261210-115107"></script>
+<script src="version.js?v=20261210-115923"></script>
+<script src="config.js?v=20261210-115923"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -185,7 +185,8 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
 <section class="kpis" id="kpis"></section>
 
 <section class="grid">
-  <div class="card wide"><h2>לידים חדשים לפי שבוע</h2><div class="sub">12 השבועות האחרונים · לחיצה על עמודה מסננת את הרשימה</div><div id="cWeeks"></div></div>
+  <!-- 10.12 (אביטל 11:58): the weekly chart is one column, so it, "סטטוס ליד" and "מקור הגעה" share the first row -->
+  <div class="card"><h2>לידים חדשים לפי שבוע</h2><div class="sub">12 השבועות האחרונים · לחיצה על עמודה מסננת את הרשימה</div><div id="cWeeks"></div></div>
   <div class="card"><h2>סטטוס ליד</h2><div class="sub">לפי סדר הרשימה בקובץ</div><div id="cStatus"></div></div>
   <div class="card"><h2>מקור הגעה</h2><div class="sub">מהגבוה לנמוך</div><div id="cSource"></div></div>
   <div class="card"><h2>סוג פרויקט</h2><div class="sub">&nbsp;</div><div id="cProject"></div></div>
