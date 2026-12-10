@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261210-112245"></script>
-<script src="config.js?v=20261210-112245"></script>
+<script src="version.js?v=20261210-114003"></script>
+<script src="config.js?v=20261210-114003"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -45,6 +45,7 @@ h1{font-size:22px;margin:0;letter-spacing:.2px}
 .btn.reset:hover{background:var(--hover)}
 .fend{margin-inline-start:auto;display:flex;align-items:flex-end;gap:8px}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.danger{background:var(--late);border-color:var(--late);color:#fff} .btn.ghost.danger{background:transparent;color:var(--late);border-color:var(--late)}
 .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:14px}
 .filters label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
 .filters select,.filters input{border:1px solid var(--axis);background:var(--surface);border-radius:8px;padding:5px 8px;min-width:130px}
@@ -401,7 +402,8 @@ function card(id){
   <div class="sec"><h4>מקור</h4>${kv([["מקור הגעה",E(l.src)],["אמצעי תקשורת",E(l.medium)],["קמפיין",E(l.campaign)]])}</div>
   ${flagSec(l)}
   <div class="sec"><h4>אודו</h4>${kv([["העברה לאודו",E(l.toOdoo)],["Odoo ID",E(l.odooId)]])}${odooSec(l)}</div>
-  <div class="sec"><h4>לוג פעילות</h4><div style="font-size:13px;white-space:pre-wrap">${E(l.log)}</div></div>`;
+  <div class="sec"><h4>לוג פעילות</h4><div style="font-size:13px;white-space:pre-wrap">${E(l.log)}</div></div>
+  ${delSec(l)}`;
   $("drawer").classList.add("open"); $("dx").focus();
   pendingFor(l.id).forEach(async p=>{const r=await reqDetails(p),el=document.querySelector(`[data-req="${CSS.escape(p.name)}"]`);if(r&&el)el.innerHTML+=`<div>${describe(r)}</div>`});
 }
@@ -444,7 +446,7 @@ async function loadPending(){
 }
 function editState(){const b=$("newLead");b.disabled=!CAN_EDIT;b.title=CAN_EDIT?"הוספת ליד חדש (נשמר כבקשה)":EDIT_ERR}
 function editBtns(l){
-  const why=!CAN_EDIT?EDIT_ERR:l.toOdoo==="כן"?"הליד הועבר לאודו, והעבודה עליו נמשכת באודו":odooState(l).s==="pending"?"ממתין להעברה לאודו":"";
+  const why=!CAN_EDIT?EDIT_ERR:delState(l).s==="pending"?"ממתין למחיקה":l.toOdoo==="כן"?"הליד הועבר לאודו, והעבודה עליו נמשכת באודו":odooState(l).s==="pending"?"ממתין להעברה לאודו":"";
   return `<button class="btn" data-edit="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>עריכה</button><button class="btn ghost" data-note="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>הוספת הערה</button><button class="btn ghost" data-remind="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>הכנס תזכורת</button>`;
 }
 async function reqDetails(p){
@@ -462,6 +464,8 @@ function describe(r){
   if(r.kind==="reminder-cancel")return "ביטול תזכורת";
   if(r.kind==="reminder-edit")return `עריכת תזכורת: ${E(dmy(r.date))}${r.time?" "+E(r.time):""} · ${E(r.text)}`;
   if(r.kind==="odoo-cancel")return "ביטול העברה לאודו";
+  if(r.kind==="delete")return "מחיקת ליד · סיבה: "+E(r.reason||"");
+  if(r.kind==="delete-cancel")return "ביטול מחיקה";
   if(r.kind==="new")return "ליד חדש: "+E(r.fields["שם ליד"]||"")+(r.note?" · הערה: "+E(r.note):"");
   if(r.kind==="resolve")return "הסרת סימון: "+E((r.flags||[]).join(", "))+(r.note?" · "+E(r.note):"");
   if(r.kind==="merge")return `איחוד: ${E(r.mergeId)} יאוחד לתוך ${E(r.leadId)}`;
@@ -706,9 +710,36 @@ function mailPreview(){   // what the morning mail will look like (D-010); nothi
 
 /* ---------- move to Odoo (D-004, odoo-sales-agent D-018) ---------- */
 const ODOO_DONE=["נפתחה הזדמנות באודו","הומר להזדמנות באודו"];
-let CAN_MOVE=false;
+let CAN_MOVE=false, CAN_DELETE=false;
 async function sha256(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-async function moveRights(acc){try{const m=C.odooMove||{};CAN_MOVE=!!(m.everyone||(m.usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase())))}catch(_){CAN_MOVE=false}}
+async function moveRights(acc){try{const m=C.odooMove||{};CAN_MOVE=!!(m.everyone||(m.usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase())))}catch(_){CAN_MOVE=false}
+  try{CAN_DELETE=((C.deleteLead||{}).usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase()))}catch(_){CAN_DELETE=false}}
+/* ---------- delete a lead (D-014): only אביטל and דלית; the agent moves it to "לידים שנמחקו" after 5 minutes ---------- */
+function delState(l){
+  const rq=PENDING.filter(p=>p.lead===l.id&&(p.kind==="delete"||p.kind==="delete-cancel")).sort((a,b)=>a.at-b.at),last=rq[rq.length-1];
+  return last&&last.kind==="delete"?{s:"pending",at:last.at,by:last.by}:{s:"none"};
+}
+function delSec(l){
+  const st=delState(l),grace=(C.deleteLead&&C.deleteLead.graceMinutes)||5;
+  if(st.s==="pending"){const until=new Date(st.at+grace*60000);
+    return `<div class="sec"><h4>מחיקה</h4><div class="hint">ממתין למחיקה – אפשר לבטל עד ${tm(until.getTime())}${st.by?` · ${E(st.by)}`:""}</div>`+
+      (CAN_DELETE&&Date.now()<until.getTime()?`<button class="btn ghost" data-delcancel="${E(l.id)}" style="margin-top:6px">ביטול מחיקה</button>`:"")+`</div>`}
+  return CAN_DELETE&&CAN_EDIT?`<div class="sec"><button class="btn ghost danger" data-del="${E(l.id)}">מחיקת ליד</button></div>`:"";
+}
+function openDelete(l){
+  const grace=(C.deleteLead&&C.deleteLead.graceMinutes)||5;
+  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>מחיקת ליד: ${E(l.name)}</h3>
+  <div style="color:var(--muted);font-size:13px">${E(l.id)}</div>
+  <div class="hint" style="font-size:13px">הליד יועבר ללשונית "לידים שנמחקו" בקובץ, עם כל הפרטים ושורת לוג, ולא יופיע יותר בדשבורד. תזכורות פתוחות שלו יבוטלו. אם אותו טלפון או מייל יגיע שוב מפייסבוק או מהאתר, הוא לא ייקלט. אפשר לשחזר דרך הסוכן. אחרי השמירה יש ${grace} דקות לבטל.${l.toOdoo==="כן"?" באודו לא יימחק דבר.":""}</div>
+  <div class="sec"><label for="dreason" style="font-size:13px;color:var(--muted)">סיבת המחיקה (חובה)</label><textarea class="notebox" id="dreason" maxlength="300"></textarea></div>
+  <div class="sec"><label><input type="checkbox" id="okDel"> בדקתי, למחוק</label></div><div class="ferr" id="ferr"></div>
+  <div class="bar"><button class="btn danger" id="fsave" disabled>מחיקה</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
+  const ready=()=>$("fsave").disabled=!($("okDel").checked&&$("dreason").value.trim());
+  $("okDel").onchange=ready;$("dreason").oninput=ready;$("fcancel").onclick=()=>card(l.id);
+  $("fsave").onclick=()=>{const reason=$("dreason").value.trim();if(!reason||!$("okDel").checked)return;
+    send(Object.assign(baseReq("delete",l.id),{reason}),`נשמר: הליד יימחק בעוד ${grace} דקות. עד אז אפשר לבטל בכרטיס הליד.`,l.id)};
+  $("drawer").classList.add("open");$("dreason").focus();
+}
 function odooState(l){
   if(ODOO_DONE.some(m=>l.log.includes(m)))return {s:"moved"};
   const rq=PENDING.filter(p=>p.lead===l.id&&(p.kind==="odoo"||p.kind==="odoo-cancel")).sort((a,b)=>a.at-b.at),last=rq[rq.length-1];
@@ -811,6 +842,8 @@ document.addEventListener("click",e=>{
   else if(e.target.dataset.remcancel){const [id,rid]=e.target.dataset.remcancel.split("|");if(confirm("לבטל את התזכורת?"))send(Object.assign(baseReq("reminder-cancel",id),{reminderId:rid}),"התזכורת בוטלה.",id)}
   else if(e.target.dataset.remdone){const [id,rid]=e.target.dataset.remdone.split("|");send(Object.assign(baseReq("reminder-done",id),{reminderId:rid}),"התזכורת סומנה כבוצעה.",id)}
   else if(e.target.dataset.odoo){const l=LEADS.find(x=>x.id===e.target.dataset.odoo);if(l)openOdoo(l)}
+  else if(e.target.dataset.del){const l=LEADS.find(x=>x.id===e.target.dataset.del);if(l)openDelete(l)}
+  else if(e.target.dataset.delcancel){const id=e.target.dataset.delcancel;send(baseReq("delete-cancel",id),"המחיקה בוטלה. הליד נשאר.",id)}
   else if(e.target.dataset.odoocancel){const id=e.target.dataset.odoocancel;send(baseReq("odoo-cancel",id),"ההעברה לאודו בוטלה. הליד לא יועבר.",id)}
   else if(e.target.id==="newLead")openForm(Object.assign({},EMPTY,{stages:STAGES.map(()=>false)}),true);
   else if(e.target.id==="afClear"){S.focus=null;draw()}
