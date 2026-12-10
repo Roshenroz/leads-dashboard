@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261210-114003"></script>
-<script src="config.js?v=20261210-114003"></script>
+<script src="version.js?v=20261210-115107"></script>
+<script src="config.js?v=20261210-115107"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -188,9 +188,8 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
   <div class="card wide"><h2>לידים חדשים לפי שבוע</h2><div class="sub">12 השבועות האחרונים · לחיצה על עמודה מסננת את הרשימה</div><div id="cWeeks"></div></div>
   <div class="card"><h2>סטטוס ליד</h2><div class="sub">לפי סדר הרשימה בקובץ</div><div id="cStatus"></div></div>
   <div class="card"><h2>מקור הגעה</h2><div class="sub">מהגבוה לנמוך</div><div id="cSource"></div></div>
-  <div class="card"><h2>סוג ליד</h2><div class="sub">&nbsp;</div><div id="cType"></div></div>
   <div class="card"><h2>סוג פרויקט</h2><div class="sub">&nbsp;</div><div id="cProject"></div></div>
-  <div class="card"><h2>התקדמות בשלבי המכירה</h2><div class="sub">השלב המתקדם ביותר שסומן בכל ליד</div><div id="cStages"></div></div>
+  <!-- 10.12 (אביטל 11:45): the "סוג ליד" and "התקדמות בשלבי המכירה" cards were taken off the main view -->
   <div class="card wide"><h2>אירועים</h2><div class="sub">לפי "סוג אירוע" ו"תאריך אירוע" · לחיצה על שורה מציגה את הנרשמים</div><div id="cEvents"></div></div>
 </section>
 
@@ -811,9 +810,9 @@ function draw(){
   weeks($("cWeeks"),list);
   hbars($("cStatus"),count(list,l=>l.status,STATUSES),"status","סטטוס");
   hbars($("cSource"),count(list,l=>l.src||"לא צוין").sort((a,b)=>b[1]-a[1]),"src","מקור");
-  hbars($("cType"),count(list,l=>l.type,TYPES),"type","סוג ליד");
+  if($("cType"))hbars($("cType"),count(list,l=>l.type,TYPES),"type","סוג ליד");
   hbars($("cProject"),count(list,l=>l.project).sort((a,b)=>b[1]-a[1]),"project","סוג פרויקט");
-  hbars($("cStages"),count(list.filter(l=>topStage(l)>=0),l=>STAGES[topStage(l)],STAGES),"stage","שלב");
+  if($("cStages"))hbars($("cStages"),count(list.filter(l=>topStage(l)>=0),l=>STAGES[topStage(l)],STAGES),"stage","שלב");
   eventsTable($("cEvents"),list);
   table(list);
   $("af").style.display=S.focus?"inline-flex":"none";
