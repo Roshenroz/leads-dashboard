@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261213-105836"></script>
-<script src="config.js?v=20261213-105836"></script>
+<script src="version.js?v=20261213-110322"></script>
+<script src="config.js?v=20261213-110322"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -59,12 +59,12 @@ h1{font-size:22px;margin:0;letter-spacing:.2px}
 .kpi .l{color:var(--ink2);font-size:13px}
 .kpi .s{color:var(--muted);font-size:12px}
 .kpi.warn .v{color:var(--warn)}
-.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:14px}   /* 13.12: 3 cards a row, then 2, then 1 */
-.grid>.card{grid-column:span 2} .grid>.card.half{grid-column:span 3}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.stack{display:flex;flex-direction:column;gap:12px;min-width:0} .stack>.card{flex:1}   /* 13.12 11:01: two cards in one column */
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
 .card h2{font-size:15px;margin:0 0 2px}
 .card .sub{color:var(--muted);font-size:12px;margin-bottom:8px}
-.grid>.card.wide{grid-column:span 6}
+.card.wide{grid-column:span 2}
 .hb{display:grid;grid-template-columns:minmax(90px,38%) 1fr 34px;align-items:center;gap:8px;padding:3px 4px;border-radius:6px;cursor:pointer}
 .hb:hover,.hb:focus-visible{background:var(--hover);outline:none}
 .hb .n{font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -149,8 +149,8 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
 .bar{display:flex;gap:8px;margin-top:12px;position:sticky;bottom:-16px;background:var(--surface);padding:10px 0;border-top:1px solid var(--line)}
 .ferr{color:var(--warn);font-size:13px;margin-top:8px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:9px 16px;border-radius:9px;font-size:13px;z-index:70;display:none;max-width:90vw}
-@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid>.card,.grid>.card.half{grid-column:auto}.grid>.card.wide{grid-column:span 2}}
-@media (max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.grid>.card,.grid>.card.half,.grid>.card.wide{grid-column:auto}}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card.wide{grid-column:span 2}}
+@media (max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.card.wide{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -187,13 +187,15 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
 <section class="kpis" id="kpis"></section>
 
 <section class="grid">
-  <!-- 13.12 (אביטל 10:54): "סוג פרויקט" and the new "שלב בפרויקט" in the first row next to the weekly chart;
-       "סטטוס ליד" and "מקור הגעה" one row lower, then "אירועים" across the page -->
+  <!-- 13.12 (אביטל 10:54): "סוג פרויקט" and the new "שלב בפרויקט" in the first row next to the weekly chart.
+       11:01: below, as before: "סטטוס ליד" over "מקור הגעה" in one column, next to "אירועים" (two columns wide) -->
   <div class="card"><h2>לידים חדשים לפי שבוע</h2><div class="sub">12 השבועות האחרונים · לחיצה על עמודה מסננת את הרשימה</div><div id="cWeeks"></div></div>
   <div class="card"><h2>סוג פרויקט</h2><div class="sub">מהגבוה לנמוך</div><div id="cProject"></div></div>
   <div class="card"><h2>שלב בפרויקט</h2><div class="sub">לפי סדר הרשימה בקובץ · לידים בלי שלב לא נספרים</div><div id="cProjStatus"></div></div>
-  <div class="card half"><h2>סטטוס ליד</h2><div class="sub">לפי סדר הרשימה בקובץ</div><div id="cStatus"></div></div>
-  <div class="card half"><h2>מקור הגעה</h2><div class="sub">מהגבוה לנמוך</div><div id="cSource"></div></div>
+  <div class="stack">
+    <div class="card"><h2>סטטוס ליד</h2><div class="sub">לפי סדר הרשימה בקובץ</div><div id="cStatus"></div></div>
+    <div class="card"><h2>מקור הגעה</h2><div class="sub">מהגבוה לנמוך</div><div id="cSource"></div></div>
+  </div>
   <!-- 10.12 (אביטל 11:45): the "סוג ליד" and "התקדמות בשלבי המכירה" cards were taken off the main view -->
   <div class="card wide"><h2>אירועים</h2><div class="sub">לפי "סוג אירוע" ו"תאריך אירוע" · לחיצה על שורה מציגה את הנרשמים</div><div id="cEvents"></div></div>
 </section>
