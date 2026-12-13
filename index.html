@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261213-082410"></script>
-<script src="config.js?v=20261213-082410"></script>
+<script src="version.js?v=20261213-083530"></script>
+<script src="config.js?v=20261213-083530"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -48,7 +48,7 @@ h1{font-size:22px;margin:0;letter-spacing:.2px}
 .btn.danger{background:var(--late);border-color:var(--late);color:#fff} .btn.ghost.danger{background:transparent;color:var(--late);border-color:var(--late)}
 .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:14px}
 .filters label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
-.filters select,.filters input{border:1px solid var(--axis);background:var(--surface);border-radius:8px;padding:5px 8px;min-width:130px}
+.filters select,.filters input{border:1px solid var(--axis);background:var(--surface);border-radius:8px;padding:5px 8px;min-width:120px}   /* 13.12: 120 (was 130) keeps one row with "סוג פרויקט" */
 .active-filter{display:none;align-items:center;gap:6px;background:var(--mint-soft);border-radius:999px;padding:4px 10px;font-size:13px}
 .active-filter button{border:0;background:none;cursor:pointer;font-size:15px;line-height:1}
 .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:14px}
@@ -173,6 +173,7 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
   <label>מקור הגעה<select id="fSource"><option value="">הכל</option></select></label>
   <label>סוג ליד<select id="fType"><option value="">הכל</option></select></label>
   <label>סטטוס ליד<select id="fStatus"><option value="">הכל</option></select></label>
+  <label>סוג פרויקט<select id="fProject"><option value="">הכל</option></select></label>   <!-- 13.12 (אביטל) -->
   <label>תזכורות<select id="fRem"><option value="">הכל</option><option value="any">יש תזכורת פתוחה</option><option value="today">להיום</option><option value="late">באיחור</option><option value="week">השבוע</option><option value="future">עתידיות</option><option value="mine">שלי</option></select></label>
   <label>חיפוש<input id="fSearch" type="search" placeholder="שם, טלפון, מזהה…"></label>
   <div class="fend">
@@ -280,14 +281,14 @@ const fd=t=>t?new Date(t).toLocaleDateString("he-IL",{day:"2-digit",month:"2-dig
 const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
 
 /* ---------- state ---------- */
-const S={view:"",period:0,source:"",type:"",status:"",rem:"",q:"",focus:null,sel:null,sort:"created",dir:-1};   // sel: table status checkboxes, null = all (אביטל 10.12)
+const S={view:"",period:0,source:"",type:"",status:"",project:"",rem:"",q:"",focus:null,sel:null,sort:"created",dir:-1};   // sel: table status checkboxes, null = all (אביטל 10.12)
 const NOST="ללא סטטוס", stOf=l=>l.status||NOST;
 const $=id=>document.getElementById(id);
 const PRO="אנשי מקצוע";
 // D-011: with professionalsView on, "לידים לעבודה" leaves out the professionals; "אנשי מקצוע" shows only them
 const viewOk=l=>!C.professionalsView||S.view==="all"||(S.view==="pro"?l.type===PRO:l.type!==PRO);
 function base(){ // global filters
-  return LEADS.filter(l=>viewOk(l)&&(!S.period||TODAY-l.created<=S.period*DAY)&&(!S.source||l.src===S.source)&&(!S.type||l.type===S.type)&&(!S.status||l.status===S.status)&&remFilter(l)&&
+  return LEADS.filter(l=>viewOk(l)&&(!S.period||TODAY-l.created<=S.period*DAY)&&(!S.source||l.src===S.source)&&(!S.type||l.type===S.type)&&(!S.status||l.status===S.status)&&(!S.project||l.project===S.project)&&remFilter(l)&&
     (!S.q||[l.name,l.phone,l.id,l.email].some(v=>v.includes(S.q))));
 }
 const topStage=l=>{let k=-1;l.stages.forEach((v,i)=>{if(v)k=i});return k};
@@ -853,9 +854,10 @@ $("fPeriod").onchange=e=>{S.period=+e.target.value;draw()};
 // the file's list first, in its order (אביטל 03.12), then any other value found in the file
 const withExtra=(list,key)=>[...new Set([...list,...LEADS.map(l=>l[key]).filter(Boolean)])];
 function fillSelect(id,list,key){const v=$(id).value;$(id).innerHTML=`<option value="">הכל</option>`+withExtra(list,key).map(s=>`<option>${E(s)}</option>`).join("");$(id).value=v}
-function fillSources(){fillSelect("fSource",C.lists.sources,"src");fillSelect("fStatus",STATUSES,"status")} $("fSource").onchange=e=>{S.source=e.target.value;draw()};
+function fillSources(){fillSelect("fSource",C.lists.sources,"src");fillSelect("fStatus",STATUSES,"status");fillSelect("fProject",PROJECTS,"project")} $("fSource").onchange=e=>{S.source=e.target.value;draw()};
 $("fType").innerHTML+=TYPES.map(s=>`<option>${s}</option>`).join(""); $("fType").onchange=e=>{S.type=e.target.value;draw()};
 $("fStatus").onchange=e=>{S.status=e.target.value;draw()};
+$("fProject").onchange=e=>{S.project=e.target.value;draw()};
 if(C.professionalsView)$("fViewL").style.display="";
 $("fView").onchange=e=>{S.view=e.target.value;draw()};
 $("fRem").onchange=e=>{S.rem=e.target.value;draw()};
@@ -864,8 +866,8 @@ $("fSearch").oninput=e=>{S.q=e.target.value.trim();draw()};
 async function newVersion(){try{const r=await fetch("version.js?t="+Date.now(),{cache:"no-store"}),m=(await r.text()).match(/APP_VERSION="([^"]+)"/);
   return !!(m&&window.APP_VERSION&&m[1]!==window.APP_VERSION)}catch(_){return false}}
 $("refresh").onclick=async()=>{if(await newVersion()){location.reload();return}reload()};
-$("reset").onclick=()=>{Object.assign(S,{view:"",period:0,source:"",type:"",status:"",rem:"",q:"",focus:null,sel:null});
-  $("fPeriod").value="0";$("fSource").value="";$("fType").value="";$("fStatus").value="";$("fRem").value="";$("fView").value="";$("fSearch").value="";draw()};
+$("reset").onclick=()=>{Object.assign(S,{view:"",period:0,source:"",type:"",status:"",project:"",rem:"",q:"",focus:null,sel:null});
+  $("fPeriod").value="0";$("fSource").value="";$("fType").value="";$("fStatus").value="";$("fProject").value="";$("fRem").value="";$("fView").value="";$("fSearch").value="";draw()};
 let timer=null; const setAuto=()=>{clearInterval(timer);const m=+$("auto").value;if(m)timer=setInterval(()=>reload(),m*60000)};
 $("auto").onchange=setAuto;
 window.addEventListener("resize",()=>weeks($("cWeeks"),base()));
