@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261213-093512"></script>
-<script src="config.js?v=20261213-093512"></script>
+<script src="version.js?v=20261213-102613"></script>
+<script src="config.js?v=20261213-102613"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -215,7 +215,7 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
 <script>
 /* ---------- fake data, same columns as the real sheet ---------- */
 const STATUSES=["חדש","התקיימה שיחת טלפון","השתתף באירוע","לא הגיע לאירוע","מעוניין בקוואנטו","לא רלוונטי","ליד למעקב"];   // the file's list (M2), אביטל 13.12
-const TYPES=["מתעניין","אנשי מקצוע","מתעניין באירוע"];
+const TYPES=["מתעניין","אנשי מקצוע","מתעניין באירוע","מתעניין בקוואנטו"];   // + קוואנטו: אביטל 13.12
 const SHOW={"סטטוס פרויקט":"שלב בפרויקט"}, lbl=h=>SHOW[h]||h;   // 13.12 (אביטל): display names; requests keep the file header
 const PROJECTS=["בניה חדשה","תכנון בניה חדשה","ביצוע בניה חדשה","שיפוץ","תכנון שיפוץ","ביצוע שיפוץ","תוספת","קוואנטו","ארטרה"]; // the file's list, column I (אביטל 03.12)
 
