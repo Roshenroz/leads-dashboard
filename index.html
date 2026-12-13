@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261213-110322"></script>
-<script src="config.js?v=20261213-110322"></script>
+<script src="version.js?v=20261213-111115"></script>
+<script src="config.js?v=20261213-111115"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -415,7 +415,7 @@ function card(id){
   <div class="sec"><h4>פרטי קשר</h4>${kv([["טלפון",`<span dir="ltr">${E(l.phone)}</span>`],["דוא\"ל",E(l.email)],["עיר",E(l.city)]])}</div>
   <div class="sec"><h4>סיווג</h4>${kv([["סוג ליד",E(l.type)],["סוג אירוע",E(l.evType)],["תאריך אירוע",fd(l.evDate)],...(l.type===TYPE_EVENT?[["כמות משתתפים",E(l.pax)]]:[]),["סוג פרויקט",E(l.project)],["שלב בפרויקט",E(l.projStatus)],["אשת קשר בחברה",E(l.contact)],["סטטוס ליד",`<span class="st">${E(l.status)}</span>`],["סיבה לא רלוונטי",E(l.reason)]])}</div>
   ${remSec(l)}
-  <div class="sec"><h4>קוואנטו</h4>${kv([["רכש קוואנטו",l.cuanto?"☑ כן":"☐ לא"]])}</div>
+  <div class="sec"><h4>קוואנטו</h4><div class="stages"><span class="${l.cuanto?"on":"off"}">רכש קוואנטו</span></div></div>   <!-- 11:10: the box right of the text, no כן/לא -->
   <div class="sec"><h4>הערות</h4>${notesHtml(l)}</div>
   ${l.odooLog?odooLogSec(l):""}
   <div class="sec"><h4>שלבים</h4><div class="stages">${STAGES.map((s,i)=>`<span class="${l.stages[i]?"on":"off"}">${s}</span>`).join("")}</div></div>
@@ -498,7 +498,7 @@ function formHtml(l,isNew){
   const auto=!isNew&&!l.manual;
   const rows=FIELDS.map(([k,h,kind,opts,lockA])=>{
     const v=k==="evDate"?ymd(l.evDate):(l[k]||"");
-    if(lockA===2)return `<label for="f_cuanto">רכש קוואנטו</label><div><input type="checkbox" id="f_cuanto" ${l.cuanto?"checked":""}></div>`;   // notes: shown in the card, added only through "הוספת הערה"; "רכש קוואנטו" before them (13.12)
+    if(lockA===2)return `<div class="stg" style="grid-column:1/-1"><label><input type="checkbox" id="f_cuanto" ${l.cuanto?"checked":""}> רכש קוואנטו</label></div>`;   // notes: shown in the card, added only through "הוספת הערה"; "רכש קוואנטו" before them (13.12)
     if(auto&&lockA)return `<label>${E(lbl(h))}</label><div class="lock" title="ליד שנכנס אוטומטית: השדה נעול">${E(v)||"—"}</div>`;
     const id="f_"+k; let inp;
     if(kind==="select"){const o=opts();inp=`<select id="${id}"><option value=""></option>${o.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}${v&&!o.includes(v)?`<option selected>${E(v)}</option>`:""}</select>`}
