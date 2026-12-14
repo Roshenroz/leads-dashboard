@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261214-090032"></script>
-<script src="config.js?v=20261214-090032"></script>
+<script src="version.js?v=20261214-091020"></script>
+<script src="config.js?v=20261214-091020"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -815,7 +815,7 @@ function openMerge(aId,bId){
   $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>איחוד לידים</h3>
   <div style="color:var(--muted);font-size:13px">בחרי איזה ליד נשאר. ברירת המחדל היא הליד שנכנס קודם.</div>
   <div class="sec">${box(a)}${box(b)}</div>
-  <div class="hint" style="font-size:13px">הפרטים של הליד השני (טלפון, מייל, מקור, קמפיין והערות) יועתקו ללוג של הליד שנשאר, והערות מהיומן יישארו. הליד השני לא נמחק: הוא יסומן "אוחד ל-…".</div><div class="ferr" id="ferr"></div>
+  <div class="hint" style="font-size:13px">הליד שנשאר מקבל מהליד השני כל שדה שחסר בו. שדה שמלא בשניהם בערך שונה נשאר כמו שהוא, והערך השני נכתב בלוג, יחד עם הלוג של הליד השני. הערות מהיומן ותזכורות פתוחות עוברות לליד שנשאר. הליד השני עובר ל"לידים שנמחקו" עם הסיבה "אוחד ל-…".</div><div class="ferr" id="ferr"></div>
   <div class="bar"><button class="btn" id="fsave">שמור איחוד</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
   $("fcancel").onclick=()=>card(aId);
   $("fsave").onclick=()=>{const keep=document.querySelector('input[name="keep"]:checked').value,other=keep===a.id?b.id:a.id;
