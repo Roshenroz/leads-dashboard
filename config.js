@@ -24,9 +24,10 @@ window.LEADS_CONFIG = {
   // The agent opens the opportunity only after the grace period, and today only after her approval.
   odooMove: { everyone: true, usersSha256: [], graceMinutes: 5 },
   // D-014 (אביטל 10.12 11:18): "מחיקת ליד" moves the lead to the "לידים שנמחקו" tab after a 5-minute cancel window.
-  // Only אביטל and דלית (SHA-256 of the lower-case sign-in, the same hashes as in reminders.people). The agent checks it too.
+  // Only אביטל, דלית and מיטל (14.12) (SHA-256 of the lower-case sign-in, the same hashes as in reminders.people). The agent checks it too.
   deleteLead: { usersSha256: ["85b10da97ff14e227337f8e8f93ae9f6328d44d2a10691ebb7f08359b50350d1",
-                              "1ce6de52d64fdc445441c4c5a08b2f0e4394461106333f6f76cc587be0e93454"], graceMinutes: 5 },
+                              "1ce6de52d64fdc445441c4c5a08b2f0e4394461106333f6f76cc587be0e93454",
+                              "735f2fd846f176c12d383f73eb73eb5e5991f784ca9aed75e97ed260224b4f0d"], graceMinutes: 5 },
   // Reminders (D-010, אביטל 06.12). people: who can get a reminder; sha = SHA-256 of the lower-case sign-in, so the
   // dashboard knows "me" without publishing addresses. The agent keeps the same map (with the addresses) on the server.
   reminders: {

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261214-100414"></script>
-<script src="config.js?v=20261214-100414"></script>
+<script src="version.js?v=20261214-100859"></script>
+<script src="config.js?v=20261214-100859"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -740,7 +740,7 @@ let CAN_MOVE=false, CAN_DELETE=false;
 async function sha256(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function moveRights(acc){try{const m=C.odooMove||{};CAN_MOVE=!!(m.everyone||(m.usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase())))}catch(_){CAN_MOVE=false}
   try{CAN_DELETE=((C.deleteLead||{}).usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase()))}catch(_){CAN_DELETE=false}}
-/* ---------- delete a lead (D-014): only אביטל and דלית; the agent moves it to "לידים שנמחקו" after 5 minutes ---------- */
+/* ---------- delete a lead (D-014): only אביטל, דלית and מיטל (14.12); the agent moves it to "לידים שנמחקו" after 5 minutes ---------- */
 function delState(l){
   const rq=PENDING.filter(p=>p.lead===l.id&&(p.kind==="delete"||p.kind==="delete-cancel")).sort((a,b)=>a.at-b.at),last=rq[rq.length-1];
   return last&&last.kind==="delete"?{s:"pending",at:last.at,by:last.by}:{s:"none"};
