@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261214-112802"></script>
-<script src="config.js?v=20261214-112802"></script>
+<script src="version.js?v=20261214-114538"></script>
+<script src="config.js?v=20261214-114538"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -441,7 +441,7 @@ const FIELDS=[
   ["name","שם ליד","text"],["phone","טלפון","tel"],["email",'דוא"ל',"email"],
   ["city","עיר","combo",()=>uniq(LEADS.map(l=>l.city))],
   ["type","סוג ליד","select",()=>TYPES],
-  ["evType","סוג אירוע","combo",()=>uniq(LEADS.map(l=>l.evType))],
+  ["evType","סוג אירוע","select",()=>EV_KINDS],   // 14.12 (אביטל): a list. As free text with suggestions, "וובינר" could not be switched
   ["evDate","תאריך אירוע","date"],
   ["pax","כמות משתתפים","number"],   // 07.12 (אביטל): only for "מתעניין באירוע"; the team fills it after a call
   ["project","סוג פרויקט","select",()=>PROJECTS],
@@ -454,7 +454,7 @@ const FIELDS=[
   ["medium","אמצעי תקשורת","combo",()=>uniq(LEADS.map(l=>l.medium)),1],
   ["campaign","קמפיין","combo",()=>uniq(LEADS.map(l=>l.campaign)),1],
 ];
-const NOT_REL="לא רלוונטי", OTHER="אחר";
+const NOT_REL="לא רלוונטי", OTHER="אחר", EV_KINDS=["וובינר","אירוע מתעניינים"];   // the two kinds in the file (leads_normalize)
 const REQUIRED=["name","phone","type","src"];   // a lead added in the dashboard (אביטל 01.12 10:04); "סטטוס ליד" starts as "חדש"
 let PENDING=[], CAN_EDIT=false, EDIT_ERR="";
 const REQ_CACHE={};
