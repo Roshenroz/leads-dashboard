@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261214-100859"></script>
-<script src="config.js?v=20261214-100859"></script>
+<script src="version.js?v=20261214-112802"></script>
+<script src="config.js?v=20261214-112802"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -256,6 +256,7 @@ async function loadLeads(){
   const iPax=H.indexOf("כמות משתתפים");   // 07.12 (אביטל): optional, so the page keeps working without the column
   const iOlog=H.indexOf("הערות מלוג פעילות באודו");   // 08.12 (אביטל, D-013): optional too
   const iCuanto=H.indexOf("רכש קוואנטו");   // 13.12 (אביטל, D-016): optional too
+  const iKeep=H.indexOf("פתוח לעריכה אחרי העברה");   // 14.12 (אביטל, D-017): the answer at the move; empty → the 13.12 rule
   const byLead={};
   for(const r of notes.slice(1)){const id=str(r[1]);if(id)(byLead[id]=byLead[id]||[]).push({d:serial(r[0]),a:str(r[3]),x:str(r[4])})}
   const out=[];
@@ -265,7 +266,7 @@ async function loadLeads(){
       type:g("סוג ליד"),evType:g("סוג אירוע"),evDate:serial(r[at("תאריך אירוע")]),pax:iPax<0?"":str(r[iPax]),project:g("סוג פרויקט"),projStatus:g("סטטוס פרויקט"),
       status:g("סטטוס ליד"),contact:g("אשת קשר בחברה"),reason:g("סיבה לא רלוונטי"),stages:STAGES.map(c=>String(r[at(c)]).toUpperCase()==="TRUE"),src:g("מקור הגעה"),medium:g("אמצעי תקשורת"),
       campaign:g("קמפיין"),remarks:g("הערות"),notes:(byLead[id]||[]).sort((a,b)=>b.d-a.d),flags:g("דורש בדיקה").split("; ").filter(Boolean),
-      toOdoo:g("העברה לאודו"),odooId:g("Odoo ID"),odooLog:iOlog<0?"":str(r[iOlog]),cuanto:iCuanto>=0&&String(r[iCuanto]).toUpperCase()==="TRUE",log:g("לוג פעילות"),manual:g("לוג פעילות").includes(MANUAL_MARK)});
+      toOdoo:g("העברה לאודו"),odooId:g("Odoo ID"),odooLog:iOlog<0?"":str(r[iOlog]),cuanto:iCuanto>=0&&String(r[iCuanto]).toUpperCase()==="TRUE",keepOpen:iKeep<0||String(r[iKeep]).trim()===""?null:String(r[iKeep]).toUpperCase()==="TRUE",log:g("לוג פעילות"),manual:g("לוג פעילות").includes(MANUAL_MARK)});
   }
   return out;
 }
@@ -469,7 +470,8 @@ async function loadPending(){
 }
 function editState(){const b=$("newLead");b.disabled=!CAN_EDIT;b.title=CAN_EDIT?"הוספת ליד חדש (נשמר כבקשה)":EDIT_ERR}
 // 13.12 (אביטל, D-004 amended): moved at "כמאות - עריכת הצעה" (the most advanced ticked stage) → stays open; stages only in Odoo
-const KAMUT="כמאות - עריכת הצעה", openMoved=l=>l.toOdoo==="כן"&&topStage(l)===STAGES.indexOf(KAMUT);
+// 14.12 (אביטל, D-017): the move asks "להשאיר גם כליד לעריכה?"; its answer decides. Moved before that → the 13.12 rule.
+const KAMUT="כמאות - עריכת הצעה", openMoved=l=>l.toOdoo==="כן"&&(l.keepOpen===true||l.keepOpen===false?l.keepOpen:topStage(l)===STAGES.indexOf(KAMUT));
 function editBtns(l){
   const why=!CAN_EDIT?EDIT_ERR:delState(l).s==="pending"?"ממתין למחיקה":l.toOdoo==="כן"&&!openMoved(l)?"הליד הועבר לאודו, והעבודה עליו נמשכת באודו":odooState(l).s==="pending"?"ממתין להעברה לאודו":"";
   return `<button class="btn" data-edit="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>עריכה</button><button class="btn ghost" data-note="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>הוספת הערה</button><button class="btn ghost" data-remind="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>הכנס תזכורת</button>`;
@@ -776,8 +778,8 @@ function odooState(l){
 const moveStage=l=>{let k=-1;l.stages.forEach((v,i)=>{if(v)k=i});return k<0?"הזדמנות חדשה (אף שלב לא מסומן)":STAGES[k]+(l.stages.filter(Boolean).length>1?" (השלב המתקדם מבין המסומנים)":"")};
 function odooSec(l){
   const st=odooState(l),grace=(C.odooMove&&C.odooMove.graceMinutes)||5;
-  if(st.s==="moved")return `<div class="hint" style="margin-top:6px">בטיפול באודו${l.odooId?` · הזדמנות #${E(l.odooId)}`:""}. ${openMoved(l)?"בשלב כמאות הליד נשאר פתוח לעריכה כאן. השלב מתקדם רק באודו, ושינויים כאן לא עוברים לאודו.":"העבודה על הליד נמשכת באודו."}</div>`;
-  if(st.s==="marked")return `<div class="hint" style="margin-top:6px">סומן להעברה. ממתין לפתיחה באודו.</div>`;
+  if(st.s==="moved")return `<div class="hint" style="margin-top:6px">בטיפול באודו${l.odooId?` · הזדמנות #${E(l.odooId)}`:""}. ${openMoved(l)?"הליד נשאר פתוח לעריכה כאן. השלב מתקדם רק באודו, ושינויים כאן לא עוברים לאודו.":"העבודה על הליד נמשכת באודו."}</div>`;
+  if(st.s==="marked")return `<div class="hint" style="margin-top:6px">סומן להעברה. ממתין לפתיחה באודו.${openMoved(l)?" הליד נשאר פתוח לעריכה כאן.":""}</div>`;
   if(st.s==="pending"){const until=new Date(st.at+grace*60000);
     return `<div class="hint" style="margin-top:6px">ממתין להעברה – אפשר לבטל עד ${tm(until.getTime())}${st.by?` · ${E(st.by)}`:""}</div>`+
       (CAN_MOVE&&Date.now()<until.getTime()?`<button class="btn ghost" data-odoocancel="${E(l.id)}" style="margin-top:6px">ביטול העברה</button>`:"")}
@@ -789,12 +791,18 @@ function openOdoo(l){
   <div style="color:var(--muted);font-size:13px">${E(l.id)} · כך תיפתח ההזדמנות באודו:</div>
   <div class="sec"><div class="kv">${[["שם ההזדמנות",E(l.name)],["שלב",E(moveStage(l))],["צוות","מכירות"],["איש מכירות",E(l.contact)||"ריק (לא נבחרה אשת קשר)"],
     ["סוג פרויקט",E(l.project)||"—"],["מקור הגעה",E(l.src)||"—"]].map(([k,v])=>`<div>${k}</div><div>${v}</div>`).join("")}</div></div>
-  <div class="hint" style="font-size:13px">אחרי השמירה יש ${grace} דקות לבטל. אחר כך הסוכן יפתח את ההזדמנות באודו, והליד יינעל לעריכה. הסוכן לא יפתח אם כבר קיימת באודו הזדמנות עם אותו טלפון או מייל (גם בארכיון).</div>
-  ${noContact?`<div class="ferr">אין טלפון ואין מייל: אי אפשר להעביר לאודו.</div>`:`<div class="sec"><label><input type="checkbox" id="okMove"> בדקתי, להעביר</label></div><div class="ferr" id="ferr"></div>`}
+  <div class="hint" style="font-size:13px">אחרי השמירה יש ${grace} דקות לבטל. אחר כך הסוכן יפתח את ההזדמנות באודו. הליד יינעל לעריכה או יישאר פתוח, לפי התשובה למטה. הסוכן לא יפתח אם כבר קיימת באודו הזדמנות עם אותו טלפון או מייל (גם בארכיון).</div>
+  ${noContact?`<div class="ferr">אין טלפון ואין מייל: אי אפשר להעביר לאודו.</div>`:`<div class="sec"><div style="font-weight:600;margin-bottom:4px">להשאיר גם כליד לעריכה?</div>
+    <label style="display:block"><input type="radio" name="keepOpen" value="yes" ${topStage(l)===STAGES.indexOf(KAMUT)?"checked":""}> כן – הליד נשאר פתוח לעריכה כאן (שדות, הערות ותזכורות). השלב מתקדם רק באודו.</label>
+    <label style="display:block"><input type="radio" name="keepOpen" value="no"> לא – הליד ננעל, והעבודה עליו נמשכת באודו.</label></div>
+  <div class="sec"><label><input type="checkbox" id="okMove"> בדקתי, להעביר</label></div><div class="ferr" id="ferr"></div>`}
   <div class="bar">${noContact?"":`<button class="btn" id="fsave" disabled>העבר לאודו</button>`}<button class="btn ghost" id="fcancel">ביטול</button></div>`;
   $("fcancel").onclick=()=>card(l.id);
-  if(!noContact){$("okMove").onchange=e=>$("fsave").disabled=!e.target.checked;
-    $("fsave").onclick=()=>{if(!$("okMove").checked)return;send(baseReq("odoo",l.id),`נשמר: הליד יועבר לאודו בעוד ${grace} דקות. עד אז אפשר לבטל בכרטיס הליד.`,l.id)}}
+  if(!noContact){const keep=()=>{const k=document.querySelector('input[name="keepOpen"]:checked');return k?k.value==="yes":null};
+    const ready=()=>{$("fsave").disabled=!($("okMove").checked&&keep()!==null)};
+    $("okMove").onchange=ready;document.querySelectorAll('input[name="keepOpen"]').forEach(x=>x.onchange=ready);
+    $("fsave").onclick=()=>{if(!$("okMove").checked)return;if(keep()===null){$("ferr").textContent="צריך לבחור אם להשאיר את הליד פתוח לעריכה";return}
+      send(Object.assign(baseReq("odoo",l.id),{keepOpen:keep()}),`נשמר: הליד יועבר לאודו בעוד ${grace} דקות. עד אז אפשר לבטל בכרטיס הליד.`,l.id)}}
   $("drawer").classList.add("open");
 }
 function openResolve(l,mode){
