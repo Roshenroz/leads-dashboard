@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261214-114538"></script>
-<script src="config.js?v=20261214-114538"></script>
+<script src="version.js?v=20261214-122312"></script>
+<script src="config.js?v=20261214-122312"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -184,6 +184,7 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
 </div>
 
 <div class="banner" id="remBanner" style="display:none"></div>
+<div class="banner" id="coldBanner" style="display:none"></div>
 <section class="kpis" id="kpis"></section>
 
 <section class="grid">
@@ -370,6 +371,7 @@ function focusFilter(l){
   if(key==="week")return l.created>=+val&&l.created<+val+7*DAY;
   if(key==="event")return l.evType===val&&String(l.evDate)===extra;
   if(key==="stage")return topStage(l)===STAGES.indexOf(val);
+  if(key==="cold")return coldKind(l)===+val;
   return ({status:l.status,src:l.src||"לא צוין",type:l.type,project:l.project,projStatus:l.projStatus})[key]===val;
 }
 /* column filters in the "סטטוס" header (אביטל 10.12 11:20) and the "שלב בפרויקט" header (13.12), like Excel's column filter.
@@ -711,6 +713,38 @@ function openSnooze(l,rid){
     send(Object.assign(baseReq("reminder-snooze",l.id),{reminderId:rid,date,time:$("sTime").value||undefined}),`התזכורת נדחתה ל-${dmy(date)}.`,l.id)};
   $("drawer").classList.add("open");
 }
+// D-018 (אביטל 14.12 12:04–12:18): "לידים קרים", for her only while she tries it (1–2 weeks). Only from 10.12 on.
+// 1: came in, still "חדש", and no person acted on it since; not while its event is still ahead (2 catches it after).
+// 2: its event (from 10.12) passed, and no person acted on it from the event day on.
+// Cold 3 days after the entry / event day; from a Thursday, on the Monday. A person's action: a note, a dashboard change
+// or reminder (the log's 'בדשבורד ע"י' lines; creating the lead is not one), or a request still waiting for the agent.
+// Automatic changes never count. Not counted: "לא רלוונטי", moved to Odoo and locked (D-004/D-017), an open reminder.
+const COLD_FROM=new Date(2026,11,10).getTime();
+const coldDue=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()+(d.getDay()===4?4:3)).getTime()};
+const personActs=l=>{const out=l.notes.map(n=>n.d);
+  String(l.log||"").split("\n").forEach(s=>{const m=s.trim().match(/^\[?(\d\d)\/(\d\d)\/(\d{4}) \d\d:\d\d\]? – (.*)$/);
+    if(m&&m[4].includes('בדשבורד ע"י')&&!m[4].startsWith("נוצר בדשבורד"))out.push(new Date(+m[3],+m[2]-1,+m[1]).getTime())});
+  if(pendingFor(l.id).length)out.push(TODAY);
+  return out};
+function coldKind(l){
+  if(l.status==="לא רלוונטי"||(l.toOdoo==="כן"&&!openMoved(l))||REMS.some(r=>r.lead===l.id&&r.status==="פתוחה"))return 0;
+  const acts=personActs(l);
+  if(l.evDate&&l.evDate>=COLD_FROM&&l.evDate<TODAY)return TODAY>=coldDue(l.evDate)&&!acts.some(t=>t>=l.evDate)?2:0;
+  if(l.created>=COLD_FROM&&l.status==="חדש"&&!(l.evDate&&l.evDate>=TODAY))return TODAY>=coldDue(l.created)&&!acts.some(t=>t>=l.created)?1:0;
+  return 0}
+const COLD_LABEL={1:"לידים קרים: נכנסו ולא טופלו",2:"לידים קרים: אחרי אירוע ולא טופלו"};
+function coldBanner(){
+  const b=$("coldBanner");if(!CAN_COLD){b.style.display="none";return}
+  const n={1:0,2:0};LEADS.forEach(l=>{const k=coldKind(l);if(k)n[k]++});
+  b.style.display="";
+  b.innerHTML=`🧊 <b>לידים קרים:</b> <button class="btn ghost" data-cold="1" style="padding:2px 10px">${n[1]} נכנסו ולא טופלו</button>
+    <button class="btn ghost" data-cold="2" style="padding:2px 10px">${n[2]} אחרי אירוע ולא טופלו</button>
+    <span style="color:var(--muted);font-size:12px">מ-10.12 · 3 ימים בלי שינוי של אחד מהצוות · ניסיון, מוצג רק לך</span>`;
+  b.querySelectorAll("[data-cold]").forEach(x=>x.onclick=()=>{const k=x.dataset.cold;
+    if(C.professionalsView&&S.view!=="all"){S.view="all";$("fView").value="all"}   // the count is over every lead
+    S.focus=S.focus&&S.focus.key==="cold"&&S.focus.val===k?null:{key:"cold",val:k,extra:"",label:COLD_LABEL[k]};S.sel=S.psel=null;draw();
+    if(S.focus)document.querySelector(".tablecard").scrollIntoView({behavior:"smooth",block:"start"})});
+}
 function remBanner(){
   const b=$("remBanner");if(!ME){b.style.display="none";return}
   const mine=REMS.filter(r=>r.status==="פתוחה"&&r.to.includes(ME)),late=mine.filter(r=>r.date<TODAY).length,today=mine.filter(r=>r.date===TODAY).length,fut=mine.filter(r=>r.date>TODAY).length;
@@ -738,10 +772,11 @@ function mailPreview(){   // what the morning mail will look like (D-010); nothi
 
 /* ---------- move to Odoo (D-004, odoo-sales-agent D-018) ---------- */
 const ODOO_DONE=["נפתחה הזדמנות באודו","הומר להזדמנות באודו"];
-let CAN_MOVE=false, CAN_DELETE=false;
+let CAN_MOVE=false, CAN_DELETE=false, CAN_COLD=false;
 async function sha256(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function moveRights(acc){try{const m=C.odooMove||{};CAN_MOVE=!!(m.everyone||(m.usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase())))}catch(_){CAN_MOVE=false}
-  try{CAN_DELETE=((C.deleteLead||{}).usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase()))}catch(_){CAN_DELETE=false}}
+  try{CAN_DELETE=((C.deleteLead||{}).usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase()))}catch(_){CAN_DELETE=false}
+  try{CAN_COLD=((C.coldLeads||{}).usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase()))}catch(_){CAN_COLD=false}}
 /* ---------- delete a lead (D-014): only אביטל, דלית and מיטל (14.12); the agent moves it to "לידים שנמחקו" after 5 minutes ---------- */
 function delState(l){
   const rq=PENDING.filter(p=>p.lead===l.id&&(p.kind==="delete"||p.kind==="delete-cancel")).sort((a,b)=>a.at-b.at),last=rq[rq.length-1];
@@ -840,7 +875,7 @@ function setFocus(key,val,extra,label){
 }
 function draw(){
   const list=base();
-  remBanner();
+  remBanner();coldBanner();
   kpis(list);
   weeks($("cWeeks"),list);
   hbars($("cStatus"),count(list,l=>l.status,STATUSES),"status","סטטוס");
