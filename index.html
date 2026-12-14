@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261214-091020"></script>
-<script src="config.js?v=20261214-091020"></script>
+<script src="version.js?v=20261214-093123"></script>
+<script src="config.js?v=20261214-093123"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -202,7 +202,7 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
 
 <section class="tablecard">
   <div class="tablehead">
-    <h2 style="font-size:15px;margin:0">רשימת לידים <span id="cnt" style="color:var(--muted);font-weight:400"></span> <span id="newPend" class="pend" style="display:none"></span></h2>
+    <h2 style="font-size:15px;margin:0"><span id="listTitle">רשימת לידים</span> <span id="cnt" style="color:var(--muted);font-weight:400"></span> <span id="newPend" class="pend" style="display:none"></span></h2>
   </div>
   <div class="tw"><table class="leads" id="tbl"></table></div>
   <div class="hint">לחיצה על כותרת ממיינת · סימן המשפך ליד "סטטוס" או "שלב בפרויקט" פותח סינון · לחיצה על שורה פותחת את כרטיס הליד · שם או הערה ארוכים: מעבר עם העכבר מציג את כל הטקסט · <span class="pend" style="margin:0">ממתין</span> = נשמרה בקשת עדכון שהסוכן עוד לא הכניס לקובץ</div>
@@ -397,6 +397,8 @@ function table(list){
   const val=(l,k)=>k==="last"?lastAct(l):k==="flags"?l.flags.length:k==="remarks"?latestNote(l):k==="rem"?((nextRem(l)||{}).date||(S.dir>0?9e15:-1)):k==="pax"?(l.pax===""?-1:+l.pax||0):l[k];
   rows.sort((a,b)=>{const x=val(a,S.sort),y=val(b,S.sort);return (x>y?1:x<y?-1:0)*S.dir});
   const hiddenPro=C.professionalsView&&S.view===""&&S.q?LEADS.filter(l=>l.type===PRO&&[l.name,l.phone,l.id,l.email].some(v=>v.includes(S.q))).length:0;
+  // 14.12 (אביטל): a click on an event names the list after it, e.g. "אירוע מתעניינים 18.12"
+  $("listTitle").textContent=S.focus&&S.focus.key==="event"?S.focus.val+(+S.focus.extra?" "+fd(+S.focus.extra).slice(0,5):""):"רשימת לידים";
   $("cnt").textContent=`(${rows.length})`+(hiddenPro?` · עוד ${hiddenPro} באנשי מקצוע`:"");
   const np=pendingFor("new").length;$("newPend").style.display=np?"":"none";$("newPend").textContent=np===1?"ליד חדש אחד ממתין להוספה":`${np} לידים חדשים ממתינים להוספה`;
   for(const [k,c] of Object.entries(CF))CF_OPTS[k]=count(list.filter(focusFilter),c.get,[...c.order(),...(c.sel==="psel"?[NOPS]:[])]).filter(x=>x[1]||(S[c.sel]&&S[c.sel].has(x[0])));
