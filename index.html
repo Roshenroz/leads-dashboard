@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261213-111115"></script>
-<script src="config.js?v=20261213-111115"></script>
+<script src="version.js?v=20261214-084948"></script>
+<script src="config.js?v=20261214-084948"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -333,9 +333,9 @@ function weeks(el,list){
 }
 function eventsTable(el,list){
   const m=new Map();
-  list.filter(l=>l.evType).forEach(l=>{const k=l.evType+"|"+l.evDate;const r=m.get(k)||{t:l.evType,d:l.evDate,n:0,pax:0,came:0,noshow:0};r.n++;const px=parseInt(l.pax,10);r.pax+=isNaN(px)?1:px;if(l.status==="השתתף באירוע")r.came++;if(l.status==="לא הגיע לאירוע")r.noshow++;m.set(k,r)});
+  list.filter(l=>l.evType).forEach(l=>{const k=l.evType+"|"+l.evDate;const r=m.get(k)||{t:l.evType,d:l.evDate,n:0,pax:0,came:0,noshow:0};r.n++;const px=parseInt(l.pax,10);r.pax+=isNaN(px)?0:px;if(l.status==="השתתף באירוע")r.came++;if(l.status==="לא הגיע לאירוע")r.noshow++;m.set(k,r)});
   const rows=[...m.values()].sort((a,b)=>b.d-a.d);
-  el.innerHTML=`<table class="events"><thead><tr><th>סוג אירוע</th><th>תאריך</th><th>נרשמו</th><th title="סכום &quot;כמות משתתפים&quot; של הנרשמים; ריק נספר כ-1">משתתפים</th><th>השתתפו</th><th>לא הגיעו</th><th></th></tr></thead><tbody>`+
+  el.innerHTML=`<table class="events"><thead><tr><th>סוג אירוע</th><th>תאריך</th><th>נרשמו</th><th title="סכום &quot;כמות משתתפים&quot; של הנרשמים; ריק לא נספר">משתתפים</th><th>השתתפו</th><th>לא הגיעו</th><th></th></tr></thead><tbody>`+
     rows.map(r=>{const na=!r.d||r.d>TODAY;return `<tr class="click" data-f="event|${E(r.t)}|${r.d}"><td>${E(r.t)}</td><td>${r.d?fd(r.d):"—"}</td><td>${r.n}</td><td>${r.pax}</td><td>${na?"–":r.came}</td><td>${na?"–":r.noshow}</td><td style="color:var(--muted)">${!r.d?"ללא תאריך":r.d>TODAY?"עתידי":""}</td></tr>`}).join("")+
     `</tbody></table>`;
 }
