@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261214-084948"></script>
-<script src="config.js?v=20261214-084948"></script>
+<script src="version.js?v=20261214-090032"></script>
+<script src="config.js?v=20261214-090032"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -456,6 +456,7 @@ const REQUIRED=["name","phone","type","src"];   // a lead added in the dashboard
 let PENDING=[], CAN_EDIT=false, EDIT_ERR="";
 const REQ_CACHE={};
 const pendingFor=id=>PENDING.filter(p=>p.lead.split("+").includes(id));
+const mergePending=(a,b)=>PENDING.some(p=>p.kind==="merge"&&p.lead.split("+").includes(a)&&p.lead.split("+").includes(b));   // 14.12 (אביטל): one merge request per pair
 async function loadPending(){
   try{
     const r=await graph(`/drives/${C.driveId}/items/${C.requestsFolderId}/children?$select=id,name,file,createdDateTime,createdBy&$top=999`);
@@ -618,7 +619,7 @@ function flagSec(l){
     if(rp.length)h+=`<div style="font-size:12px;color:var(--muted);margin-bottom:4px">רישומים חוזרים מהלוג. כשאותו טלפון או מייל נרשם שוב, לא נפתחת שורה חדשה:</div>${rp.map(s=>`<div class="note">${E(s)}</div>`).join("")}`;
     h+=rel.length?rel.map(({x,why})=>`<div class="req" style="background:var(--blue-soft)"><b style="color:var(--ink)">${E(x.id)}</b> · ${E(x.name)} · נכנס ${fd(x.created)} · <span dir="ltr">${E(x.phone)}</span> · ${E(x.src||"מקור לא צוין")} · <span class="st">${E(x.status)}</span>
       <div style="color:var(--muted);margin:2px 0 6px">אותו ${why.join(", ")}${x.toOdoo==="כן"?" · הועבר לאודו":""}</div>
-      <button class="btn ghost" data-open="${E(x.id)}" style="padding:2px 10px">פתיחת הכרטיס</button>${!lock&&x.toOdoo!=="כן"?` <button class="btn ghost" data-merge="${E(l.id)}|${E(x.id)}" style="padding:2px 10px">לאחד</button>`:""}</div>`).join("")
+      <button class="btn ghost" data-open="${E(x.id)}" style="padding:2px 10px">פתיחת הכרטיס</button>${mergePending(l.id,x.id)?` <span style="color:var(--muted);font-size:12px">בקשת איחוד ממתינה</span>`:!lock&&x.toOdoo!=="כן"?` <button class="btn ghost" data-merge="${E(l.id)}|${E(x.id)}" style="padding:2px 10px">לאחד</button>`:""}</div>`).join("")
       :`<div style="font-size:12px;color:var(--muted)">אין בקובץ ליד אחר עם אותו טלפון, מייל או שם.</div>`;
     h+=`</div>`;
   }
