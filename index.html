@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261214-093123"></script>
-<script src="config.js?v=20261214-093123"></script>
+<script src="version.js?v=20261214-100414"></script>
+<script src="config.js?v=20261214-100414"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -296,7 +296,7 @@ const PRO="אנשי מקצוע";
 const viewOk=l=>!C.professionalsView||S.view==="all"||(S.view==="pro"?l.type===PRO:l.type!==PRO);
 function base(){ // global filters
   return LEADS.filter(l=>viewOk(l)&&(!S.period||TODAY-l.created<=S.period*DAY)&&(!S.source||l.src===S.source)&&(!S.type||l.type===S.type)&&(!S.status||l.status===S.status)&&(!S.project||l.project===S.project)&&remFilter(l)&&
-    (!S.q||[l.name,l.phone,l.id,l.email].some(v=>v.includes(S.q))));
+    (!S.q||[l.name,l.phone,l.id,l.email].some(v=>v.toLowerCase().includes(S.q.toLowerCase()))));   // 14.12 (אביטל): case does not matter
 }
 const topStage=l=>{let k=-1;l.stages.forEach((v,i)=>{if(v)k=i});return k};
 
@@ -396,7 +396,7 @@ function table(list){
   let rows=list.filter(focusFilter).filter(cfOk);
   const val=(l,k)=>k==="last"?lastAct(l):k==="flags"?l.flags.length:k==="remarks"?latestNote(l):k==="rem"?((nextRem(l)||{}).date||(S.dir>0?9e15:-1)):k==="pax"?(l.pax===""?-1:+l.pax||0):l[k];
   rows.sort((a,b)=>{const x=val(a,S.sort),y=val(b,S.sort);return (x>y?1:x<y?-1:0)*S.dir});
-  const hiddenPro=C.professionalsView&&S.view===""&&S.q?LEADS.filter(l=>l.type===PRO&&[l.name,l.phone,l.id,l.email].some(v=>v.includes(S.q))).length:0;
+  const hiddenPro=C.professionalsView&&S.view===""&&S.q?LEADS.filter(l=>l.type===PRO&&[l.name,l.phone,l.id,l.email].some(v=>v.toLowerCase().includes(S.q.toLowerCase()))).length:0;
   // 14.12 (אביטל): a click on an event names the list after it, e.g. "אירוע מתעניינים 18.12"
   $("listTitle").textContent=S.focus&&S.focus.key==="event"?S.focus.val+(+S.focus.extra?" "+fd(+S.focus.extra).slice(0,5):""):"רשימת לידים";
   $("cnt").textContent=`(${rows.length})`+(hiddenPro?` · עוד ${hiddenPro} באנשי מקצוע`:"");
