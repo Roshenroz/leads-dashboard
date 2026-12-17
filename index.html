@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261217-121237"></script>
-<script src="config.js?v=20261217-121237"></script>
+<script src="version.js?v=20261217-122102"></script>
+<script src="config.js?v=20261217-122102"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -235,6 +235,16 @@ table.opps th{cursor:default} table.opps tbody tr{cursor:pointer}   /* 11:00: a 
 #oppsView.modern .pill{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--m-acc-soft);color:var(--m-acc);font-size:12px;font-weight:500}
 #oppsView.modern .fpill{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--m-chip);color:var(--m-ink2);font-size:12px;font-weight:500}
 #oppsView.modern .hint{color:var(--m-faint);font-size:11.5px;margin-top:12px;padding-top:12px;border-top:1px solid var(--m-div)}
+.otiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:16px}
+.otile h3{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--muted)}
+.obig{display:flex;align-items:baseline;gap:8px;margin-bottom:10px} .obig .num{font-size:30px;font-weight:700;line-height:1}
+.obig .lbl{font-size:13px;color:var(--muted)}
+.olist{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.oli{display:flex;justify-content:space-between;align-items:center;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13.5px}
+.oli:last-child{border-bottom:0} .oli .num{font-weight:600;min-width:2ch;text-align:center}
+.oli.ohead{font-size:12px;color:var(--muted);padding-top:9px} .oli.onone{color:var(--muted)}
+#oppsView.modern .otile h3{color:var(--m-muted);font-weight:500} #oppsView.modern .obig .num{color:var(--m-ink);letter-spacing:-.02em}
+#oppsView.modern .olist,#oppsView.modern .oli{border-color:var(--m-div)} #oppsView.modern .oli{color:var(--m-ink2)} #oppsView.modern .oli.onone,#oppsView.modern .oli.ohead{color:var(--m-faint)}
 @media (max-width:640px){#oppsView.modern .card,#oppsView.modern .tablecard{padding:16px}#oppsView.modern .fbig .num{font-size:28px}}
 @media (prefers-reduced-motion:reduce){#oppsView.modern *{transition:none!important}}
 @media (max-width:640px){
@@ -308,6 +318,7 @@ table.opps th{cursor:default} table.opps tbody tr{cursor:pointer}   /* 11:00: a 
 <section id="oppsView" class="modern" aria-label="הזדמנויות">   <!-- D-022: "modern" = her "חד ומודרני" look -->
   <p class="osub" id="oSub">טוען…</p>
   <div id="oFunnels"></div>
+  <div id="oTiles" class="otiles" aria-label="מידע חשוב"></div>   <!-- 12:19: tiles under the funnels -->
   <section class="tablecard" id="oTableCard">
     <div class="tablehead"><h2 style="font-size:15px;margin:0" id="oTitle">כל ההזדמנויות</h2><button class="btn ghost" type="button" id="oClear">הצג את כל השלבים</button></div>
     <div class="tw"><table class="leads opps" id="oTbl"></table></div>
@@ -1079,7 +1090,7 @@ window.addEventListener("resize",()=>weeks($("cWeeks"),base()));
 const OPP_FUNNELS=[   // her stages (odoo-opportunities D-007); "תכנון ביצוע" first, as in her funnels file
   {key:"plan",name:"תכנון ביצוע",stages:["תיאום פגישת איפיון/היכרות","מו\"מ - תכנון וביצוע","הסכם תכנון ביצוע"]},
   {key:"build",name:"ביצוע",stages:["טלפון+קבלת מסמכים+בדיקה","הכנת הצעת מחיר","עדכון הצעת מחיר","משא ומתן","הסכם"]}];
-const OPP_REASONS={"משא ומתן":["מחכים להצעה נוספת","ב","ג","ד"]};   // 12:09: "א" → "מחכים להצעה נוספת"
+const OPP_REASONS={"משא ומתן":["בודק הצעות נוספות","ב","ג","ד"]};   // 12:09 / 12:19: "א" → "בודק הצעות נוספות"
 const OPP_MEETING="הכנת הצעת מחיר";   // 11:42: a move into it shows "נקבעה פגישה" (+ date and time); invites later (to-do)   // 11:39: a move into these stages asks for a reason; placeholders until she gives the list (the agent checks the same list)
 let OPPS=null, OSEL=null, NOTE_MAP={};
 const byId=id=>String(id).startsWith("O-")?(OPPS||[]).find(x=>x.id===id):LEADS.find(x=>x.id===id);   // a lead or an opportunity
@@ -1095,8 +1106,25 @@ async function loadOpps(){
     who:str(r[c.who]),since:serial(r[c.since]),opened:serial(r[c.opened]),src:str(r[c.src]),odoo:str(r[c.odoo]),notes:str(r[c.notes]),log:str(r[c.log]),
     phone:opt(r,c.phone),email:opt(r,c.email),contact:opt(r,c.contact),odooLog:opt(r,c.odooLog),reason:opt(r,c.reason)}));
 }
+// 12:19: a tile per stage that needs watching. "משא ומתן": its reasons/where it stands, every option shown even at 0
+// ("—"), plus the ones with no reason yet. "הכנת הצעת מחיר": how many, and how many have a meeting set – read from the
+// log line of the move into the stage ("; נקבעה פגישה: …"), since the meeting has no column yet (to-do 1–2).
+const meetingSet=o=>{const ls=String(o.log||"").split("\n").filter(l=>l.includes(" ← ")&&l.includes("/ "+OPP_MEETING));return ls.length>0&&ls[ls.length-1].includes("; נקבעה פגישה:")};
+function drawTiles(){
+  const inSt=st=>OPPS.filter(o=>o.stage===st), dash=n=>n?String(n):"—";
+  const neg=Object.keys(OPP_REASONS).map(st=>{const os=inSt(st),rs=OPP_REASONS[st],none=os.filter(o=>!rs.includes(o.reason)).length;
+    return `<section class="card otile" aria-label="${E(st)}"><h3>${E(st)}</h3><div class="obig"><span class="num">${os.length}</span><span class="lbl">הזדמנויות</span></div>
+      <div class="olist"><div class="oli ohead">${E(REASON_LABEL)}</div>${rs.map(r=>{const n=os.filter(o=>o.reason===r).length;return `<div class="oli"><span>${E(r)}</span><b class="num">${dash(n)}</b></div>`}).join("")}
+      <div class="oli onone"><span>לא נבחר/ה</span><b class="num">${dash(none)}</b></div></div></section>`}).join("");
+  const q=inSt(OPP_MEETING),met=q.filter(meetingSet).length;
+  const quote=`<section class="card otile" aria-label="${E(OPP_MEETING)}"><h3>${E(OPP_MEETING)}</h3><div class="obig"><span class="num">${q.length}</span><span class="lbl">הזדמנויות</span></div>
+    <div class="olist"><div class="oli"><span>נקבעה פגישה</span><b class="num">${met}</b></div><div class="oli onone"><span>עוד לא נקבעה</span><b class="num">${q.length-met}</b></div></div></section>`;
+  $("oTiles").innerHTML=neg+quote;
+}
+const REASON_LABEL="סיבה/איפה עומד";
 function drawOpps(){
   if(!OPPS)return;
+  drawTiles();
   const key=Object.fromEntries(OPP_FUNNELS.map(f=>[f.name,f.key])), ord={};
   OPP_FUNNELS.forEach((f,i)=>f.stages.forEach((s,j)=>ord[f.key+"|"+s]=[f.key==="build"?0:1,j]));   // the table: "ביצוע" first, as in the file
   const placed=[],out=[];
