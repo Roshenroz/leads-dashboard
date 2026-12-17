@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261217-123300"></script>
-<script src="config.js?v=20261217-123300"></script>
+<script src="version.js?v=20261217-124030"></script>
+<script src="config.js?v=20261217-124030"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -67,6 +67,8 @@ h1{font-size:22px;margin:0;letter-spacing:.2px}
 .evhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap} .evsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .card .sub{color:var(--muted);font-size:12px;margin-bottom:8px}
 .card.wide{grid-column:span 2}
+.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}   /* 12:38: status | source | events (two wide); the media queries below make it 2 and 1 columns */
+.grid4 .hb{grid-template-columns:minmax(90px,55%) 1fr 30px}   /* narrower cards: more room for the label, so "התקיימה שיחת טלפון" is not cut */
 .hb{display:grid;grid-template-columns:minmax(90px,38%) 1fr 34px;align-items:center;gap:8px;padding:3px 4px;border-radius:6px;cursor:pointer}
 .hb:hover,.hb:focus-visible{background:var(--hover);outline:none}
 .hb .n{font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -302,11 +304,12 @@ table.opps th{cursor:default} table.opps tbody tr{cursor:pointer}   /* 11:00: a 
   <div class="card"><h2>לידים חדשים לפי שבוע</h2><div class="sub">12 השבועות האחרונים · לחיצה על עמודה מסננת את הרשימה</div><div id="cWeeks"></div></div>
   <div class="card"><h2>סוג פרויקט</h2><div class="sub">מהגבוה לנמוך</div><div id="cProject"></div></div>
   <div class="card"><h2>שלב בפרויקט</h2><div class="sub">לפי סדר הרשימה בקובץ · לידים בלי שלב לא נספרים</div><div id="cProjStatus"></div></div>
-  <div class="stack">
-    <div class="card"><h2>סטטוס ליד</h2><div class="sub">לפי סדר הרשימה בקובץ</div><div id="cStatus"></div></div>
-    <div class="card"><h2>מקור הגעה</h2><div class="sub">מהגבוה לנמוך</div><div id="cSource"></div></div>
-  </div>
   <!-- 10.12 (אביטל 11:45): the "סוג ליד" and "התקדמות בשלבי המכירה" cards were taken off the main view -->
+</section>
+<!-- 17.12 12:38 (אביטל): "לכווץ" now that the events list is shorter: "סטטוס ליד" and "מקור הגעה" side by side, next to "אירועים" -->
+<section class="grid grid4 lv">
+  <div class="card"><h2>סטטוס ליד</h2><div class="sub">לפי סדר הרשימה בקובץ</div><div id="cStatus"></div></div>
+  <div class="card"><h2>מקור הגעה</h2><div class="sub">מהגבוה לנמוך</div><div id="cSource"></div></div>
   <div class="card wide"><div class="evhead"><h2>אירועים</h2><label class="evsel">הצג<select id="evMonth" aria-label="סינון אירועים לפי חודש"></select></label></div><div class="sub">לפי "סוג אירוע" ו"תאריך אירוע" · לחיצה על שורה מציגה את הנרשמים</div><div id="cEvents"></div></div>
 </section>
 
@@ -462,15 +465,15 @@ function eventsTable(el,list){
   list.filter(l=>l.waitDate).forEach(l=>{const r=row(l.waitType,l.waitDate);r.w++;m.set(l.waitType+"|"+l.waitDate,r)});   // D-020
   list.filter(l=>l.evType).forEach(l=>{const k=l.evType+"|"+l.evDate;const r=row(l.evType,l.evDate);r.n++;const px=parseInt(l.pax,10);r.pax+=isNaN(px)?0:px;if(l.status==="השתתף באירוע")r.came++;if(l.status==="לא הגיע לאירוע")r.noshow++;m.set(k,r)});
   // 17.12 12:29 (אביטל): by default only this month and later; a month filter and "כל האירועים"
-  // 12:31: events with no date (old ones from Odoo) are not shown at all
-  const mk=d=>{const x=new Date(d);return x.getFullYear()*100+x.getMonth()+1}, now=mk(TODAY), all=[...m.values()].filter(r=>r.d);
-  const months=[...new Set(all.map(r=>mk(r.d)))].sort((a,b)=>b-a);
+  // 12:38: events with no date (old ones from Odoo) only under "כל האירועים", last
+  const mk=d=>{const x=new Date(d);return x.getFullYear()*100+x.getMonth()+1}, now=mk(TODAY), all=[...m.values()];
+  const months=[...new Set(all.filter(r=>r.d).map(r=>mk(r.d)))].sort((a,b)=>b-a);
   const sel=$("evMonth"), opts=[["now","החודש והאירועים העתידיים"],...months.map(k=>["m"+k,new Date(Math.floor(k/100),k%100-1,1).toLocaleDateString("he-IL",{month:"long",year:"numeric"})]),
     ["all","כל האירועים"]];
   if(!opts.some(o=>o[0]===EV_MONTH))EV_MONTH="now";
   sel.innerHTML=opts.map(([v,l])=>`<option value="${v}" ${v===EV_MONTH?"selected":""}>${E(l)}</option>`).join("");
   sel.onchange=()=>{EV_MONTH=sel.value;eventsTable(el,list)};
-  const keep=r=>EV_MONTH==="all"?true:EV_MONTH==="now"?mk(r.d)>=now:"m"+mk(r.d)===EV_MONTH;
+  const keep=r=>EV_MONTH==="all"?true:!r.d?false:EV_MONTH==="now"?mk(r.d)>=now:"m"+mk(r.d)===EV_MONTH;
   const rows=all.filter(keep).sort((a,b)=>EV_MONTH==="now"?a.d-b.d:b.d-a.d);   // "now": nearest first
   if(!rows.length){el.innerHTML=`<p class="sub" style="padding:10px 0">אין אירועים ${EV_MONTH==="now"?"החודש או בעתיד":"בבחירה הזו"}</p>`;return}
   el.innerHTML=`<table class="events"><thead><tr><th>סוג אירוע</th><th>תאריך</th><th>נרשמו</th><th title="סכום &quot;כמות משתתפים&quot; של הנרשמים; ריק לא נספר">משתתפים</th><th title="לידים שממתינים למקום באירוע הזה; לחיצה על המספר מציגה אותם">רשימת המתנה</th><th>השתתפו</th><th>לא הגיעו</th><th></th></tr></thead><tbody>`+
