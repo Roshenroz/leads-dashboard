@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261217-122615"></script>
-<script src="config.js?v=20261217-122615"></script>
+<script src="version.js?v=20261217-123144"></script>
+<script src="config.js?v=20261217-123144"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -63,6 +63,8 @@ h1{font-size:22px;margin:0;letter-spacing:.2px}
 .stack{display:flex;flex-direction:column;gap:12px;min-width:0} .stack>.card{flex:1}   /* 13.12 11:01: two cards in one column */
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
 .card h2{font-size:15px;margin:0 0 2px}
+#cEvents{overflow-x:auto}   /* on a phone the table is wider than the screen: it scrolls inside the card, not the page */
+.evhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap} .evsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .card .sub{color:var(--muted);font-size:12px;margin-bottom:8px}
 .card.wide{grid-column:span 2}
 .hb{display:grid;grid-template-columns:minmax(90px,38%) 1fr 34px;align-items:center;gap:8px;padding:3px 4px;border-radius:6px;cursor:pointer}
@@ -305,7 +307,7 @@ table.opps th{cursor:default} table.opps tbody tr{cursor:pointer}   /* 11:00: a 
     <div class="card"><h2>מקור הגעה</h2><div class="sub">מהגבוה לנמוך</div><div id="cSource"></div></div>
   </div>
   <!-- 10.12 (אביטל 11:45): the "סוג ליד" and "התקדמות בשלבי המכירה" cards were taken off the main view -->
-  <div class="card wide"><h2>אירועים</h2><div class="sub">לפי "סוג אירוע" ו"תאריך אירוע" · לחיצה על שורה מציגה את הנרשמים</div><div id="cEvents"></div></div>
+  <div class="card wide"><div class="evhead"><h2>אירועים</h2><label class="evsel">הצג<select id="evMonth" aria-label="סינון אירועים לפי חודש"></select></label></div><div class="sub">לפי "סוג אירוע" ו"תאריך אירוע" · לחיצה על שורה מציגה את הנרשמים</div><div id="cEvents"></div></div>
 </section>
 
 <section class="tablecard lv">
@@ -453,12 +455,23 @@ function weeks(el,list){
   s+=`<line x1="4" x2="${w-pad.s}" y1="${h-pad.b}" y2="${h-pad.b}" stroke="var(--axis)"/></svg>`;
   el.innerHTML=s;
 }
+let EV_MONTH="now";
 function eventsTable(el,list){
   const m=new Map();
   const row=(t,d)=>m.get(t+"|"+d)||{t,d,n:0,pax:0,came:0,noshow:0,w:0};
   list.filter(l=>l.waitDate).forEach(l=>{const r=row(l.waitType,l.waitDate);r.w++;m.set(l.waitType+"|"+l.waitDate,r)});   // D-020
   list.filter(l=>l.evType).forEach(l=>{const k=l.evType+"|"+l.evDate;const r=row(l.evType,l.evDate);r.n++;const px=parseInt(l.pax,10);r.pax+=isNaN(px)?0:px;if(l.status==="השתתף באירוע")r.came++;if(l.status==="לא הגיע לאירוע")r.noshow++;m.set(k,r)});
-  const rows=[...m.values()].sort((a,b)=>b.d-a.d);
+  // 17.12 12:29 (אביטל): by default only this month and later; a month filter and "כל האירועים"
+  const mk=d=>{const x=new Date(d);return x.getFullYear()*100+x.getMonth()+1}, now=mk(TODAY), all=[...m.values()];
+  const months=[...new Set(all.filter(r=>r.d).map(r=>mk(r.d)))].sort((a,b)=>b-a);
+  const sel=$("evMonth"), opts=[["now","החודש והאירועים העתידיים"],...months.map(k=>["m"+k,new Date(Math.floor(k/100),k%100-1,1).toLocaleDateString("he-IL",{month:"long",year:"numeric"})]),
+    ...(all.some(r=>!r.d)?[["none","ללא תאריך"]]:[]),["all","כל האירועים"]];
+  if(!opts.some(o=>o[0]===EV_MONTH))EV_MONTH="now";
+  sel.innerHTML=opts.map(([v,l])=>`<option value="${v}" ${v===EV_MONTH?"selected":""}>${E(l)}</option>`).join("");
+  sel.onchange=()=>{EV_MONTH=sel.value;eventsTable(el,list)};
+  const keep=r=>EV_MONTH==="all"?true:EV_MONTH==="none"?!r.d:EV_MONTH==="now"?!!r.d&&mk(r.d)>=now:!!r.d&&"m"+mk(r.d)===EV_MONTH;
+  const rows=all.filter(keep).sort((a,b)=>EV_MONTH==="now"?a.d-b.d:b.d-a.d);   // "now": nearest first
+  if(!rows.length){el.innerHTML=`<p class="sub" style="padding:10px 0">אין אירועים ${EV_MONTH==="now"?"החודש או בעתיד":"בבחירה הזו"}</p>`;return}
   el.innerHTML=`<table class="events"><thead><tr><th>סוג אירוע</th><th>תאריך</th><th>נרשמו</th><th title="סכום &quot;כמות משתתפים&quot; של הנרשמים; ריק לא נספר">משתתפים</th><th title="לידים שממתינים למקום באירוע הזה; לחיצה על המספר מציגה אותם">רשימת המתנה</th><th>השתתפו</th><th>לא הגיעו</th><th></th></tr></thead><tbody>`+
     rows.map(r=>{const na=!r.d||r.d>TODAY;return `<tr class="click" data-f="event|${E(r.t)}|${r.d}"><td>${E(r.t)}</td><td>${r.d?fd(r.d):"—"}</td><td>${r.n}</td><td>${r.pax}</td><td>${r.w?`<span data-f="wait|${E(r.t)}|${r.d}" style="text-decoration:underline;cursor:pointer" title="הצגת הממתינים">${r.w}</span>`:0}</td><td>${na?"–":r.came}</td><td>${na?"–":r.noshow}</td><td style="color:var(--muted)">${!r.d?"ללא תאריך":r.d>TODAY?"עתידי":""}</td></tr>`}).join("")+
     `</tbody></table>`;
