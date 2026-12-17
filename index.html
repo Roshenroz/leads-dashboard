@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261217-124030"></script>
-<script src="config.js?v=20261217-124030"></script>
+<script src="version.js?v=20261217-124231"></script>
+<script src="config.js?v=20261217-124231"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -67,8 +67,6 @@ h1{font-size:22px;margin:0;letter-spacing:.2px}
 .evhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap} .evsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .card .sub{color:var(--muted);font-size:12px;margin-bottom:8px}
 .card.wide{grid-column:span 2}
-.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}   /* 12:38: status | source | events (two wide); the media queries below make it 2 and 1 columns */
-.grid4 .hb{grid-template-columns:minmax(90px,55%) 1fr 30px}   /* narrower cards: more room for the label, so "התקיימה שיחת טלפון" is not cut */
 .hb{display:grid;grid-template-columns:minmax(90px,38%) 1fr 34px;align-items:center;gap:8px;padding:3px 4px;border-radius:6px;cursor:pointer}
 .hb:hover,.hb:focus-visible{background:var(--hover);outline:none}
 .hb .n{font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -306,9 +304,8 @@ table.opps th{cursor:default} table.opps tbody tr{cursor:pointer}   /* 11:00: a 
   <div class="card"><h2>שלב בפרויקט</h2><div class="sub">לפי סדר הרשימה בקובץ · לידים בלי שלב לא נספרים</div><div id="cProjStatus"></div></div>
   <!-- 10.12 (אביטל 11:45): the "סוג ליד" and "התקדמות בשלבי המכירה" cards were taken off the main view -->
 </section>
-<!-- 17.12 12:38 (אביטל): "לכווץ" now that the events list is shorter: "סטטוס ליד" and "מקור הגעה" side by side, next to "אירועים" -->
-<section class="grid grid4 lv">
-  <div class="card"><h2>סטטוס ליד</h2><div class="sub">לפי סדר הרשימה בקובץ</div><div id="cStatus"></div></div>
+<!-- 17.12 12:38 (אביטל): "לכווץ" now that the events list is shorter; 12:41: "סטטוס ליד" taken off. "מקור הגעה" next to "אירועים" -->
+<section class="grid lv">
   <div class="card"><h2>מקור הגעה</h2><div class="sub">מהגבוה לנמוך</div><div id="cSource"></div></div>
   <div class="card wide"><div class="evhead"><h2>אירועים</h2><label class="evsel">הצג<select id="evMonth" aria-label="סינון אירועים לפי חודש"></select></label></div><div class="sub">לפי "סוג אירוע" ו"תאריך אירוע" · לחיצה על שורה מציגה את הנרשמים</div><div id="cEvents"></div></div>
 </section>
@@ -1041,7 +1038,7 @@ function draw(){
   remBanner();coldBanner();
   kpis(list);
   weeks($("cWeeks"),list);
-  hbars($("cStatus"),count(list,l=>l.status,STATUSES),"status","סטטוס");
+  if($("cStatus"))hbars($("cStatus"),count(list,l=>l.status,STATUSES),"status","סטטוס");   // 17.12 12:41: the card was taken off
   hbars($("cSource"),count(list,l=>l.src||"לא צוין").sort((a,b)=>b[1]-a[1]),"src","מקור");
   if($("cType"))hbars($("cType"),count(list,l=>l.type,TYPES),"type","סוג ליד");
   hbars($("cProject"),count(list,l=>l.project).sort((a,b)=>b[1]-a[1]),"project","סוג פרויקט");
