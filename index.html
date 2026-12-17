@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261217-114943"></script>
-<script src="config.js?v=20261217-114943"></script>
+<script src="version.js?v=20261217-121102"></script>
+<script src="config.js?v=20261217-121102"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -1079,7 +1079,7 @@ window.addEventListener("resize",()=>weeks($("cWeeks"),base()));
 const OPP_FUNNELS=[   // her stages (odoo-opportunities D-007); "תכנון ביצוע" first, as in her funnels file
   {key:"plan",name:"תכנון ביצוע",stages:["תיאום פגישת איפיון/היכרות","מו\"מ - תכנון וביצוע","הסכם תכנון ביצוע"]},
   {key:"build",name:"ביצוע",stages:["טלפון+קבלת מסמכים+בדיקה","הכנת הצעת מחיר","עדכון הצעת מחיר","משא ומתן","הסכם"]}];
-const OPP_REASONS={"משא ומתן":["א","ב","ג","ד"]};
+const OPP_REASONS={"משא ומתן":["מחכים להצעה נוספת","ב","ג","ד"]};   // 12:09: "א" → "מחכים להצעה נוספת"
 const OPP_MEETING="הכנת הצעת מחיר";   // 11:42: a move into it shows "נקבעה פגישה" (+ date and time); invites later (to-do)   // 11:39: a move into these stages asks for a reason; placeholders until she gives the list (the agent checks the same list)
 let OPPS=null, OSEL=null, NOTE_MAP={};
 const byId=id=>String(id).startsWith("O-")?(OPPS||[]).find(x=>x.id===id):LEADS.find(x=>x.id===id);   // a lead or an opportunity
