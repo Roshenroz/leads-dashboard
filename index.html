@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261217-111349"></script>
-<script src="config.js?v=20261217-111349"></script>
+<script src="version.js?v=20261217-111917"></script>
+<script src="config.js?v=20261217-111917"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -381,12 +381,13 @@ const lastAct=l=>l.notes.length?l.notes[0].d:l.created;
 const notesHtml=l=>(l.notes.map(n=>`<div class="note"><div class="d">${fd(n.d)} · ${E(n.a)}</div><div style="white-space:pre-wrap">${E(n.x)}</div></div>`).join("")+
   (l.remarks?`<div class="note"><div class="d">הערה קיימת (מאודו/מהקובץ)</div><div style="white-space:pre-wrap">${E(l.remarks)}</div></div>`:""))||"<div style='color:var(--muted)'>אין הערות עדיין</div>";
 // D-013: what people wrote in the Odoo chatter, "dd/mm/yyyy HH:MM author: text" blocks, newest first (read only)
-const odooLogBlocks=l=>l.odooLog.split(/\n\n(?=\d\d\/\d\d\/\d{4} \d\d:\d\d )/).map(b=>{const m=b.match(/^(\d\d\/\d\d\/\d{4}) \d\d:\d\d ([^:\n]+): ([\s\S]*)$/);
+// a block starts at a dated note, or at Odoo's notes field inside "הערות מאודו" (opportunities, 17.12)
+const odooLogBlocks=l=>l.odooLog.split(/\n\n(?=\d\d\/\d\d\/\d{4} \d\d:\d\d |הערות פנימיות \(שדה באודו\):)/).map(b=>{const m=b.match(/^(\d\d\/\d\d\/\d{4}) \d\d:\d\d ([^:\n]+): ([\s\S]*)$/);
   return m?`<div class="note"><div class="d">${E(m[1].slice(0,2)+"."+m[1].slice(3,5)+"."+m[1].slice(8))} · ${E(m[2])}</div><div style="white-space:pre-wrap">${E(m[3])}</div></div>`:`<div class="note"><div style="white-space:pre-wrap">${E(b)}</div></div>`});
 // אביטל 08.12 10:01/10:06: only the newest entry; "הצגת הכל" sits next to the heading, in a colour you can see
 const ODOO_SHOWN=1;
-const odooLogSec=l=>{const b=odooLogBlocks(l),rest=b.slice(ODOO_SHOWN);
-  return `<div class="sec olsec"><h4 class="olh">הערות נוספות מלוג פעילות באודו${rest.length?`<button type="button" class="olbtn" aria-expanded="false"><span class="olc">◂ הצגת הכל (עוד ${rest.length})</span><span class="olo">▾ הסתרה</span></button>`:""}</h4>`+
+const odooLogSec=(l,title="הערות נוספות מלוג פעילות באודו")=>{const b=odooLogBlocks(l),rest=b.slice(ODOO_SHOWN);
+  return `<div class="sec olsec"><h4 class="olh">${title}${rest.length?`<button type="button" class="olbtn" aria-expanded="false"><span class="olc">◂ הצגת הכל (עוד ${rest.length})</span><span class="olo">▾ הסתרה</span></button>`:""}</h4>`+
     b.slice(0,ODOO_SHOWN).join("")+(rest.length?`<div class="olrest">${rest.join("")}</div>`:"")+"</div>"};
 document.addEventListener("click",e=>{const b=e.target.closest(".olbtn");if(!b)return;const o=b.closest(".olsec").classList.toggle("olopen");b.setAttribute("aria-expanded",String(o))});
 const latestNote=l=>l.notes.length?l.notes[0].x:l.remarks;
@@ -1081,7 +1082,7 @@ async function loadOpps(){
   const at=h=>{const i=H.indexOf(h);if(i<0)throw new Error(`עמודה חסרה בלשונית ההזדמנויות: ${h}`);return i};
   const c={id:at("מזהה הזדמנות"),lead:at("מזהה ליד"),name:at("שם ההזדמנות"),town:at("יישוב"),f:at("פאנל"),st:at("שלב"),who:at("אחראי/ת"),since:at("תאריך כניסה לשלב"),
     opened:at("תאריך פתיחה"),src:at("מקור"),odoo:at("מזהה אודו"),notes:at("הערות"),log:at("לוג פעילות"),
-    phone:H.indexOf("טלפון"),email:H.indexOf('דוא"ל'),contact:H.indexOf("איש קשר"),odooLog:H.indexOf("הערות מלוג פעילות באודו")};   // optional: read when the columns exist (her step 2)
+    phone:H.indexOf("טלפון"),email:H.indexOf('דוא"ל'),contact:H.indexOf("איש קשר"),odooLog:H.indexOf("הערות מאודו")};   // added 17.12 11:20 (odoo-opportunities D-009); optional so an older tab still loads
   const opt=(r,i)=>i<0?"":str(r[i]);
   return v.slice(1).filter(r=>str(r[c.id])).map(r=>({id:str(r[c.id]),lead:str(r[c.lead]),name:str(r[c.name]),town:str(r[c.town]),funnel:str(r[c.f]),stage:str(r[c.st]),
     who:str(r[c.who]),since:serial(r[c.since]),opened:serial(r[c.opened]),src:str(r[c.src]),odoo:str(r[c.odoo]),notes:str(r[c.notes]),log:str(r[c.log]),
@@ -1123,10 +1124,10 @@ function oppCard(id){   // אביטל 11:08: her order – (buttons, step 3) · 
   <div class="sec"><h4>פרטי קשר</h4>${kv([["טלפון",o.phone?`<span dir="ltr">${E(o.phone)}</span>`:""],['דוא"ל',E(o.email)],["איש קשר",E(o.contact)],["יישוב",E(o.town)]])}</div>
   <div class="sec"><h4>שלב</h4>${stg}${kv([["אחראי/ת",E(o.who)],["תאריך כניסה לשלב",o.since?fd(o.since):""],["ימים בשלב",o.days!=null?String(o.days):""]])}</div>
   <div class="sec"><h4>הערות</h4><div style="font-size:13px;white-space:pre-wrap">${E(o.notes)||dash}</div></div>
-  ${o.odooLog?odooLogSec(o):""}
   <div class="sec"><h4>לוג פעילות</h4><div style="font-size:13px;white-space:pre-wrap">${E(o.log)||dash}</div></div>
   <div class="sec"><h4>מקור הגעה</h4>${kv([["סוג ליד",E(lead&&lead.type)],["סוג אירוע",E(lead&&lead.evType)],["תאריך אירוע",lead&&lead.evDate?fd(lead.evDate):""],
     ["מקור",E(o.src)],["מזהה ליד",E(o.lead)],["מזהה אודו",E(o.odoo)],["תאריך פתיחה",o.opened?fd(o.opened):""]])}</div>
+  ${o.odooLog?odooLogSec(o,"הערות מאודו"):""}   <!-- 11:13 ב: all of Odoo's notes in one place, at the bottom -->
   <div class="hint">הכרטיס לקריאה בלבד בשלב הזה. הנתונים מלשונית "הזדמנויות" בקובץ.</div>`;
   $("drawer").classList.add("open"); $("dx").focus();
 }
