@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261217-104947"></script>
-<script src="config.js?v=20261217-104947"></script>
+<script src="version.js?v=20261217-105943"></script>
+<script src="config.js?v=20261217-105943"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -181,6 +181,58 @@ button.seg:focus-visible{outline:3px solid var(--focus);outline-offset:-6px}
 #oTableCard{margin-top:12px} #oTableCard .tablehead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 table.opps th{cursor:default} table.opps tbody tr{cursor:default}
 .osel.ostage table.opps .ost{display:none}
+/* D-022 (אביטל 17.12 10:57): the "חד ומודרני" look from her sample, for the opportunities part only, in plain CSS
+   (no Tailwind: its script resets the whole page). To go back: take "modern" off #oppsView. */
+#oppsView:not(.modern) .mk{display:none}
+#oppsView.modern{--m-card:#FFFFFF;--m-ink:#0F172A;--m-ink2:#334155;--m-muted:#64748B;--m-faint:#94A3B8;--m-line:rgba(15,23,42,.06);--m-div:#F1F5F9;
+  --m-acc:#4F46E5;--m-acc-soft:#EEF2FF;--m-acc-soft2:#E0E7FF;--m-chip:#F1F5F9;--m-ok:#10B981;--m-hover:#F8FAFC;
+  font-family:'Heebo',system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--m-ink);-webkit-font-smoothing:antialiased}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #oppsView.modern{--m-card:#111A2E;--m-ink:#E2E8F0;--m-ink2:#CBD5E1;--m-muted:#94A3B8;--m-faint:#64748B;
+  --m-line:rgba(226,232,240,.08);--m-div:#1E293B;--m-acc:#818CF8;--m-acc-soft:#1E1B4B;--m-acc-soft2:#312E81;--m-chip:#1E293B;--m-hover:#0F172A}}
+:root[data-theme="dark"] #oppsView.modern{--m-card:#111A2E;--m-ink:#E2E8F0;--m-ink2:#CBD5E1;--m-muted:#94A3B8;--m-faint:#64748B;
+  --m-line:rgba(226,232,240,.08);--m-div:#1E293B;--m-acc:#818CF8;--m-acc-soft:#1E1B4B;--m-acc-soft2:#312E81;--m-chip:#1E293B;--m-hover:#0F172A}
+#oppsView.modern .num,#oppsView.modern .sc,#oppsView.modern td.ctr{font-family:'Inter','Heebo',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#oppsView.modern .osub{font-size:12px;color:var(--m-muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 2px 4px}
+#oppsView.modern .live{width:6px;height:6px;border-radius:50%;background:var(--m-ok);box-shadow:0 0 0 3px rgba(16,185,129,.15)}
+#oppsView.modern .card,#oppsView.modern .tablecard{background:var(--m-card);border:1px solid var(--m-line);border-radius:16px;padding:20px 24px;
+  box-shadow:0 10px 30px -10px rgba(15,23,42,.06),0 4px 6px -2px rgba(15,23,42,.02)}
+#oppsView.modern .fcard,#oppsView.modern #oTableCard{margin-top:16px}
+#oppsView.modern .fh{align-items:flex-start;margin-bottom:18px}
+#oppsView.modern .fh .hint{display:none}
+#oppsView.modern .fh h2{font-size:14px;font-weight:500;color:var(--m-muted);margin-bottom:6px}
+#oppsView.modern .fbtn{text-decoration:none;color:var(--m-muted);transition:color .25s,background-color .25s}
+#oppsView.modern .fbtn:hover,#oppsView.modern .fbtn[aria-pressed="true"]{color:var(--m-acc);background:var(--m-acc-soft)}
+#oppsView.modern .fbig{display:flex;align-items:baseline;flex-wrap:wrap;gap:10px}
+#oppsView.modern .fbig .num{font-size:34px;font-weight:700;letter-spacing:-.025em;line-height:1;color:var(--m-ink);direction:ltr}
+#oppsView.modern .fbig .lbl{font-size:13px;color:var(--m-muted)}
+#oppsView.modern .badge{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;
+  background:var(--m-acc-soft);color:var(--m-acc);border:1px solid var(--m-acc-soft2)}
+#oppsView.modern .seg{background:var(--m-acc-soft);color:var(--m-ink2);min-height:86px;gap:6px;transition:background-color .25s cubic-bezier(.16,1,.3,1),color .25s}
+#oppsView.modern div.seg{background:var(--m-chip);color:var(--m-faint)}
+#oppsView.modern button.seg:hover{background:var(--m-acc-soft2)}
+#oppsView.modern button.seg[aria-pressed="true"],#oppsView.modern.osel button.seg.on{background:var(--m-acc);color:#fff}
+#oppsView.modern.osel button.seg:not(.on){opacity:.6}
+#oppsView.modern .sn{font-size:12.5px;font-weight:500}
+#oppsView.modern .sc{font-size:24px;font-weight:700;letter-spacing:-.02em;color:var(--m-ink)}
+#oppsView.modern div.seg .sc{color:var(--m-faint)}
+#oppsView.modern button.seg[aria-pressed="true"] .sc,#oppsView.modern.osel button.seg.on .sc{color:#fff}
+#oppsView.modern button.seg:focus-visible,#oppsView.modern .fbtn:focus-visible,#oppsView.modern #oClear:focus-visible{outline:2px solid var(--m-acc);outline-offset:2px}
+#oppsView.modern .tablehead h2{font-size:15px;font-weight:600;color:var(--m-ink)}
+#oppsView.modern #oClear{background:var(--m-chip);border:1px solid var(--m-line);color:var(--m-ink2);border-radius:10px;font-size:12px;font-weight:500;padding:6px 12px}
+#oppsView.modern #oClear:hover{background:var(--m-card);box-shadow:0 1px 3px rgba(15,23,42,.08),0 1px 2px rgba(15,23,42,.04)}
+#oppsView.modern .tw{border:0;border-radius:0}
+#oppsView.modern table.opps{font-size:13.5px}
+#oppsView.modern table.opps th{background:var(--m-card);color:var(--m-muted);font-weight:500;font-size:12px;border-bottom:1px solid var(--m-div);padding:10px 10px}
+#oppsView.modern table.opps td{border-bottom:1px solid var(--m-div);padding:12px 10px;color:var(--m-ink2)}
+#oppsView.modern table.opps tbody tr:last-child td{border-bottom:0}
+#oppsView.modern table.opps tbody tr:hover{background:var(--m-hover)}
+#oppsView.modern table.opps td.nm{color:var(--m-ink);font-weight:500}
+#oppsView.modern table.opps td.ctr{font-weight:600;color:var(--m-ink)}
+#oppsView.modern .pill{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--m-acc-soft);color:var(--m-acc);font-size:12px;font-weight:500}
+#oppsView.modern .fpill{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--m-chip);color:var(--m-ink2);font-size:12px;font-weight:500}
+#oppsView.modern .hint{color:var(--m-faint);font-size:11.5px;margin-top:12px;padding-top:12px;border-top:1px solid var(--m-div)}
+@media (max-width:640px){#oppsView.modern .card,#oppsView.modern .tablecard{padding:16px}#oppsView.modern .fbig .num{font-size:28px}}
+@media (prefers-reduced-motion:reduce){#oppsView.modern *{transition:none!important}}
 @media (max-width:640px){
   .pipe{grid-template-columns:1fr}
   .seg,.seg.first{grid-column:1;grid-row:var(--c);margin:0 0 -10px;min-height:58px;padding:10px 12px 18px;border-radius:0;
@@ -249,7 +301,7 @@ table.opps th{cursor:default} table.opps tbody tr{cursor:default}
   <div class="hint">לחיצה על כותרת ממיינת · סימן המשפך ליד "סטטוס" או "שלב בפרויקט" פותח סינון · לחיצה על שורה פותחת את כרטיס הליד · שם או הערה ארוכים: מעבר עם העכבר מציג את כל הטקסט · <span class="pend" style="margin:0">ממתין</span> = נשמרה בקשת עדכון שהסוכן עוד לא הכניס לקובץ</div>
 </section>
 
-<section id="oppsView" aria-label="הזדמנויות">
+<section id="oppsView" class="modern" aria-label="הזדמנויות">   <!-- D-022: "modern" = her "חד ומודרני" look -->
   <p class="osub" id="oSub">טוען…</p>
   <div id="oFunnels"></div>
   <section class="tablecard" id="oTableCard">
@@ -1040,11 +1092,12 @@ function drawOpps(){
       return n?`<button class="seg${i?"":" first"}" type="button" data-f="${E(d)}" aria-pressed="false" style="--c:${i+1}"><span class="sn">${E(st)}</span><span class="sc">${n}</span></button>`
               :`<div class="seg${i?"":" first"}" style="--c:${i+1}"><span class="sn">${E(st)}</span><span class="sc">0</span></div>`}).join("");
     const title=total?`<button class="fbtn" type="button" data-f="${f.key}|" data-l="פאנל ${E(f.name)}" aria-pressed="false">${E(f.name)}</button>`:E(f.name);
-    return `<section class="card fcard" aria-label="פאנל ${E(f.name)}"><div class="fh"><h2>${title}</h2><span class="hint">${f.stages.length} שלבים · ${total} הזדמנויות פתוחות</span></div><div class="pipe" style="--n:${f.stages.length}">${segs}</div></section>`}).join("");
+    return `<section class="card fcard" aria-label="פאנל ${E(f.name)}"><div class="fh"><div><h2>${title}</h2><div class="mk fbig"><span class="num">${total}</span><span class="lbl">הזדמנויות פתוחות</span><span class="badge">${f.stages.length} שלבים</span></div></div><span class="hint">${f.stages.length} שלבים · ${total} הזדמנויות פתוחות</span></div><div class="pipe" style="--n:${f.stages.length}">${segs}</div></section>`}).join("");
   placed.sort((a,b)=>{const x=ord[a.f],y=ord[b.f];return x[0]-y[0]||x[1]-y[1]||(b.days??-1)-(a.days??-1)});
   $("oTbl").innerHTML=`<thead><tr><th>שם ההזדמנות</th><th>יישוב</th><th>פאנל</th><th class="ost">שלב בפאנל</th><th>אחראי/ת</th><th class="ctr">ימים בשלב</th></tr></thead><tbody>`+
-    placed.map(o=>`<tr data-f="${E(o.f)}" title="${E(o.id)}"><td class="nm" style="max-width:260px">${E(o.name)}</td><td>${E(o.town)||"—"}</td><td>${E(o.funnel)}</td><td class="ost">${E(o.stage)}</td><td>${E(o.who)||"—"}</td><td class="ctr">${o.days??"—"}</td></tr>`).join("")+"</tbody>";
-  $("oSub").textContent=`${placed.length} הזדמנויות פתוחות בפאנלים · מלשונית "הזדמנויות" בקובץ · לחיצה על שם פאנל או על שלב מציגה את ההזדמנויות שבו.`;
+    placed.map(o=>`<tr data-f="${E(o.f)}" title="${E(o.id)}"><td class="nm" style="max-width:260px">${E(o.name)}</td><td>${E(o.town)||"—"}</td><td><span class="fpill">${E(o.funnel)}</span></td><td class="ost"><span class="pill">${E(o.stage)}</span></td><td>${E(o.who)||"—"}</td><td class="ctr">${o.days??"—"}</td></tr>`).join("")+"</tbody>";
+  const now=new Date(), hm=`${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+  $("oSub").innerHTML=`<span class="mk live" aria-hidden="true"></span>${placed.length} הזדמנויות פתוחות בפאנלים · מלשונית "הזדמנויות" בקובץ · נטען ב-${hm} · לחיצה על שם פאנל או על שלב מציגה את ההזדמנויות שבו.`;
   $("oNote").textContent=`"ימים בשלב" נספר מ"תאריך כניסה לשלב" עד היום.`+(out.length?` לא בפאנלים (פאנל או שלב לא מוכרים): ${out.length} – ${out.map(o=>o.id).join(", ")}.`:"");
   const sel=OSEL;OSEL=null;oShow(sel&&document.querySelector(`#oppsView [data-f="${CSS.escape(sel)}"]`)?sel:null);
   document.querySelectorAll("#oppsView button.seg,#oppsView button.fbtn").forEach(b=>b.onclick=()=>oShow(b.dataset.f));
@@ -1060,6 +1113,9 @@ function oShow(f){   // a stage or a whole funnel ("build|"); the same again, or
 }
 $("oClear").onclick=()=>OSEL&&oShow(OSEL);
 async function showOpps(on){
+  if(on&&!$("mFonts")&&$("oppsView").classList.contains("modern")){   // D-022: her sample's fonts, loaded only when the tab opens
+    const l=document.createElement("link");l.id="mFonts";l.rel="stylesheet";
+    l.href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=Inter:wght@500;600;700&display=swap";document.head.appendChild(l)}
   document.body.classList.toggle("v-opps",on);
   document.querySelectorAll("#vtabs button").forEach(b=>b.setAttribute("aria-selected",String((b.dataset.v==="opps")===on)));
   if(on&&!OPPS){try{OPPS=await loadOpps();drawOpps()}catch(e){$("oSub").textContent="לא הצלחתי לטעון את לשונית ההזדמנויות: "+(e.message||e)}}
