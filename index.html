@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261217-111917"></script>
-<script src="config.js?v=20261217-111917"></script>
+<script src="version.js?v=20261217-113321"></script>
+<script src="config.js?v=20261217-113321"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -119,6 +119,7 @@ table.leads td.rm{max-width:200px;overflow:hidden;text-overflow:ellipsis;color:v
 .note{font-size:13px;border-inline-start:2px solid var(--mint);padding-inline-start:8px;margin-bottom:6px}
 .note .d{color:var(--muted);font-size:12px}
 .ofun{margin-bottom:8px} .ofn{font-size:12px;color:var(--muted);margin-bottom:3px}
+.ostsel{display:flex;align-items:center;gap:8px;margin-bottom:8px} .ostsel select{border:1px solid var(--axis);background:var(--surface);border-radius:7px;padding:5px 7px;min-width:220px;font:inherit}
 .ostgs{display:flex;flex-wrap:wrap;gap:4px} .ostgs span{padding:2px 9px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--muted)}
 .ostgs span.cur{background:var(--blue-soft);color:var(--bar-sel);border-color:transparent;font-weight:700}
 .x{float:inline-end;border:0;background:none;font-size:22px;cursor:pointer;line-height:1}
@@ -603,6 +604,7 @@ function describe(r){
   if(r.kind==="reminder-cancel")return "ביטול תזכורת";
   if(r.kind==="reminder-edit")return `עריכת תזכורת: ${E(dmy(r.date))}${r.time?" "+E(r.time):""} · ${E(r.text)}`;
   if(r.kind==="odoo-cancel")return "ביטול העברה לאודו";
+  if(r.kind==="opp-stage")return "מעבר לשלב: "+E(r.stage);
   if(r.kind==="delete")return "מחיקת ליד · סיבה: "+E(r.reason||"");
   if(r.kind==="delete-cancel")return "ביטול מחיקה";
   if(r.kind==="new")return "ליד חדש: "+E(r.fields["שם ליד"]||"")+(r.note?" · הערה: "+E(r.note):"");
@@ -1104,7 +1106,7 @@ function drawOpps(){
     return `<section class="card fcard" aria-label="פאנל ${E(f.name)}"><div class="fh"><div><h2>${title}</h2><div class="mk fbig"><span class="num">${total}</span><span class="lbl">הזדמנויות פתוחות</span><span class="badge">${f.stages.length} שלבים</span></div></div><span class="hint">${f.stages.length} שלבים · ${total} הזדמנויות פתוחות</span></div><div class="pipe" style="--n:${f.stages.length}">${segs}</div></section>`}).join("");
   placed.sort((a,b)=>{const x=ord[a.f],y=ord[b.f];return x[0]-y[0]||x[1]-y[1]||(b.days??-1)-(a.days??-1)});
   $("oTbl").innerHTML=`<thead><tr><th>שם ההזדמנות</th><th>יישוב</th><th>פאנל</th><th class="ost">שלב בפאנל</th><th>אחראי/ת</th><th class="ctr">ימים בשלב</th></tr></thead><tbody>`+
-    placed.map(o=>`<tr data-f="${E(o.f)}" data-id="${E(o.id)}" title="${E(o.id)}" tabindex="0"><td class="nm" style="max-width:260px">${E(o.name)}</td><td>${E(o.town)||"—"}</td><td><span class="fpill">${E(o.funnel)}</span></td><td class="ost"><span class="pill">${E(o.stage)}</span></td><td>${E(o.who)||"—"}</td><td class="ctr">${o.days??"—"}</td></tr>`).join("")+"</tbody>";
+    placed.map(o=>`<tr data-f="${E(o.f)}" data-id="${E(o.id)}" title="${E(o.id)}" tabindex="0"><td class="nm" style="max-width:260px">${E(o.name)}${pendingFor(o.id).length?' <span class="pill" title="יש בקשה שממתינה לעדכון בקובץ">ממתין</span>':""}</td><td>${E(o.town)||"—"}</td><td><span class="fpill">${E(o.funnel)}</span></td><td class="ost"><span class="pill">${E(o.stage)}</span></td><td>${E(o.who)||"—"}</td><td class="ctr">${o.days??"—"}</td></tr>`).join("")+"</tbody>";
   const now=new Date(), hm=`${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
   $("oSub").innerHTML=`<span class="mk live" aria-hidden="true"></span>${placed.length} הזדמנויות פתוחות בפאנלים · מלשונית "הזדמנויות" בקובץ · נטען ב-${hm} · לחיצה על שם פאנל או על שלב מציגה את ההזדמנויות שבו.`;
   $("oNote").textContent=`"ימים בשלב" נספר מ"תאריך כניסה לשלב" עד היום.`+(out.length?` לא בפאנלים (פאנל או שלב לא מוכרים): ${out.length} – ${out.map(o=>o.id).join(", ")}.`:"");
@@ -1112,24 +1114,58 @@ function drawOpps(){
   document.querySelectorAll("#oppsView button.seg,#oppsView button.fbtn").forEach(b=>b.onclick=()=>oShow(b.dataset.f));
   $("oTbl").querySelectorAll("tbody tr").forEach(r=>{r.onclick=()=>oppCard(r.dataset.id);r.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();oppCard(r.dataset.id)}}});
 }
-function oppCard(id){   // אביטל 11:08: her order – (buttons, step 3) · contact · stage in both funnels · notes · log + where it came from
+function oppCard(id){   // 11:08 her order; 11:28: the stage is one drop-down, "לוג פעילות" at the very bottom (D-024)
   const o=(OPPS||[]).find(x=>x.id===id); if(!o)return;
   const dash="<span style='color:var(--muted)'>—</span>";
   const kv=a=>`<div class="kv">${a.map(([k,v])=>`<div>${k}</div><div>${v||dash}</div>`).join("")}</div>`;
   const lead=o.lead?(LEADS||[]).find(x=>x.id===o.lead):null;   // סוג ליד / סוג אירוע / תאריך אירוע come from the lead it came from
-  const stg=OPP_FUNNELS.map(f=>`<div class="ofun"><div class="ofn">${E(f.name)}</div><div class="ostgs">${f.stages.map(s=>{const cur=o.funnel===f.name&&o.stage===s;
-    return `<span class="${cur?"cur":""}"${cur?' aria-current="step"':""}>${E(s)}</span>`}).join("")}</div></div>`).join("");
+  const why=!CAN_EDIT?EDIT_ERR:"";
+  const stages=OPP_FUNNELS.flatMap(f=>f.stages.map(s=>[f.name,s])), known=stages.some(([f,s])=>f===o.funnel&&s===o.stage);
+  const sel=`<select id="oStage" aria-label="שלב" ${why?`disabled title="${E(why)}"`:""}>${known?"":`<option selected>${E(o.stage||"—")}</option>`}${stages.map(([f,s])=>
+    `<option value="${E(s)}" ${f===o.funnel&&s===o.stage?"selected":""}>${E(s)}</option>`).join("")}</select>`;
+  const pend=pendingFor(o.id);
   $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${E(o.name)}</h3>
   <div style="color:var(--muted);font-size:13px">${E(o.id)} · ${E(o.funnel)} · ${E(o.stage)}</div>
+  <div style="margin-top:10px;display:flex;gap:8px"><button class="btn" id="oEdit" ${why?`disabled title="${E(why)}"`:""}>עריכה</button></div>
+  ${pend.length?`<div class="sec"><h4>בקשות שממתינות לעדכון</h4>${pend.map(q=>`<div class="req" data-req="${E(q.name)}"><b>ממתין</b> · ${fd(q.at)} ${tm(q.at)} · ${E(q.by)}</div>`).join("")}</div>`:""}
   <div class="sec"><h4>פרטי קשר</h4>${kv([["טלפון",o.phone?`<span dir="ltr">${E(o.phone)}</span>`:""],['דוא"ל',E(o.email)],["איש קשר",E(o.contact)],["יישוב",E(o.town)]])}</div>
-  <div class="sec"><h4>שלב</h4>${stg}${kv([["אחראי/ת",E(o.who)],["תאריך כניסה לשלב",o.since?fd(o.since):""],["ימים בשלב",o.days!=null?String(o.days):""]])}</div>
+  <div class="sec"><h4>שלב</h4><div class="ostsel">${sel}<span class="ofn">${E(o.funnel)}</span></div>${kv([["אחראי/ת",E(o.who)],["תאריך כניסה לשלב",o.since?fd(o.since):""],["ימים בשלב",o.days!=null?String(o.days):""]])}</div>
   <div class="sec"><h4>הערות</h4><div style="font-size:13px;white-space:pre-wrap">${E(o.notes)||dash}</div></div>
-  <div class="sec"><h4>לוג פעילות</h4><div style="font-size:13px;white-space:pre-wrap">${E(o.log)||dash}</div></div>
   <div class="sec"><h4>מקור הגעה</h4>${kv([["סוג ליד",E(lead&&lead.type)],["סוג אירוע",E(lead&&lead.evType)],["תאריך אירוע",lead&&lead.evDate?fd(lead.evDate):""],
     ["מקור",E(o.src)],["מזהה ליד",E(o.lead)],["מזהה אודו",E(o.odoo)],["תאריך פתיחה",o.opened?fd(o.opened):""]])}</div>
-  ${o.odooLog?odooLogSec(o,"הערות מאודו"):""}   <!-- 11:13 ב: all of Odoo's notes in one place, at the bottom -->
-  <div class="hint">הכרטיס לקריאה בלבד בשלב הזה. הנתונים מלשונית "הזדמנויות" בקובץ.</div>`;
+  ${o.odooLog?odooLogSec(o,"הערות מאודו"):""}
+  <div class="sec"><h4>לוג פעילות</h4><div style="font-size:13px;white-space:pre-wrap">${E(o.log)||dash}</div></div>`;
   $("drawer").classList.add("open"); $("dx").focus();
+  $("oEdit").onclick=()=>oppForm(o);
+  $("oStage").onchange=e=>oppStage(o,e.target);
+  pend.forEach(async q=>{const r=await reqDetails(q),el=document.querySelector(`[data-req="${CSS.escape(q.name)}"]`);if(r&&el)el.innerHTML+=`<div>${describe(r)}</div>`});
+}
+const OPP_EDIT=[["name","שם ההזדמנות","text"],["town","יישוב","text"],["phone","טלפון","tel"],["email",'דוא"ל',"email"],["contact","איש קשר","text"],["who","אחראי/ת","select"]];   // 11:28 א
+function oppForm(o){
+  const people=C.lists.contactPeople;
+  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>עריכה: ${E(o.name)}</h3>
+  <div style="color:var(--muted);font-size:13px">${E(o.id)} · השינוי נשמר כבקשה, ואני מעדכן אותו בקובץ תוך כדקה</div>
+  <div class="sec"><div class="form">${OPP_EDIT.map(([k,h,kind])=>{const v=o[k]||"",id="of_"+k;
+    const inp=kind==="select"?`<select id="${id}"><option value=""></option>${people.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}${v&&!people.includes(v)?`<option selected>${E(v)}</option>`:""}</select>`
+      :`<input id="${id}" type="${kind}" value="${E(v)}"${kind==="tel"||kind==="email"?' dir="ltr"':""}>`;
+    return `<label for="${id}">${E(h)}</label><div>${inp}</div>`}).join("")}</div></div><div class="ferr" id="ferr"></div>
+  <div class="bar"><button class="btn" id="fsave">שמור</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
+  $("dx").focus(); $("fcancel").onclick=()=>oppCard(o.id);
+  $("fsave").onclick=async()=>{
+    const changes=OPP_EDIT.map(([k,h])=>({field:h,old:o[k]||"",new:$("of_"+k).value.trim()})).filter(c=>c.new!==c.old);
+    if(!changes.length){$("ferr").textContent="לא שונה שום שדה";return}
+    if(changes.some(c=>c.field==="שם ההזדמנות"&&!c.new)){$("ferr").textContent="שם ההזדמנות לא יכול להיות ריק";return}
+    $("fsave").disabled=true;
+    try{await putRequest({...baseReq("opp-update",o.id),changes});toast("נשמר כבקשה. השינוי ייכנס לקובץ תוך כדקה, ואז אפשר ללחוץ על \"רענן עכשיו\".");drawOpps();oppCard(o.id)}
+    catch(e){$("ferr").textContent="השמירה נכשלה: "+(e.message||e);$("fsave").disabled=false}
+  };
+}
+async function oppStage(o,sel){   // 11:28: any stage of either funnel; פאנל and "תאריך כניסה לשלב" are set by the agent
+  const st=sel.value;
+  if(!confirm(`להעביר את ההזדמנות לשלב "${st}"?`)){sel.value=o.stage;return}
+  sel.disabled=true;
+  try{await putRequest({...baseReq("opp-stage",o.id),stage:st});toast(`נשמר כבקשה: מעבר לשלב "${st}". ייכנס לקובץ תוך כדקה.`);drawOpps();oppCard(o.id)}
+  catch(e){toast("השמירה נכשלה: "+(e.message||e));sel.value=o.stage;sel.disabled=false}
 }
 
 function oShow(f){   // a stage or a whole funnel ("build|"); the same again, or "הצג את כל השלבים", shows everything
