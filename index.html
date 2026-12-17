@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261217-124231"></script>
-<script src="config.js?v=20261217-124231"></script>
+<script src="version.js?v=20261217-131316"></script>
+<script src="config.js?v=20261217-131316"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -471,7 +471,7 @@ function eventsTable(el,list){
   sel.innerHTML=opts.map(([v,l])=>`<option value="${v}" ${v===EV_MONTH?"selected":""}>${E(l)}</option>`).join("");
   sel.onchange=()=>{EV_MONTH=sel.value;eventsTable(el,list)};
   const keep=r=>EV_MONTH==="all"?true:!r.d?false:EV_MONTH==="now"?mk(r.d)>=now:"m"+mk(r.d)===EV_MONTH;
-  const rows=all.filter(keep).sort((a,b)=>EV_MONTH==="now"?a.d-b.d:b.d-a.d);   // "now": nearest first
+  const rows=all.filter(keep).sort((a,b)=>b.d-a.d);   // 13:12: in every view the furthest date first, the oldest last (undated after it)
   if(!rows.length){el.innerHTML=`<p class="sub" style="padding:10px 0">אין אירועים ${EV_MONTH==="now"?"החודש או בעתיד":"בבחירה הזו"}</p>`;return}
   el.innerHTML=`<table class="events"><thead><tr><th>סוג אירוע</th><th>תאריך</th><th>נרשמו</th><th title="סכום &quot;כמות משתתפים&quot; של הנרשמים; ריק לא נספר">משתתפים</th><th title="לידים שממתינים למקום באירוע הזה; לחיצה על המספר מציגה אותם">רשימת המתנה</th><th>השתתפו</th><th>לא הגיעו</th><th></th></tr></thead><tbody>`+
     rows.map(r=>{const na=!r.d||r.d>TODAY;return `<tr class="click" data-f="event|${E(r.t)}|${r.d}"><td>${E(r.t)}</td><td>${r.d?fd(r.d):"—"}</td><td>${r.n}</td><td>${r.pax}</td><td>${r.w?`<span data-f="wait|${E(r.t)}|${r.d}" style="text-decoration:underline;cursor:pointer" title="הצגת הממתינים">${r.w}</span>`:0}</td><td>${na?"–":r.came}</td><td>${na?"–":r.noshow}</td><td style="color:var(--muted)">${!r.d?"ללא תאריך":r.d>TODAY?"עתידי":""}</td></tr>`}).join("")+
