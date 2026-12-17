@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261217-111131"></script>
-<script src="config.js?v=20261217-111131"></script>
+<script src="version.js?v=20261217-111349"></script>
+<script src="config.js?v=20261217-111349"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -1026,6 +1026,7 @@ const LBL={status:"סטטוס",src:"מקור",type:"סוג ליד",project:"סו
 document.addEventListener("click",e=>{
   const fb=e.target.closest("[data-stf]");if(fb){e.stopPropagation();$("stPop")&&CF_OPEN===fb.dataset.stf?stPopClose():stPopOpen(fb);return}
   stPopClose();
+  if(e.target.closest("#oppsView"))return;   // אביטל 11:10: the opportunities tab has its own data-f / data-id handlers; they must not filter the leads
   const f=e.target.closest("[data-f]"), th=e.target.closest("th[data-sort]"), tr=e.target.closest("tr[data-id]");
   if(f){const [k,v,x]=f.dataset.f.split("|");const label=k==="kpi"?KP[v][0]:k==="week"?"שבוע מ-"+fd(+v):k==="event"?v+" "+fd(+x):k==="wait"?"רשימת המתנה: "+v+" "+fd(+x):LBL[k]+": "+v;setFocus(k,v,x,label)}
   else if(th){const k=th.dataset.sort;S.dir=S.sort===k?-S.dir:1;S.sort=k;table(base())}
@@ -1144,6 +1145,7 @@ async function showOpps(on){
   if(on&&!$("mFonts")&&$("oppsView").classList.contains("modern")){   // D-022: her sample's fonts, loaded only when the tab opens
     const l=document.createElement("link");l.id="mFonts";l.rel="stylesheet";
     l.href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=Inter:wght@500;600;700&display=swap";document.head.appendChild(l)}
+  if(document.body.classList.contains("v-opps")!==on)$("drawer").classList.remove("open");   // a card from one tab does not stay open over the other
   document.body.classList.toggle("v-opps",on);
   document.querySelectorAll("#vtabs button").forEach(b=>b.setAttribute("aria-selected",String((b.dataset.v==="opps")===on)));
   if(on&&!OPPS){try{OPPS=await loadOpps();drawOpps()}catch(e){$("oSub").textContent="לא הצלחתי לטעון את לשונית ההזדמנויות: "+(e.message||e)}}
