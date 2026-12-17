@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261215-101450"></script>
-<script src="config.js?v=20261215-101450"></script>
+<script src="version.js?v=20261217-104947"></script>
+<script src="config.js?v=20261217-104947"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -151,6 +151,42 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:9px 16px;border-radius:9px;font-size:13px;z-index:70;display:none;max-width:90vw}
 @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card.wide{grid-column:span 2}}
 @media (max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.card.wide{grid-column:auto}}
+/* D-021 (אביטל 17.12 10:46): the "הזדמנויות" tab (odoo-opportunities D-008), for her only while it is built.
+   The funnels look as in her funnels file (D-005/D-007): pipes read right to left; a title or a stage filters the table. */
+.vtabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 12px}
+.vtabs[hidden]{display:none}
+.vtabs button{font:inherit;font-weight:600;font-size:14px;background:none;border:0;border-bottom:3px solid transparent;padding:6px 14px;color:var(--muted);cursor:pointer}
+.vtabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--focus)}
+.vtabs button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+#oppsView{display:none} body.v-opps #oppsView{display:block} body.v-opps .lv,body.v-opps #newLead{display:none!important}
+:root{--seg:#e3edf9;--seg-on:#c9dcf3}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--seg:#263447;--seg-on:#34496a}}
+:root[data-theme="dark"]{--seg:#263447;--seg-on:#34496a}
+.osub{color:var(--muted);font-size:13px;margin:0 0 4px}
+.fcard{margin-top:12px}
+.fh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 10px}
+.fh h2{font-size:16px;margin:0;font-weight:650} .fh .hint{margin:0}
+.fbtn{font:inherit;color:inherit;background:none;border:0;padding:2px 8px;margin:-2px -8px;border-radius:6px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:5px}
+.fbtn:hover,.fbtn[aria-pressed="true"]{background:var(--seg-on);text-decoration:none}
+.fbtn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.pipe{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:stretch}
+.seg{grid-column:var(--c);grid-row:1;min-height:74px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:4px;
+  padding:8px 24px 8px 22px;background:var(--seg);color:var(--ink);clip-path:polygon(0 50%,14px 0,100% 0,calc(100% - 14px) 50%,100% 100%,14px 100%);margin-right:-12px;border:0;font:inherit}
+.seg.first{clip-path:polygon(0 50%,14px 0,100% 0,100% 100%,14px 100%);margin-right:0;border-radius:0 10px 10px 0;padding-right:14px}
+button.seg{cursor:pointer} button.seg:hover,button.seg[aria-pressed="true"],.osel button.seg.on{background:var(--seg-on);opacity:1}
+button.seg:focus-visible{outline:3px solid var(--focus);outline-offset:-6px}
+.osel button.seg:not(.on){opacity:.55}
+.sn{font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.sc{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink2)}
+#oTableCard{margin-top:12px} #oTableCard .tablehead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+table.opps th{cursor:default} table.opps tbody tr{cursor:default}
+.osel.ostage table.opps .ost{display:none}
+@media (max-width:640px){
+  .pipe{grid-template-columns:1fr}
+  .seg,.seg.first{grid-column:1;grid-row:var(--c);margin:0 0 -10px;min-height:58px;padding:10px 12px 18px;border-radius:0;
+    clip-path:polygon(0 0,50% 12px,100% 0,100% calc(100% - 12px),50% 100%,0 calc(100% - 12px))}
+  .seg.first{clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),50% 100%,0 calc(100% - 12px));border-radius:10px 10px 0 0;padding-top:8px}
+}
 </style>
 </head>
 <body>
@@ -167,8 +203,12 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
     <button class="btn ghost" id="newLead" disabled title="בודק הרשאה…">+ ליד חדש</button>
   </div>
 </header>
+<nav class="vtabs" id="vtabs" role="tablist" aria-label="תצוגה" hidden>   <!-- D-021: only for those in opportunities.usersSha256 -->
+  <button type="button" role="tab" data-v="leads" aria-selected="true">לידים</button>
+  <button type="button" role="tab" data-v="opps" aria-selected="false">הזדמנויות</button>
+</nav>
 
-<div class="filters" role="group" aria-label="סינון">
+<div class="filters lv" role="group" aria-label="סינון">
   <label id="fViewL" style="display:none">תצוגה<select id="fView"><option value="">לידים לעבודה</option><option value="pro">אנשי מקצוע</option><option value="all">הכל</option></select></label>
   <label>תקופה<select id="fPeriod"><option value="0">כל הזמן</option><option value="7">7 ימים אחרונים</option><option value="30">30 ימים אחרונים</option><option value="90">90 ימים אחרונים</option></select></label>
   <label>מקור הגעה<select id="fSource"><option value="">הכל</option></select></label>
@@ -183,11 +223,11 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
   </div>
 </div>
 
-<div class="banner" id="remBanner" style="display:none"></div>
-<div class="banner" id="coldBanner" style="display:none"></div>
-<section class="kpis" id="kpis"></section>
+<div class="banner lv" id="remBanner" style="display:none"></div>
+<div class="banner lv" id="coldBanner" style="display:none"></div>
+<section class="kpis lv" id="kpis"></section>
 
-<section class="grid">
+<section class="grid lv">
   <!-- 13.12 (אביטל 10:54): "סוג פרויקט" and the new "שלב בפרויקט" in the first row next to the weekly chart.
        11:01: below, as before: "סטטוס ליד" over "מקור הגעה" in one column, next to "אירועים" (two columns wide) -->
   <div class="card"><h2>לידים חדשים לפי שבוע</h2><div class="sub">12 השבועות האחרונים · לחיצה על עמודה מסננת את הרשימה</div><div id="cWeeks"></div></div>
@@ -201,7 +241,7 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
   <div class="card wide"><h2>אירועים</h2><div class="sub">לפי "סוג אירוע" ו"תאריך אירוע" · לחיצה על שורה מציגה את הנרשמים</div><div id="cEvents"></div></div>
 </section>
 
-<section class="tablecard">
+<section class="tablecard lv">
   <div class="tablehead">
     <h2 style="font-size:15px;margin:0"><span id="listTitle">רשימת לידים</span> <span id="cnt" style="color:var(--muted);font-weight:400"></span> <span id="newPend" class="pend" style="display:none"></span></h2>
   </div>
@@ -209,6 +249,15 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
   <div class="hint">לחיצה על כותרת ממיינת · סימן המשפך ליד "סטטוס" או "שלב בפרויקט" פותח סינון · לחיצה על שורה פותחת את כרטיס הליד · שם או הערה ארוכים: מעבר עם העכבר מציג את כל הטקסט · <span class="pend" style="margin:0">ממתין</span> = נשמרה בקשת עדכון שהסוכן עוד לא הכניס לקובץ</div>
 </section>
 
+<section id="oppsView" aria-label="הזדמנויות">
+  <p class="osub" id="oSub">טוען…</p>
+  <div id="oFunnels"></div>
+  <section class="tablecard" id="oTableCard">
+    <div class="tablehead"><h2 style="font-size:15px;margin:0" id="oTitle">כל ההזדמנויות</h2><button class="btn ghost" type="button" id="oClear">הצג את כל השלבים</button></div>
+    <div class="tw"><table class="leads opps" id="oTbl"></table></div>
+    <div class="hint" id="oNote"></div>
+  </section>
+</section>
 <footer>הנתונים נטענים ישירות מקובץ "מעקב לידים" ב-Microsoft 365, לפי ההרשאות של המשתמש המחובר. יש בהם פרטים אישיים של לידים. עריכה בדשבורד נשמרת כבקשה בתיקייה "בקשות עדכון", ורק הסוכן מעדכן את הקובץ.</footer>
 </div>
 
@@ -797,11 +846,12 @@ function mailPreview(){   // what the morning mail will look like (D-010); nothi
 
 /* ---------- move to Odoo (D-004, odoo-sales-agent D-018) ---------- */
 const ODOO_DONE=["נפתחה הזדמנות באודו","הומר להזדמנות באודו"];
-let CAN_MOVE=false, CAN_DELETE=false, CAN_COLD=false;
+let CAN_MOVE=false, CAN_DELETE=false, CAN_COLD=false, CAN_OPPS=false;
 async function sha256(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function moveRights(acc){try{const m=C.odooMove||{};CAN_MOVE=!!(m.everyone||(m.usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase())))}catch(_){CAN_MOVE=false}
   try{CAN_DELETE=((C.deleteLead||{}).usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase()))}catch(_){CAN_DELETE=false}
-  try{CAN_COLD=((C.coldLeads||{}).usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase()))}catch(_){CAN_COLD=false}}
+  try{CAN_COLD=((C.coldLeads||{}).usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase()))}catch(_){CAN_COLD=false}
+  try{CAN_OPPS=((C.opportunities||{}).usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase()))}catch(_){CAN_OPPS=false}}
 /* ---------- delete a lead (D-014): only אביטל, דלית and מיטל (14.12); the agent moves it to "לידים שנמחקו" after 5 minutes ---------- */
 function delState(l){
   const rq=PENDING.filter(p=>p.lead===l.id&&(p.kind==="delete"||p.kind==="delete-cancel")).sort((a,b)=>a.at-b.at),last=rq[rq.length-1];
@@ -965,12 +1015,64 @@ $("reset").onclick=()=>{Object.assign(S,{view:"",period:0,source:"",type:"",stat
 let timer=null; const setAuto=()=>{clearInterval(timer);const m=+$("auto").value;if(m)timer=setInterval(()=>reload(),m*60000)};
 $("auto").onchange=setAuto;
 window.addEventListener("resize",()=>weeks($("cWeeks"),base()));
+/* ---------- D-021: the "הזדמנויות" tab (odoo-opportunities D-008), read-only for now ---------- */
+const OPP_FUNNELS=[   // her stages (odoo-opportunities D-007); "תכנון ביצוע" first, as in her funnels file
+  {key:"plan",name:"תכנון ביצוע",stages:["תיאום פגישת איפיון/היכרות","מו\"מ - תכנון וביצוע","הסכם תכנון ביצוע"]},
+  {key:"build",name:"ביצוע",stages:["טלפון+קבלת מסמכים+בדיקה","הכנת הצעת מחיר","עדכון הצעת מחיר","משא ומתן","הסכם"]}];
+let OPPS=null, OSEL=null;
+async function loadOpps(){
+  const v=await sheet((C.opportunities||{}).sheet||"הזדמנויות"), H=(v[0]||[]).map(h=>String(h).trim());
+  const at=h=>{const i=H.indexOf(h);if(i<0)throw new Error(`עמודה חסרה בלשונית ההזדמנויות: ${h}`);return i};
+  const c={id:at("מזהה הזדמנות"),name:at("שם ההזדמנות"),town:at("יישוב"),f:at("פאנל"),st:at("שלב"),who:at("אחראי/ת"),since:at("תאריך כניסה לשלב")};
+  return v.slice(1).filter(r=>str(r[c.id])).map(r=>({id:str(r[c.id]),name:str(r[c.name]),town:str(r[c.town]),funnel:str(r[c.f]),stage:str(r[c.st]),
+    who:str(r[c.who]),since:serial(r[c.since])}));
+}
+function drawOpps(){
+  if(!OPPS)return;
+  const key=Object.fromEntries(OPP_FUNNELS.map(f=>[f.name,f.key])), ord={};
+  OPP_FUNNELS.forEach((f,i)=>f.stages.forEach((s,j)=>ord[f.key+"|"+s]=[f.key==="build"?0:1,j]));   // the table: "ביצוע" first, as in the file
+  const placed=[],out=[];
+  for(const o of OPPS){const k=key[o.funnel], f=k&&k+"|"+o.stage;(f&&ord[f]?placed:out).push(Object.assign(o,{f,days:o.since?Math.round((TODAY-o.since)/DAY):null}))}
+  const cnt={};placed.forEach(o=>cnt[o.f]=(cnt[o.f]||0)+1);
+  $("oFunnels").innerHTML=OPP_FUNNELS.map(f=>{
+    const total=f.stages.reduce((s,st)=>s+(cnt[f.key+"|"+st]||0),0);
+    const segs=f.stages.map((st,i)=>{const n=cnt[f.key+"|"+st]||0, d=`${f.key}|${st}`;
+      return n?`<button class="seg${i?"":" first"}" type="button" data-f="${E(d)}" aria-pressed="false" style="--c:${i+1}"><span class="sn">${E(st)}</span><span class="sc">${n}</span></button>`
+              :`<div class="seg${i?"":" first"}" style="--c:${i+1}"><span class="sn">${E(st)}</span><span class="sc">0</span></div>`}).join("");
+    const title=total?`<button class="fbtn" type="button" data-f="${f.key}|" data-l="פאנל ${E(f.name)}" aria-pressed="false">${E(f.name)}</button>`:E(f.name);
+    return `<section class="card fcard" aria-label="פאנל ${E(f.name)}"><div class="fh"><h2>${title}</h2><span class="hint">${f.stages.length} שלבים · ${total} הזדמנויות פתוחות</span></div><div class="pipe" style="--n:${f.stages.length}">${segs}</div></section>`}).join("");
+  placed.sort((a,b)=>{const x=ord[a.f],y=ord[b.f];return x[0]-y[0]||x[1]-y[1]||(b.days??-1)-(a.days??-1)});
+  $("oTbl").innerHTML=`<thead><tr><th>שם ההזדמנות</th><th>יישוב</th><th>פאנל</th><th class="ost">שלב בפאנל</th><th>אחראי/ת</th><th class="ctr">ימים בשלב</th></tr></thead><tbody>`+
+    placed.map(o=>`<tr data-f="${E(o.f)}" title="${E(o.id)}"><td class="nm" style="max-width:260px">${E(o.name)}</td><td>${E(o.town)||"—"}</td><td>${E(o.funnel)}</td><td class="ost">${E(o.stage)}</td><td>${E(o.who)||"—"}</td><td class="ctr">${o.days??"—"}</td></tr>`).join("")+"</tbody>";
+  $("oSub").textContent=`${placed.length} הזדמנויות פתוחות בפאנלים · מלשונית "הזדמנויות" בקובץ · לחיצה על שם פאנל או על שלב מציגה את ההזדמנויות שבו.`;
+  $("oNote").textContent=`"ימים בשלב" נספר מ"תאריך כניסה לשלב" עד היום.`+(out.length?` לא בפאנלים (פאנל או שלב לא מוכרים): ${out.length} – ${out.map(o=>o.id).join(", ")}.`:"");
+  const sel=OSEL;OSEL=null;oShow(sel&&document.querySelector(`#oppsView [data-f="${CSS.escape(sel)}"]`)?sel:null);
+  document.querySelectorAll("#oppsView button.seg,#oppsView button.fbtn").forEach(b=>b.onclick=()=>oShow(b.dataset.f));
+}
+function oShow(f){   // a stage or a whole funnel ("build|"); the same again, or "הצג את כל השלבים", shows everything
+  OSEL=f&&OSEL!==f?f:null;
+  const hit=(v,s)=>s.endsWith("|")?v.startsWith(s):v===s, v=$("oppsView");
+  v.classList.toggle("osel",!!OSEL);v.classList.toggle("ostage",!!OSEL&&!OSEL.endsWith("|"));
+  v.querySelectorAll("button.seg,button.fbtn").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.f===OSEL));b.classList.toggle("on",!!OSEL&&hit(b.dataset.f,OSEL))});
+  let n=0;$("oTbl").querySelectorAll("tbody tr").forEach(r=>{const on=!OSEL||hit(r.dataset.f,OSEL);r.hidden=!on;n+=on});
+  const b=OSEL&&v.querySelector(`[data-f="${CSS.escape(OSEL)}"]`);
+  $("oTitle").textContent=OSEL?`${b&&b.dataset.l||OSEL.split("|")[1]} (${n})`:`כל ההזדמנויות בפאנלים (${n})`;
+}
+$("oClear").onclick=()=>OSEL&&oShow(OSEL);
+async function showOpps(on){
+  document.body.classList.toggle("v-opps",on);
+  document.querySelectorAll("#vtabs button").forEach(b=>b.setAttribute("aria-selected",String((b.dataset.v==="opps")===on)));
+  if(on&&!OPPS){try{OPPS=await loadOpps();drawOpps()}catch(e){$("oSub").textContent="לא הצלחתי לטעון את לשונית ההזדמנויות: "+(e.message||e)}}
+}
+document.querySelectorAll("#vtabs button").forEach(b=>b.onclick=()=>showOpps(b.dataset.v==="opps"));
+async function reloadOpps(){if(!CAN_OPPS||!document.body.classList.contains("v-opps"))return;try{OPPS=await loadOpps();drawOpps()}catch(e){$("oSub").textContent="רענון ההזדמנויות נכשל: "+(e.message||e)}}
 function gate(msg,err){$("gateMsg").textContent=msg||"כדי לראות את הלידים צריך להתחבר עם חשבון ה-Microsoft של החברה.";$("gateErr").textContent=err||"";$("login").style.display=msalApp?"":"none";$("gate").classList.add("show")}
 async function reload(){
   document.body.classList.add("busy");
   try{TODAY=(()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime()})();
       [LEADS,REMS_FILE]=await Promise.all([loadLeads(),loadReminders(),loadPending()]);await mergeRems();fillSources();stamp();editState();$("gate").classList.remove("show");draw();
-      const h=location.hash.match(/^#(L-\d{4})$/);if(h&&!reload.opened){reload.opened=true;card(h[1])}}
+      const h=location.hash.match(/^#(L-\d{4})$/);if(h&&!reload.opened){reload.opened=true;card(h[1])}
+      if(CAN_OPPS){$("vtabs").hidden=false;if(OPPS)OPPS=null;await reloadOpps()}}
   catch(e){if(!LEADS.length)gate("לא הצלחתי לטעון את הקובץ.",String(e.message||e));else $("upd").textContent="רענון נכשל: "+(e.message||e)}
   finally{document.body.classList.remove("busy")}
 }
