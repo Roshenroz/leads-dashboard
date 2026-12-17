@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261217-110447"></script>
-<script src="config.js?v=20261217-110447"></script>
+<script src="version.js?v=20261217-111131"></script>
+<script src="config.js?v=20261217-111131"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -118,6 +118,9 @@ table.leads td.rm{max-width:200px;overflow:hidden;text-overflow:ellipsis;color:v
 .stages span.on::before{content:"☑ "} .stages span.off{color:var(--muted)} .stages span.off::before{content:"☐ "}
 .note{font-size:13px;border-inline-start:2px solid var(--mint);padding-inline-start:8px;margin-bottom:6px}
 .note .d{color:var(--muted);font-size:12px}
+.ofun{margin-bottom:8px} .ofn{font-size:12px;color:var(--muted);margin-bottom:3px}
+.ostgs{display:flex;flex-wrap:wrap;gap:4px} .ostgs span{padding:2px 9px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.ostgs span.cur{background:var(--blue-soft);color:var(--bar-sel);border-color:transparent;font-weight:700}
 .x{float:inline-end;border:0;background:none;font-size:22px;cursor:pointer;line-height:1}
 .gate{position:fixed;inset:0;background:var(--bg);display:none;place-items:center;z-index:60}
 .gate.show{display:grid}.gate .box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:28px 32px;max-width:440px;text-align:center}
@@ -1076,9 +1079,12 @@ async function loadOpps(){
   const v=await sheet((C.opportunities||{}).sheet||"הזדמנויות"), H=(v[0]||[]).map(h=>String(h).trim());
   const at=h=>{const i=H.indexOf(h);if(i<0)throw new Error(`עמודה חסרה בלשונית ההזדמנויות: ${h}`);return i};
   const c={id:at("מזהה הזדמנות"),lead:at("מזהה ליד"),name:at("שם ההזדמנות"),town:at("יישוב"),f:at("פאנל"),st:at("שלב"),who:at("אחראי/ת"),since:at("תאריך כניסה לשלב"),
-    opened:at("תאריך פתיחה"),src:at("מקור"),odoo:at("מזהה אודו"),notes:at("הערות"),log:at("לוג פעילות")};
+    opened:at("תאריך פתיחה"),src:at("מקור"),odoo:at("מזהה אודו"),notes:at("הערות"),log:at("לוג פעילות"),
+    phone:H.indexOf("טלפון"),email:H.indexOf('דוא"ל'),contact:H.indexOf("איש קשר"),odooLog:H.indexOf("הערות מלוג פעילות באודו")};   // optional: read when the columns exist (her step 2)
+  const opt=(r,i)=>i<0?"":str(r[i]);
   return v.slice(1).filter(r=>str(r[c.id])).map(r=>({id:str(r[c.id]),lead:str(r[c.lead]),name:str(r[c.name]),town:str(r[c.town]),funnel:str(r[c.f]),stage:str(r[c.st]),
-    who:str(r[c.who]),since:serial(r[c.since]),opened:serial(r[c.opened]),src:str(r[c.src]),odoo:str(r[c.odoo]),notes:str(r[c.notes]),log:str(r[c.log])}));
+    who:str(r[c.who]),since:serial(r[c.since]),opened:serial(r[c.opened]),src:str(r[c.src]),odoo:str(r[c.odoo]),notes:str(r[c.notes]),log:str(r[c.log]),
+    phone:opt(r,c.phone),email:opt(r,c.email),contact:opt(r,c.contact),odooLog:opt(r,c.odooLog)}));
 }
 function drawOpps(){
   if(!OPPS)return;
@@ -1104,19 +1110,26 @@ function drawOpps(){
   document.querySelectorAll("#oppsView button.seg,#oppsView button.fbtn").forEach(b=>b.onclick=()=>oShow(b.dataset.f));
   $("oTbl").querySelectorAll("tbody tr").forEach(r=>{r.onclick=()=>oppCard(r.dataset.id);r.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();oppCard(r.dataset.id)}}});
 }
-function oppCard(id){   // 11:00 (אביטל): a card per opportunity, like the leads card; read-only until she defines its content
+function oppCard(id){   // אביטל 11:08: her order – (buttons, step 3) · contact · stage in both funnels · notes · log + where it came from
   const o=(OPPS||[]).find(x=>x.id===id); if(!o)return;
-  const kv=a=>`<div class="kv">${a.map(([k,v])=>`<div>${k}</div><div>${v||"<span style='color:var(--muted)'>—</span>"}</div>`).join("")}</div>`;
+  const dash="<span style='color:var(--muted)'>—</span>";
+  const kv=a=>`<div class="kv">${a.map(([k,v])=>`<div>${k}</div><div>${v||dash}</div>`).join("")}</div>`;
+  const lead=o.lead?(LEADS||[]).find(x=>x.id===o.lead):null;   // סוג ליד / סוג אירוע / תאריך אירוע come from the lead it came from
+  const stg=OPP_FUNNELS.map(f=>`<div class="ofun"><div class="ofn">${E(f.name)}</div><div class="ostgs">${f.stages.map(s=>{const cur=o.funnel===f.name&&o.stage===s;
+    return `<span class="${cur?"cur":""}"${cur?' aria-current="step"':""}>${E(s)}</span>`}).join("")}</div></div>`).join("");
   $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${E(o.name)}</h3>
   <div style="color:var(--muted);font-size:13px">${E(o.id)} · ${E(o.funnel)} · ${E(o.stage)}</div>
-  <div class="sec"><h4>פרטים</h4>${kv([["שם ההזדמנות",E(o.name)],["יישוב",E(o.town)],["אחראי/ת",E(o.who)]])}</div>
-  <div class="sec"><h4>פאנל ושלב</h4>${kv([["פאנל",E(o.funnel)],["שלב",E(o.stage)],["תאריך כניסה לשלב",o.since?fd(o.since):""],["ימים בשלב",o.days!=null?String(o.days):""]])}</div>
-  <div class="sec"><h4>מקור</h4>${kv([["מקור",E(o.src)],["מזהה ליד",E(o.lead)],["מזהה אודו",E(o.odoo)],["תאריך פתיחה",o.opened?fd(o.opened):""]])}</div>
-  <div class="sec"><h4>הערות</h4><div style="font-size:13px;white-space:pre-wrap">${E(o.notes)||"<span style='color:var(--muted)'>—</span>"}</div></div>
-  <div class="sec"><h4>לוג פעילות</h4><div style="font-size:13px;white-space:pre-wrap">${E(o.log)||"<span style='color:var(--muted)'>—</span>"}</div></div>
+  <div class="sec"><h4>פרטי קשר</h4>${kv([["טלפון",o.phone?`<span dir="ltr">${E(o.phone)}</span>`:""],['דוא"ל',E(o.email)],["איש קשר",E(o.contact)],["יישוב",E(o.town)]])}</div>
+  <div class="sec"><h4>שלב</h4>${stg}${kv([["אחראי/ת",E(o.who)],["תאריך כניסה לשלב",o.since?fd(o.since):""],["ימים בשלב",o.days!=null?String(o.days):""]])}</div>
+  <div class="sec"><h4>הערות</h4><div style="font-size:13px;white-space:pre-wrap">${E(o.notes)||dash}</div></div>
+  ${o.odooLog?odooLogSec(o):""}
+  <div class="sec"><h4>לוג פעילות</h4><div style="font-size:13px;white-space:pre-wrap">${E(o.log)||dash}</div></div>
+  <div class="sec"><h4>מקור הגעה</h4>${kv([["סוג ליד",E(lead&&lead.type)],["סוג אירוע",E(lead&&lead.evType)],["תאריך אירוע",lead&&lead.evDate?fd(lead.evDate):""],
+    ["מקור",E(o.src)],["מזהה ליד",E(o.lead)],["מזהה אודו",E(o.odoo)],["תאריך פתיחה",o.opened?fd(o.opened):""]])}</div>
   <div class="hint">הכרטיס לקריאה בלבד בשלב הזה. הנתונים מלשונית "הזדמנויות" בקובץ.</div>`;
   $("drawer").classList.add("open"); $("dx").focus();
 }
+
 function oShow(f){   // a stage or a whole funnel ("build|"); the same again, or "הצג את כל השלבים", shows everything
   OSEL=f&&OSEL!==f?f:null;
   const hit=(v,s)=>s.endsWith("|")?v.startsWith(s):v===s, v=$("oppsView");
