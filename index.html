@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261217-113944"></script>
-<script src="config.js?v=20261217-113944"></script>
+<script src="version.js?v=20261217-114150"></script>
+<script src="config.js?v=20261217-114150"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -139,6 +139,7 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
 .pend{display:inline-block;font-size:11px;padding:0 7px;border-radius:999px;background:var(--warn-bg);color:var(--warn);font-weight:600;margin-inline-start:6px}
 .req{font-size:12px;background:var(--warn-bg);color:var(--ink);border-radius:8px;padding:7px 9px;margin-bottom:6px}
 .req b{color:var(--warn)}
+.form [hidden]{display:none!important}
 .form{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;align-items:center;font-size:13px}
 .form>label{color:var(--muted)}
 .form input,.form select,.form textarea,.notebox{border:1px solid var(--axis);background:var(--surface);border-radius:7px;padding:5px 7px;width:100%}
@@ -604,7 +605,7 @@ function describe(r){
   if(r.kind==="reminder-cancel")return "ביטול תזכורת";
   if(r.kind==="reminder-edit")return `עריכת תזכורת: ${E(dmy(r.date))}${r.time?" "+E(r.time):""} · ${E(r.text)}`;
   if(r.kind==="odoo-cancel")return "ביטול העברה לאודו";
-  if(r.kind==="opp-stage")return "מעבר לשלב: "+E(r.stage);
+  if(r.kind==="opp-stage")return "מעבר לשלב: "+E(r.stage)+(r.reason?" · סיבה: "+E(r.reason):"");
   if(r.kind==="delete")return "מחיקת ליד · סיבה: "+E(r.reason||"");
   if(r.kind==="delete-cancel")return "ביטול מחיקה";
   if(r.kind==="new")return "ליד חדש: "+E(r.fields["שם ליד"]||"")+(r.note?" · הערה: "+E(r.note):"");
@@ -1078,6 +1079,7 @@ window.addEventListener("resize",()=>weeks($("cWeeks"),base()));
 const OPP_FUNNELS=[   // her stages (odoo-opportunities D-007); "תכנון ביצוע" first, as in her funnels file
   {key:"plan",name:"תכנון ביצוע",stages:["תיאום פגישת איפיון/היכרות","מו\"מ - תכנון וביצוע","הסכם תכנון ביצוע"]},
   {key:"build",name:"ביצוע",stages:["טלפון+קבלת מסמכים+בדיקה","הכנת הצעת מחיר","עדכון הצעת מחיר","משא ומתן","הסכם"]}];
+const OPP_REASONS={"משא ומתן":["א","ב","ג","ד"]};   // 11:39: a move into these stages asks for a reason; placeholders until she gives the list (the agent checks the same list)
 let OPPS=null, OSEL=null, NOTE_MAP={};
 const byId=id=>String(id).startsWith("O-")?(OPPS||[]).find(x=>x.id===id):LEADS.find(x=>x.id===id);   // a lead or an opportunity
 const openAny=id=>String(id).startsWith("O-")?oppCard(id):card(id);
@@ -1150,17 +1152,23 @@ function oppForm(o){
     const inp=kind==="stage"?`<select id="${id}">${all.includes(v)?"":`<option value="" selected>${E(v||"—")}</option>`}${all.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}</select>`
       :kind==="select"?`<select id="${id}"><option value=""></option>${people.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}${v&&!people.includes(v)?`<option selected>${E(v)}</option>`:""}</select>`
       :`<input id="${id}" type="${kind}" value="${E(v)}"${kind==="tel"||kind==="email"?' dir="ltr"':""}>`;
-    return `<label for="${id}">${E(h)}</label><div>${inp}</div>`}).join("")}</div></div><div class="ferr" id="ferr"></div>
+    return `<label for="${id}">${E(h)}</label><div>${inp}</div>`+(kind==="stage"?`<label for="of_reason" class="orr" hidden>סיבה</label><div class="orr" hidden><select id="of_reason"></select></div>`:"")}).join("")}</div></div><div class="ferr" id="ferr"></div>
   <div class="bar"><button class="btn" id="fsave">שמור</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
   $("dx").focus(); $("fcancel").onclick=()=>oppCard(o.id);
+  const syncReason=()=>{const st=$("of_stage").value,rs=st!==o.stage&&OPP_REASONS[st];   // only on a move into such a stage
+    document.querySelectorAll("#drawer .orr").forEach(x=>x.hidden=!rs);
+    if(rs&&$("of_reason").dataset.st!==st){$("of_reason").innerHTML=`<option value=""></option>`+rs.map(x=>`<option>${E(x)}</option>`).join("");$("of_reason").dataset.st=st}};
+  $("of_stage").onchange=syncReason;syncReason();
   $("fsave").onclick=async()=>{
     const changes=OPP_EDIT.filter(([,,kind])=>kind!=="stage").map(([k,h])=>({field:h,old:o[k]||"",new:$("of_"+k).value.trim()})).filter(c=>c.new!==c.old);
     const st=$("of_stage").value, move=st&&st!==o.stage;   // the stage is its own request: פאנל and the date follow it
     if(!changes.length&&!move){$("ferr").textContent="לא שונה שום שדה";return}
     if(changes.some(c=>c.field==="שם ההזדמנות"&&!c.new)){$("ferr").textContent="שם ההזדמנות לא יכול להיות ריק";return}
+    const reason=move&&OPP_REASONS[st]?$("of_reason").value:"";
+    if(move&&OPP_REASONS[st]&&!reason){$("ferr").textContent=`בחרי סיבה למעבר ל"${st}"`;return}
     $("fsave").disabled=true;
     try{if(changes.length)await putRequest({...baseReq("opp-update",o.id),changes});
-      if(move)await putRequest({...baseReq("opp-stage",o.id),stage:st});
+      if(move)await putRequest({...baseReq("opp-stage",o.id),stage:st,...(reason?{reason}:{})});
       toast("נשמר כבקשה. השינוי ייכנס לקובץ תוך כדקה, ואז אפשר ללחוץ על \"רענן עכשיו\".");drawOpps();oppCard(o.id)}
     catch(e){$("ferr").textContent="השמירה נכשלה: "+(e.message||e);$("fsave").disabled=false}
   };
