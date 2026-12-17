@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261217-105943"></script>
-<script src="config.js?v=20261217-105943"></script>
+<script src="version.js?v=20261217-110447"></script>
+<script src="config.js?v=20261217-110447"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -179,7 +179,7 @@ button.seg:focus-visible{outline:3px solid var(--focus);outline-offset:-6px}
 .sn{font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .sc{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink2)}
 #oTableCard{margin-top:12px} #oTableCard .tablehead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
-table.opps th{cursor:default} table.opps tbody tr{cursor:default}
+table.opps th{cursor:default} table.opps tbody tr{cursor:pointer}   /* 11:00: a row opens its card */
 .osel.ostage table.opps .ost{display:none}
 /* D-022 (אביטל 17.12 10:57): the "חד ומודרני" look from her sample, for the opportunities part only, in plain CSS
    (no Tailwind: its script resets the whole page). To go back: take "modern" off #oppsView. */
@@ -1075,9 +1075,10 @@ let OPPS=null, OSEL=null;
 async function loadOpps(){
   const v=await sheet((C.opportunities||{}).sheet||"הזדמנויות"), H=(v[0]||[]).map(h=>String(h).trim());
   const at=h=>{const i=H.indexOf(h);if(i<0)throw new Error(`עמודה חסרה בלשונית ההזדמנויות: ${h}`);return i};
-  const c={id:at("מזהה הזדמנות"),name:at("שם ההזדמנות"),town:at("יישוב"),f:at("פאנל"),st:at("שלב"),who:at("אחראי/ת"),since:at("תאריך כניסה לשלב")};
-  return v.slice(1).filter(r=>str(r[c.id])).map(r=>({id:str(r[c.id]),name:str(r[c.name]),town:str(r[c.town]),funnel:str(r[c.f]),stage:str(r[c.st]),
-    who:str(r[c.who]),since:serial(r[c.since])}));
+  const c={id:at("מזהה הזדמנות"),lead:at("מזהה ליד"),name:at("שם ההזדמנות"),town:at("יישוב"),f:at("פאנל"),st:at("שלב"),who:at("אחראי/ת"),since:at("תאריך כניסה לשלב"),
+    opened:at("תאריך פתיחה"),src:at("מקור"),odoo:at("מזהה אודו"),notes:at("הערות"),log:at("לוג פעילות")};
+  return v.slice(1).filter(r=>str(r[c.id])).map(r=>({id:str(r[c.id]),lead:str(r[c.lead]),name:str(r[c.name]),town:str(r[c.town]),funnel:str(r[c.f]),stage:str(r[c.st]),
+    who:str(r[c.who]),since:serial(r[c.since]),opened:serial(r[c.opened]),src:str(r[c.src]),odoo:str(r[c.odoo]),notes:str(r[c.notes]),log:str(r[c.log])}));
 }
 function drawOpps(){
   if(!OPPS)return;
@@ -1095,12 +1096,26 @@ function drawOpps(){
     return `<section class="card fcard" aria-label="פאנל ${E(f.name)}"><div class="fh"><div><h2>${title}</h2><div class="mk fbig"><span class="num">${total}</span><span class="lbl">הזדמנויות פתוחות</span><span class="badge">${f.stages.length} שלבים</span></div></div><span class="hint">${f.stages.length} שלבים · ${total} הזדמנויות פתוחות</span></div><div class="pipe" style="--n:${f.stages.length}">${segs}</div></section>`}).join("");
   placed.sort((a,b)=>{const x=ord[a.f],y=ord[b.f];return x[0]-y[0]||x[1]-y[1]||(b.days??-1)-(a.days??-1)});
   $("oTbl").innerHTML=`<thead><tr><th>שם ההזדמנות</th><th>יישוב</th><th>פאנל</th><th class="ost">שלב בפאנל</th><th>אחראי/ת</th><th class="ctr">ימים בשלב</th></tr></thead><tbody>`+
-    placed.map(o=>`<tr data-f="${E(o.f)}" title="${E(o.id)}"><td class="nm" style="max-width:260px">${E(o.name)}</td><td>${E(o.town)||"—"}</td><td><span class="fpill">${E(o.funnel)}</span></td><td class="ost"><span class="pill">${E(o.stage)}</span></td><td>${E(o.who)||"—"}</td><td class="ctr">${o.days??"—"}</td></tr>`).join("")+"</tbody>";
+    placed.map(o=>`<tr data-f="${E(o.f)}" data-id="${E(o.id)}" title="${E(o.id)}" tabindex="0"><td class="nm" style="max-width:260px">${E(o.name)}</td><td>${E(o.town)||"—"}</td><td><span class="fpill">${E(o.funnel)}</span></td><td class="ost"><span class="pill">${E(o.stage)}</span></td><td>${E(o.who)||"—"}</td><td class="ctr">${o.days??"—"}</td></tr>`).join("")+"</tbody>";
   const now=new Date(), hm=`${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
   $("oSub").innerHTML=`<span class="mk live" aria-hidden="true"></span>${placed.length} הזדמנויות פתוחות בפאנלים · מלשונית "הזדמנויות" בקובץ · נטען ב-${hm} · לחיצה על שם פאנל או על שלב מציגה את ההזדמנויות שבו.`;
   $("oNote").textContent=`"ימים בשלב" נספר מ"תאריך כניסה לשלב" עד היום.`+(out.length?` לא בפאנלים (פאנל או שלב לא מוכרים): ${out.length} – ${out.map(o=>o.id).join(", ")}.`:"");
   const sel=OSEL;OSEL=null;oShow(sel&&document.querySelector(`#oppsView [data-f="${CSS.escape(sel)}"]`)?sel:null);
   document.querySelectorAll("#oppsView button.seg,#oppsView button.fbtn").forEach(b=>b.onclick=()=>oShow(b.dataset.f));
+  $("oTbl").querySelectorAll("tbody tr").forEach(r=>{r.onclick=()=>oppCard(r.dataset.id);r.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();oppCard(r.dataset.id)}}});
+}
+function oppCard(id){   // 11:00 (אביטל): a card per opportunity, like the leads card; read-only until she defines its content
+  const o=(OPPS||[]).find(x=>x.id===id); if(!o)return;
+  const kv=a=>`<div class="kv">${a.map(([k,v])=>`<div>${k}</div><div>${v||"<span style='color:var(--muted)'>—</span>"}</div>`).join("")}</div>`;
+  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${E(o.name)}</h3>
+  <div style="color:var(--muted);font-size:13px">${E(o.id)} · ${E(o.funnel)} · ${E(o.stage)}</div>
+  <div class="sec"><h4>פרטים</h4>${kv([["שם ההזדמנות",E(o.name)],["יישוב",E(o.town)],["אחראי/ת",E(o.who)]])}</div>
+  <div class="sec"><h4>פאנל ושלב</h4>${kv([["פאנל",E(o.funnel)],["שלב",E(o.stage)],["תאריך כניסה לשלב",o.since?fd(o.since):""],["ימים בשלב",o.days!=null?String(o.days):""]])}</div>
+  <div class="sec"><h4>מקור</h4>${kv([["מקור",E(o.src)],["מזהה ליד",E(o.lead)],["מזהה אודו",E(o.odoo)],["תאריך פתיחה",o.opened?fd(o.opened):""]])}</div>
+  <div class="sec"><h4>הערות</h4><div style="font-size:13px;white-space:pre-wrap">${E(o.notes)||"<span style='color:var(--muted)'>—</span>"}</div></div>
+  <div class="sec"><h4>לוג פעילות</h4><div style="font-size:13px;white-space:pre-wrap">${E(o.log)||"<span style='color:var(--muted)'>—</span>"}</div></div>
+  <div class="hint">הכרטיס לקריאה בלבד בשלב הזה. הנתונים מלשונית "הזדמנויות" בקובץ.</div>`;
+  $("drawer").classList.add("open"); $("dx").focus();
 }
 function oShow(f){   // a stage or a whole funnel ("build|"); the same again, or "הצג את כל השלבים", shows everything
   OSEL=f&&OSEL!==f?f:null;
