@@ -28,8 +28,9 @@ window.LEADS_CONFIG = {
   deleteLead: { usersSha256: ["85b10da97ff14e227337f8e8f93ae9f6328d44d2a10691ebb7f08359b50350d1",
                               "1ce6de52d64fdc445441c4c5a08b2f0e4394461106333f6f76cc587be0e93454",
                               "735f2fd846f176c12d383f73eb73eb5e5991f784ca9aed75e97ed260224b4f0d"], graceMinutes: 5 },
-  // D-018 (אביטל 14.12 12:18): the "לידים קרים" row is shown only to her while she tries it (1–2 weeks). Same hash as in reminders.people.
-  coldLeads: { usersSha256: ["85b10da97ff14e227337f8e8f93ae9f6328d44d2a10691ebb7f08359b50350d1"] },
+  // D-018 (אביטל 14.12 12:18): the "לידים קרים" row was shown only to her while she tried it. 20.12 08:53: shown to everyone.
+  // usersSha256 (SHA-256 of the lower-case sign-in) is for limiting it again.
+  coldLeads: { everyone: true, usersSha256: ["85b10da97ff14e227337f8e8f93ae9f6328d44d2a10691ebb7f08359b50350d1"] },
   // D-021 (אביטל 17.12 10:46): the "הזדמנויות" tab (odoo-opportunities D-008) is shown only to her while it is built. Same hash.
   opportunities: { usersSha256: ["85b10da97ff14e227337f8e8f93ae9f6328d44d2a10691ebb7f08359b50350d1"], sheet: "הזדמנויות" },
   // Reminders (D-010, אביטל 06.12). people: who can get a reminder; sha = SHA-256 of the lower-case sign-in, so the
