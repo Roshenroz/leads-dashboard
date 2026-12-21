@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261221-120553"></script>
-<script src="config.js?v=20261221-120553"></script>
+<script src="version.js?v=20261221-121654"></script>
+<script src="config.js?v=20261221-121654"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -173,7 +173,7 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
 .osub{color:var(--muted);font-size:13px;margin:0 0 4px}
 .fcard{margin-top:12px}
 .fcard.fsmall{max-width:640px;padding:12px 14px} .fcard.fsmall .fh{margin-bottom:6px} .fcard.fsmall .fh h2{font-size:14px}   /* 11:57: "יותר קטן" */
-.fcard.fsmall .seg{min-height:50px;font-size:13px;padding:6px 20px 6px 18px} .fcard.fsmall .seg.first{padding-right:12px}
+@media (min-width:641px){.fcard.fsmall .seg{min-height:50px;font-size:13px;padding:6px 20px 6px 18px} .fcard.fsmall .seg.first{padding-right:12px}}   /* the phone keeps the stacked funnel's own sizes */
 .fh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 10px}
 .fh h2{font-size:16px;margin:0;font-weight:650} .fh .hint{margin:0}
 .fbtn{font:inherit;color:inherit;background:none;border:0;padding:2px 8px;margin:-2px -8px;border-radius:6px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:5px}
@@ -1138,7 +1138,7 @@ window.addEventListener("resize",()=>weeks($("cWeeks"),base()));
 const OPP_FUNNELS=[   // her stages (odoo-opportunities D-007); "תכנון ביצוע" first, as in her funnels file
   {key:"plan",name:"תכנון ביצוע",stages:["תיאום פגישת איפיון/היכרות","מו\"מ - תכנון וביצוע","הסכם תכנון ביצוע"]},
   {key:"build",name:"ביצוע",stages:["טלפון+קבלת מסמכים+בדיקה","הכנת הצעת מחיר","עדכון הצעת מחיר","משא ומתן","הסכם"]}];
-const OPP_QUANTO={key:"quanto",name:"קוואנטו",stages:["רכש קוואנטו","בדיקת מסמכים - דבי","פגישה התקיימה"]};   // 21.12 11:57 / 12:01 (odoo-opportunities D-016): a funnel of three stages, shown smaller after the two (the agent's QUANTO_STAGES); 3-ב: no tile
+const OPP_QUANTO={key:"quanto",name:"קוואנטו",stages:["רכש קוואנטו","בדיקת מסמכים - דבי","פגישה התקיימה","חוזר למעקב לידים"]};   // 21.12 11:57 / 12:01 (odoo-opportunities D-016): a funnel of three stages, shown smaller after the two (the agent's QUANTO_STAGES); 3-ב: no tile
 const OPP_BOXES=[...OPP_FUNNELS,OPP_QUANTO];
 const OPP_REASONS={"משא ומתן":["בודק הצעות נוספות","כספי","משפטי","בודק ממליצים"]};   // 12:09 / 12:19: "א" → "בודק הצעות נוספות"; 21.12 10:48: ב–ד → כספי, משפטי
 const OPP_LOST="הפסד";   // 20.12 12:43: the "הפסד" button; such rows stay in the file and are not shown (the agent checks the same name)
