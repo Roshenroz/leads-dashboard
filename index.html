@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261221-101616"></script>
-<script src="config.js?v=20261221-101616"></script>
+<script src="version.js?v=20261221-102206"></script>
+<script src="config.js?v=20261221-102206"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -241,6 +241,7 @@ table.opps th{cursor:default} table.opps tbody tr{cursor:pointer}   /* 11:00: a 
 #oppsView.modern .hint{color:var(--m-faint);font-size:11.5px;margin-top:12px;padding-top:12px;border-top:1px solid var(--m-div)}
 .otiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}   /* 12:25: narrower, room for a third tile on the left */
 @media (max-width:900px){.otiles{grid-template-columns:repeat(2,minmax(0,1fr))}} @media (max-width:560px){.otiles{grid-template-columns:1fr}}
+.otile{border-top:3px solid var(--bar)}   /* 21.12 10:20 (אביטל "א"): the stripe of the leads tiles (.kpi) on top of each tile */
 .otile h3{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--muted)}
 .obig{display:flex;align-items:baseline;gap:8px;margin-bottom:10px} .obig .num{font-size:30px;font-weight:700;line-height:1}
 .obig .lbl{font-size:13px;color:var(--muted)}
