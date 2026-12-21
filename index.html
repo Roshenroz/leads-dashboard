@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261221-093217"></script>
-<script src="config.js?v=20261221-093217"></script>
+<script src="version.js?v=20261221-093712"></script>
+<script src="config.js?v=20261221-093712"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -117,6 +117,7 @@ table.leads td.rm{max-width:200px;overflow:hidden;text-overflow:ellipsis;color:v
 .kv{display:grid;grid-template-columns:120px 1fr;gap:4px 10px;font-size:13px}
 .kv div:nth-child(odd){color:var(--muted)}
 .stages{display:flex;flex-direction:column;gap:3px;font-size:13px}
+.sgrp+.sgrp{margin-top:8px} .sgh{font-size:12px;font-weight:600;color:var(--ink2);margin:0 0 3px}   /* 21.12: the stages by funnel */
 .stages span.on::before{content:"☑ "} .stages span.off{color:var(--muted)} .stages span.off::before{content:"☐ "}
 .note{font-size:13px;border-inline-start:2px solid var(--mint);padding-inline-start:8px;margin-bottom:6px}
 .note .d{color:var(--muted);font-size:12px}
@@ -561,7 +562,7 @@ function card(id){
   <div class="sec"><h4>קוואנטו</h4><div class="stages"><span class="${l.cuanto?"on":"off"}">רכש קוואנטו</span></div></div>   <!-- 11:10: the box right of the text, no כן/לא -->
   <div class="sec"><h4>הערות</h4>${notesHtml(l)}</div>
   ${l.odooLog?odooLogSec(l):""}
-  <div class="sec"><h4>שלבים</h4><div class="stages">${STAGES.map((s,i)=>`<span class="${l.stages[i]?"on":"off"}">${s}</span>`).join("")}</div></div>
+  <div class="sec"><h4>שלבים</h4>${stageGroups("stages",(s,i)=>`<span class="${l.stages[i]?"on":"off"}">${E(s)}</span>`)}</div>
   <div class="sec"><h4>מקור</h4>${kv([["מקור הגעה",E(l.src)],["אמצעי תקשורת",E(l.medium)],["קמפיין",E(l.campaign)]])}</div>
   ${flagSec(l)}
   <div class="sec"><h4>אודו</h4>${kv([["העברה לאודו",E(l.toOdoo)],["Odoo ID",E(l.odooId)]])}${odooSec(l)}</div>
@@ -611,6 +612,9 @@ async function loadPending(){
 function editState(){const b=$("newLead");b.disabled=!CAN_EDIT;b.title=CAN_EDIT?"הוספת ליד חדש (נשמר כבקשה)":EDIT_ERR}
 // 13.12 (אביטל, D-004 amended): moved at "כמאות - עריכת הצעה" (the most advanced ticked stage) → stays open; stages only in Odoo
 // 14.12 (אביטל, D-017): the move asks "להשאיר גם כליד לעריכה?"; its answer decides. Moved before that → the 13.12 rule.
+// 21.12 09:35: in the lead card the stages are grouped by funnel, with its name as a small heading (as OPP_FUNNELS);
+// data-stage keeps the STAGES index, so the order of the requests and the file does not depend on the grouping
+const stageGroups=(cls,one)=>OPP_FUNNELS.map(f=>`<div class="sgrp" role="group" aria-label="${E(f.name)}"><div class="sgh">${E(f.name)}</div><div class="${cls}">${f.stages.map(st=>one(st,STAGES.indexOf(st))).join("")}</div></div>`).join("");
 const KAMUT="הכנת הצעת מחיר", openMoved=l=>l.toOdoo==="כן"&&(l.keepOpen===true||l.keepOpen===false?l.keepOpen:topStage(l)===STAGES.indexOf(KAMUT));
 function editBtns(l){
   const why=!CAN_EDIT?EDIT_ERR:delState(l).s==="pending"?"ממתין למחיקה":l.toOdoo==="כן"&&!openMoved(l)?"הליד הועבר לאודו, והעבודה עליו נמשכת באודו":odooState(l).s==="pending"?"ממתין להעברה לאודו":"";
@@ -655,7 +659,7 @@ function formHtml(l,isNew){
     if(k==="pax")return `<label for="${id}" class="paxrow">${E(h)}</label><div class="paxrow">${inp}</div>`;
     return `<label for="${id}">${E(lbl(h))}${!auto&&REQUIRED.includes(k)?' <span style="color:var(--warn)">*</span>':""}</label><div>${inp}</div>`+(k==="reason"?`<label for="f_reasonNote" class="rn">פירוט ל"אחר"</label><div class="rn"><input id="f_reasonNote" maxlength="200" placeholder="נכתב ללוג הפעילות"></div>`:"")+(k==="evDate"?waitRow(l):"");
   }).join("");
-  return `<div class="form">${rows}${isNew?`<label for="f_note">הערה</label><div><textarea id="f_note" maxlength="2000" placeholder="תיכנס ליומן ההערות כהערה הראשונה"></textarea></div>`:""}</div><div class="sec"><h4>שלבים</h4>${l.toOdoo==="כן"?`<div class="hint" style="margin-bottom:4px">הליד הועבר לאודו: השלב מתקדם רק באודו</div>`:""}<div class="stages stg">${STAGES.map((s,i)=>`<label><input type="checkbox" data-stage="${i}" ${l.stages[i]?"checked":""}${l.toOdoo==="כן"?" disabled":""}> ${E(s)}</label>`).join("")}</div></div>`;
+  return `<div class="form">${rows}${isNew?`<label for="f_note">הערה</label><div><textarea id="f_note" maxlength="2000" placeholder="תיכנס ליומן ההערות כהערה הראשונה"></textarea></div>`:""}</div><div class="sec"><h4>שלבים</h4>${l.toOdoo==="כן"?`<div class="hint" style="margin-bottom:4px">הליד הועבר לאודו: השלב מתקדם רק באודו</div>`:""}${stageGroups("stages stg",(s,i)=>`<label><input type="checkbox" data-stage="${i}" ${l.stages[i]?"checked":""}${l.toOdoo==="כן"?" disabled":""}> ${E(s)}</label>`)}</div>`;
 }
 const TYPE_EVENT="מתעניין באירוע";
 // D-020 (אביטל 15.12 09:59/10:07): "רשימת המתנה" under "תאריך אירוע": a tick box, then the event chosen from the upcoming
