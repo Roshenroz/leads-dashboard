@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261221-123150"></script>
-<script src="config.js?v=20261221-123150"></script>
+<script src="version.js?v=20261221-123946"></script>
+<script src="config.js?v=20261221-123946"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -350,7 +350,8 @@ table.opps th{cursor:default} table.opps tbody tr{cursor:pointer}   /* 11:00: a 
 
 <script>
 /* ---------- fake data, same columns as the real sheet ---------- */
-const STATUSES=["חדש","התקיימה שיחת טלפון","השתתף באירוע","לא הגיע לאירוע","מעוניין בקוואנטו","לא רלוונטי","ליד למעקב"];   // the file's list (M2), אביטל 13.12
+const BACK_STATUS="אחרי פגישת קוואנטו";   // 21.12 12:25 (D-018): the status of a lead back from "חוזר למעקב לידים"
+const STATUSES=["חדש","התקיימה שיחת טלפון","השתתף באירוע","לא הגיע לאירוע","מעוניין בקוואנטו","לא רלוונטי","ליד למעקב","אחרי פגישת קוואנטו"];   // the file's list (M2), אביטל 13.12
 const TYPES=["מתעניין","אנשי מקצוע","מתעניין באירוע","מתעניין בקוואנטו"];   // + קוואנטו: אביטל 13.12
 const SHOW={"סטטוס פרויקט":"שלב בפרויקט"}, lbl=h=>SHOW[h]||h;   // 13.12 (אביטל): display names; requests keep the file header
 const PROJECTS=["בניה חדשה","תכנון בניה חדשה","ביצוע בניה חדשה","שיפוץ","תכנון שיפוץ","ביצוע שיפוץ","תוספת","קוואנטו","ארטרה"]; // the file's list, column I (אביטל 03.12)
@@ -651,7 +652,7 @@ function describe(r){
   if(r.kind==="opp-meeting")return `נקבעה פגישה: ${E(dmy(r.meeting&&r.meeting.date))} ${E(r.meeting&&r.meeting.time||"")}`;
   if(r.kind==="opp-lost")return "העברה להפסד · סיבה: "+E(r.reason);
   if(r.kind==="opp-new")return "הזדמנות חדשה: "+E((r.fields||{})["שם ההזדמנות"]||"")+" · "+E(r.stage||"");
-  if(r.kind==="opp-stage")return "מעבר לשלב: "+E(r.stage)+(r.reason?" · סיבה/איפה עומד: "+E(r.reason):"")+(r.reasonNote?" · פירוט: "+E(r.reasonNote):"")+(r.tz?" · ת.ז. עודכן":"")+(r.meeting?` · נקבעה פגישה: ${E(dmy(r.meeting.date))} ${E(r.meeting.time)}`:"");
+  if(r.kind==="opp-stage")return "מעבר לשלב: "+E(r.stage)+(r.reason?" · סיבה/איפה עומד: "+E(r.reason):"")+(r.reasonNote?" · פירוט: "+E(r.reasonNote):"")+(r.tz?" · ת.ז. עודכן":"")+(r.reminder?` · תזכורת לליד ל-${E(dmy(r.reminder.date))}`:"")+(r.meeting?` · נקבעה פגישה: ${E(dmy(r.meeting.date))} ${E(r.meeting.time)}`:"");
   if(r.kind==="delete")return "מחיקת ליד · סיבה: "+E(r.reason||"");
   if(r.kind==="delete-cancel")return "ביטול מחיקה";
   if(r.kind==="new")return "ליד חדש: "+E(r.fields["שם ליד"]||"")+(r.note?" · הערה: "+E(r.note):"");
@@ -1003,7 +1004,8 @@ const oppMove=l=>{const on=STAGES.filter((s,i)=>l.stages[i]);
   const fs=OPP_FUNNELS.filter(f=>f.stages.some(s=>on.includes(s)));
   if(fs.length>1)return {err:"סומנו שלבים בשני הפאנלים: צריך להשאיר סימון בפאנל אחד בלבד (בעריכה)."};
   return {funnel:fs[0].name,stage:fs[0].stages.filter(s=>on.includes(s)).pop()}};
-const oppOf=l=>{const m=String(l.log||"").match(/הועבר להזדמנויות (O-\d{4})/);return m?m[1]:""};
+const oppOf=l=>{const t=String(l.log||""),mv=[...t.matchAll(/הועבר להזדמנויות (O-\d{4})/g)].pop(),bk=[...t.matchAll(/חזר מההזדמנויות (O-\d{4})/g)].pop();
+  return mv&&!(bk&&bk.index>mv.index)?mv[1]:""};   // 21.12 (odoo-opportunities D-018): a lead that came back after its last move is open again, stage boxes too
 const oppLink=id=>CAN_OPPS?`<a href="#${E(id)}" data-openany="${E(id)}">${E(id)}</a>`:E(id);
 function odooSec(l){
   const st=odooState(l),grace=(C.odooMove&&C.odooMove.graceMinutes)||5,oid=oppOf(l);
@@ -1249,7 +1251,9 @@ function oppCard(id){   // 11:08 her order; 11:28: the stage is one drop-down, "
 }
 const oNotes=o=>({notes:[...(NOTE_MAP[o.id]||[])].sort((a,b)=>b.d-a.d),remarks:o.notes});   // the journal, newest first; then the tab's "הערות"
 const OPP_EDIT=[["name","שם ההזדמנות","text"],["phone","טלפון","tel"],["email",'דוא"ל',"email"],["contact","איש קשר","text"],["town","יישוב","text"],["stage","שלב","stage"],["who","אחראי/ת","select"]];   // 11:28 א; 11:38: שלב in the form
-const OPP_NEW_OFF=["חוזר למעקב לידים"];   // 21.12 12:26 (D-017): not for a new one – that stage sends a lead back (12:25), and a manual one has none
+const OPP_RETURN="חוזר למעקב לידים";   // 21.12 12:25 / 12:33 (D-018): a move here sends the lead back to the leads (the agent's RETURN_STAGE)
+const OPP_NEW_OFF=[OPP_RETURN];   // 12:26 (D-017): a new opportunity does not open straight into it
+const newRid=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return `R-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${Math.random().toString(36).slice(2,6).padEnd(4,"0")}`};
 const digits=v=>{let d=String(v||"").replace(/\D/g,"");if(d.startsWith("972"))d="0"+d.slice(3);return d};
 function oppForm(o,isNew=false){
   const people=C.lists.contactPeople;
@@ -1264,7 +1268,14 @@ function oppForm(o,isNew=false){
       `<label for="of_rnote" class="ord" hidden>פירוט (לא חובה)</label><div class="ord" hidden><input id="of_rnote" maxlength="300" placeholder="נכתב בלוג ומוצג בקובייה של ${E(Object.keys(OPP_REASONS).join(" / "))}"></div>`+
       `<label class="omt" hidden></label><div class="omt" hidden><label class="chk"><input type="checkbox" id="of_meet"><span>נקבעה פגישה</span></label></div>`+
       `<label for="of_mdate" class="omd" hidden>מועד הפגישה</label><div class="omd" hidden style="display:flex;gap:6px"><input id="of_mdate" type="date" style="flex:1"><input id="of_mtime" type="time" aria-label="שעת הפגישה" style="flex:1"></div>`+
-      `<label for="of_tz" class="otz" hidden>ת.ז. (לא חובה)</label><div class="otz" hidden><input id="of_tz" inputmode="numeric" maxlength="12" dir="ltr" autocomplete="off" value="${E(o.tz||"")}"></div>`:"")}).join("")}${isNew?`<label for="of_note">הערה (לא חובה)</label><div><textarea id="of_note" rows="3" maxlength="2000"></textarea></div>`:""}</div></div><div class="ferr" id="ferr"></div>
+      `<label for="of_tz" class="otz" hidden>ת.ז. (לא חובה)</label><div class="otz" hidden><input id="of_tz" inputmode="numeric" maxlength="12" dir="ltr" autocomplete="off" value="${E(o.tz||"")}"></div>`+
+      `<label class="obk" hidden>חזרה ללידים</label><div class="obk hint" hidden style="margin:0">${o.lead?`הליד ${E(o.lead)} יחזור ללשונית הלידים בסטטוס "${E(BACK_STATUS)}", ותיבות השלבים בו ייפתחו.`:`להזדמנות אין ליד: ייפתח ליד חדש בסטטוס "${E(BACK_STATUS)}" (אם אין כבר ליד עם אותו טלפון או מייל).`}</div>`+
+      `<label class="obk" hidden></label><div class="obk" hidden><label class="chk"><input type="checkbox" id="of_rem"><span>להוסיף תזכורת לליד (לא חובה)</span></label></div>`+
+      `<label for="of_rtext" class="obr" hidden>מה לעשות</label><div class="obr" hidden><textarea id="of_rtext" maxlength="500"></textarea></div>`+
+      `<label for="of_rdate" class="obr" hidden>תאריך</label><div class="obr" hidden><input id="of_rdate" type="date" min="${msYmd(TODAY)}" value="${msYmd(TODAY+DAY)}"></div>`+
+      `<label for="of_rtime" class="obr" hidden>שעה (לא חובה)</label><div class="obr" hidden><input id="of_rtime" type="time"></div>`+
+      `<label class="obr" hidden>עוד אנשים</label><div class="obr" hidden>${PEOPLE().filter(n=>n!==ME).map(n=>`<label class="chk"><input type="checkbox" data-ora value="${E(n)}"><span>${E(n)}</span></label>`).join("")||"—"}</div>`+
+      `<label class="obr" hidden>מייל</label><div class="obr" hidden><label class="chk"><input type="checkbox" id="of_rmail" checked><span>שלחו תזכורת במייל</span></label></div>`:"")}).join("")}${isNew?`<label for="of_note">הערה (לא חובה)</label><div><textarea id="of_note" rows="3" maxlength="2000"></textarea></div>`:""}</div></div><div class="ferr" id="ferr"></div>
   <div class="bar"><button class="btn" id="fsave">שמור</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
   if(isNew){$("drawer").classList.add("open");$("of_name").focus()}else $("dx").focus();
   $("fcancel").onclick=()=>isNew?$("drawer").classList.remove("open"):oppCard(o.id);
@@ -1276,8 +1287,10 @@ function oppForm(o,isNew=false){
     document.querySelectorAll("#drawer .omd").forEach(x=>x.hidden=!(mt&&$("of_meet").checked));
     if(rs&&$("of_reason").dataset.st!==st){const cur=st===o.stage?o.reason||"":"";
       $("of_reason").innerHTML=`<option value=""></option>`+rs.map(x=>`<option ${x===cur?"selected":""}>${E(x)}</option>`).join("")+(cur&&!rs.includes(cur)?`<option selected>${E(cur)}</option>`:"");$("of_reason").dataset.st=st}
-    document.querySelectorAll("#drawer .ord").forEach(x=>x.hidden=!(rs&&$("of_reason").value))};
-  $("of_stage").onchange=syncReason;$("of_meet").onchange=syncReason;$("of_reason").onchange=syncReason;syncReason();
+    document.querySelectorAll("#drawer .ord").forEach(x=>x.hidden=!(rs&&$("of_reason").value));
+    const bk=st===OPP_RETURN&&st!==o.stage;document.querySelectorAll("#drawer .obk").forEach(x=>x.hidden=!bk);   // 12:33 "1. ב": the reminder is optional
+    document.querySelectorAll("#drawer .obr").forEach(x=>x.hidden=!(bk&&$("of_rem").checked))};
+  $("of_stage").onchange=syncReason;$("of_meet").onchange=syncReason;$("of_reason").onchange=syncReason;$("of_rem").onchange=syncReason;syncReason();
   if(isNew){$("fsave").onclick=()=>oppNewSave();return}
   $("fsave").onclick=async()=>{
     const changes=OPP_EDIT.filter(([,,kind])=>kind!=="stage").map(([k,h])=>({field:h,old:o[k]||"",new:$("of_"+k).value.trim()})).filter(c=>c.new!==c.old);
@@ -1295,11 +1308,16 @@ function oppForm(o,isNew=false){
     if(move&&OPP_REASONS[st]&&!reason){$("ferr").textContent=`בחרי סיבה/איפה עומד למעבר ל"${st}"`;return}
     const meet=(move&&OPP_MEETINGS.includes(st)&&$("of_meet").checked)||meetNow?{date:$("of_mdate").value,time:$("of_mtime").value}:null;
     if(meet&&(!meet.date||!meet.time)){$("ferr").textContent="כתבי תאריך ושעה לפגישה";return}
+    let remq=null;   // D-018: the returned lead's reminder
+    if(move&&st===OPP_RETURN&&$("of_rem").checked){const text=$("of_rtext").value.trim(),date=$("of_rdate").value;
+      if(!text){$("ferr").textContent="כתבי מה לעשות בתזכורת";return} if(!date){$("ferr").textContent="בחרי תאריך לתזכורת";return}
+      if(ymdMs(date)<TODAY){$("ferr").textContent="תאריך התזכורת כבר עבר";return}
+      remq={reminderId:newRid(),text,date,time:$("of_rtime").value||undefined,assignees:[...document.querySelectorAll("[data-ora]")].filter(x=>x.checked).map(x=>x.value),email:$("of_rmail").checked}}
     $("fsave").disabled=true;
     try{if(changes.length||noteNow)await putRequest({...baseReq("opp-update",o.id),changes,...(noteNow?{reasonNote:rnote}:{})});
-      if(move)await putRequest({...baseReq("opp-stage",o.id),stage:st,...(reason?{reason}:{}),...(reason&&rnote?{reasonNote:rnote}:{}),...(meet?{meeting:meet}:{}),...(tzOn?{tz:tzv}:{})});
+      if(move)await putRequest({...baseReq("opp-stage",o.id),stage:st,...(reason?{reason}:{}),...(reason&&rnote?{reasonNote:rnote}:{}),...(meet?{meeting:meet}:{}),...(tzOn?{tz:tzv}:{}),...(remq?{reminder:remq}:{})});
       else if(meet)await putRequest({...baseReq("opp-meeting",o.id),meeting:meet});
-      toast("נשמר כבקשה. השינוי ייכנס לקובץ תוך כדקה, ואז אפשר ללחוץ על \"רענן עכשיו\".");drawOpps();oppCard(o.id)}
+      toast(move&&st===OPP_RETURN?"נשמר כבקשה. תוך כדקה ההזדמנות תעבור לשלב, והליד יחזור ללשונית הלידים. אז אפשר ללחוץ על \"רענן עכשיו\".":"נשמר כבקשה. השינוי ייכנס לקובץ תוך כדקה, ואז אפשר ללחוץ על \"רענן עכשיו\".");drawOpps();oppCard(o.id)}
     catch(e){$("ferr").textContent="השמירה נכשלה: "+(e.message||e);$("fsave").disabled=false}
   };
 }
