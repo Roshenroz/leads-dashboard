@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261221-112203"></script>
-<script src="config.js?v=20261221-112203"></script>
+<script src="version.js?v=20261221-120553"></script>
+<script src="config.js?v=20261221-120553"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -172,6 +172,8 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
 :root[data-theme="dark"]{--seg:#263447;--seg-on:#34496a}
 .osub{color:var(--muted);font-size:13px;margin:0 0 4px}
 .fcard{margin-top:12px}
+.fcard.fsmall{max-width:640px;padding:12px 14px} .fcard.fsmall .fh{margin-bottom:6px} .fcard.fsmall .fh h2{font-size:14px}   /* 11:57: "יותר קטן" */
+.fcard.fsmall .seg{min-height:50px;font-size:13px;padding:6px 20px 6px 18px} .fcard.fsmall .seg.first{padding-right:12px}
 .fh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 10px}
 .fh h2{font-size:16px;margin:0;font-weight:650} .fh .hint{margin:0}
 .fbtn{font:inherit;color:inherit;background:none;border:0;padding:2px 8px;margin:-2px -8px;border-radius:6px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:5px}
@@ -992,7 +994,7 @@ function odooState(l){
 // move as before. The same rule as the agent's opp_stage: a stage is needed, ticks in one funnel only, the most advanced wins.
 const oppMove=l=>{const on=STAGES.filter((s,i)=>l.stages[i]);
   if(l.cuanto&&on.length)return {err:"סומן רכש קוואנטו וגם שלב בפאנל: צריך להשאיר סימון אחד בלבד (בעריכה)."};   // 10:00 "3.א"
-  if(l.cuanto)return {funnel:OPP_QUANTO.name,stage:OPP_QUANTO.name,quanto:true};
+  if(l.cuanto)return {funnel:OPP_QUANTO.name,stage:OPP_QUANTO.stages[0],quanto:true};   // 12:01 (D-016): its funnel's first stage
   if(!on.length)return {err:"לא סומן שלב: צריך לסמן שלב בליד (בעריכה) לפני ההעברה להזדמנויות."};
   const fs=OPP_FUNNELS.filter(f=>f.stages.some(s=>on.includes(s)));
   if(fs.length>1)return {err:"סומנו שלבים בשני הפאנלים: צריך להשאיר סימון בפאנל אחד בלבד (בעריכה)."};
@@ -1136,13 +1138,13 @@ window.addEventListener("resize",()=>weeks($("cWeeks"),base()));
 const OPP_FUNNELS=[   // her stages (odoo-opportunities D-007); "תכנון ביצוע" first, as in her funnels file
   {key:"plan",name:"תכנון ביצוע",stages:["תיאום פגישת איפיון/היכרות","מו\"מ - תכנון וביצוע","הסכם תכנון ביצוע"]},
   {key:"build",name:"ביצוע",stages:["טלפון+קבלת מסמכים+בדיקה","הכנת הצעת מחיר","עדכון הצעת מחיר","משא ומתן","הסכם"]}];
-const OPP_QUANTO={key:"quanto",name:"קוואנטו",title:"רכשו קוואנטו",stages:["קוואנטו"]};   // title: the tile's name (10:15)   // 21.12 10:00 (odoo-opportunities D-014): a box beside the funnels; no stages inside yet (the agent's QUANTO)
+const OPP_QUANTO={key:"quanto",name:"קוואנטו",stages:["רכש קוואנטו","בדיקת מסמכים - דבי","פגישה התקיימה"]};   // 21.12 11:57 / 12:01 (odoo-opportunities D-016): a funnel of three stages, shown smaller after the two (the agent's QUANTO_STAGES); 3-ב: no tile
 const OPP_BOXES=[...OPP_FUNNELS,OPP_QUANTO];
 const OPP_REASONS={"משא ומתן":["בודק הצעות נוספות","כספי","משפטי","בודק ממליצים"]};   // 12:09 / 12:19: "א" → "בודק הצעות נוספות"; 21.12 10:48: ב–ד → כספי, משפטי
 const OPP_LOST="הפסד";   // 20.12 12:43: the "הפסד" button; such rows stay in the file and are not shown (the agent checks the same name)
 const OPP_AGREE=["הסכם תכנון ביצוע","הסכם"];   // 21.12 11:16 (odoo-opportunities D-015): "ת.ז. (לא חובה)" in these (the agent's AGREEMENT_STAGES)
 const validTz=v=>{if(!/^\d{5,9}$/.test(v))return false;const d=v.padStart(9,"0");let t=0;for(let i=0;i<9;i++){let x=+d[i]*(1+i%2);t+=x>9?x-9:x}return t%10===0};
-const OPP_MEETINGS=["תיאום פגישת איפיון/היכרות","הכנת הצעת מחיר"];   // 21.12 10:51: "נקבעה פגישה" in both; also for one already there ("opp-meeting")
+const OPP_MEETINGS=["תיאום פגישת איפיון/היכרות","הכנת הצעת מחיר","בדיקת מסמכים - דבי"];   // 11:57: + "בדיקת מסמכים-דבי"   // 21.12 10:51: "נקבעה פגישה" in both; also for one already there ("opp-meeting")
 const OPP_MEETING="הכנת הצעת מחיר";   // 11:42: a move into it shows "נקבעה פגישה" (+ date and time); invites later (to-do)   // 11:39: a move into these stages asks for a reason; placeholders until she gives the list (the agent checks the same list)
 let OPPS=null, OSEL=null, NOTE_MAP={};
 const byId=id=>String(id).startsWith("O-")?(OPPS||[]).find(x=>x.id===id):LEADS.find(x=>x.id===id);   // a lead or an opportunity
@@ -1185,10 +1187,7 @@ function drawTiles(){
   const q=inSt(OPP_MEETING),met=q.filter(meetingSet);
   const quote=`<section class="card otile" aria-label="${E(OPP_MEETING)}"><h3>${E(OPP_MEETING)}</h3><div class="obig">${num("st|"+OPP_MEETING,OPP_MEETING,q,true)}<span class="lbl">הזדמנויות</span></div>
     <div class="olist"><div class="oli"><span>נקבעה פגישה</span><b>${num("mt1",OPP_MEETING+" · נקבעה פגישה",met)}</b></div><div class="oli onone"><span>טרם נקבעה פגישה</span><b>${num("mt0",OPP_MEETING+" · טרם נקבעה פגישה",q.filter(o=>!met.includes(o)))}</b></div></div></section>`;
-  // 21.12 10:10 (D-026): "קוואנטו" is the third tile, not a box under the funnels
-  const qo=OPPS.filter(o=>o.funnel===OPP_QUANTO.name&&o.stage!==OPP_LOST);
-  const quanto=`<section class="card otile" aria-label="${E(OPP_QUANTO.title)}"><h3>${E(OPP_QUANTO.title)}</h3><div class="obig">${num("qt",OPP_QUANTO.title,qo,true)}<span class="lbl">הזדמנויות</span></div></section>`;
-  $("oTiles").innerHTML=neg+quote+quanto;
+  $("oTiles").innerHTML=neg+quote;   // 21.12 12:01 3-ב: no "רכשו קוואנטו" tile; the קוואנטו funnel shows its numbers
 }
 const REASON_LABEL="סיבה/איפה עומד";
 function drawOpps(){
@@ -1199,13 +1198,13 @@ function drawOpps(){
   const placed=[],out=[],lost=OPPS.filter(o=>o.stage===OPP_LOST);
   for(const o of OPPS){if(o.stage===OPP_LOST)continue;const k=key[o.funnel], f=k&&k+"|"+o.stage;(f&&ord[f]?placed:out).push(Object.assign(o,{f,days:o.since?Math.round((TODAY-o.since)/DAY):null}))}
   const cnt={};placed.forEach(o=>cnt[o.f]=(cnt[o.f]||0)+1);
-  $("oFunnels").innerHTML=OPP_FUNNELS.map(f=>{   // 21.12 10:10 (D-026): קוואנטו is a tile (drawTiles), not a funnel box
+  $("oFunnels").innerHTML=OPP_BOXES.map(f=>{   // 21.12 12:01 (D-016): קוואנטו is a funnel again, a smaller card after the two
     const total=f.stages.reduce((s,st)=>s+(cnt[f.key+"|"+st]||0),0);
     const segs=f.stages.map((st,i)=>{const n=cnt[f.key+"|"+st]||0, d=`${f.key}|${st}`;
       return n?`<button class="seg${i?"":" first"}" type="button" data-f="${E(d)}" aria-pressed="false" style="--c:${i+1}"><span class="sn">${E(st)}</span><span class="sc">${n}</span></button>`
               :`<div class="seg${i?"":" first"}" style="--c:${i+1}"><span class="sn">${E(st)}</span><span class="sc">0</span></div>`}).join("");
     const title=total?`<button class="fbtn" type="button" data-f="${f.key}|" data-l="פאנל ${E(f.name)}" aria-pressed="false">${E(f.name)}</button>`:E(f.name);
-    return `<section class="card fcard" aria-label="פאנל ${E(f.name)}"><div class="fh"><div><h2>${title}</h2><div class="mk fbig"><span class="num">${total}</span><span class="lbl">הזדמנויות פתוחות</span><span class="badge">${f.stages.length} שלבים</span></div></div><span class="hint">${f.stages.length} שלבים · ${total} הזדמנויות פתוחות</span></div><div class="pipe" style="--n:${f.stages.length}">${segs}</div></section>`}).join("");
+    return `<section class="card fcard${f.key===OPP_QUANTO.key?" fsmall":""}" aria-label="פאנל ${E(f.name)}"><div class="fh"><div><h2>${title}</h2><div class="mk fbig"><span class="num">${total}</span><span class="lbl">הזדמנויות פתוחות</span><span class="badge">${f.stages.length} שלבים</span></div></div><span class="hint">${f.stages.length} שלבים · ${total} הזדמנויות פתוחות</span></div><div class="pipe" style="--n:${f.stages.length}">${segs}</div></section>`}).join("");
   placed.sort((a,b)=>{const x=ord[a.f],y=ord[b.f];return x[0]-y[0]||x[1]-y[1]||(b.days??-1)-(a.days??-1)});
   $("oTbl").innerHTML=`<thead><tr><th>שם ההזדמנות</th><th>יישוב</th><th>פאנל</th><th class="ost">שלב בפאנל</th><th>אחראי/ת</th><th class="ctr">ימים בשלב</th></tr></thead><tbody>`+
     placed.map(o=>`<tr data-f="${E(o.f)}" data-id="${E(o.id)}" title="${E(o.id)}" tabindex="0"><td class="nm" style="max-width:260px">${E(o.name)}${pendingFor(o.id).length?' <span class="pill" title="יש בקשה שממתינה לעדכון בקובץ">ממתין</span>':""}</td><td>${E(o.town)||"—"}</td><td><span class="fpill">${E(o.funnel)}</span></td><td class="ost"><span class="pill">${E(o.stage)}</span></td><td>${E(o.who)||"—"}</td><td class="ctr">${o.days??"—"}</td></tr>`).join("")+"</tbody>";
@@ -1249,7 +1248,7 @@ function oppForm(o){
   $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>עריכה: ${E(o.name)}</h3>
   <div style="color:var(--muted);font-size:13px">${E(o.id)} · השינוי נשמר כבקשה, ואני מעדכן אותו בקובץ תוך כדקה</div>
   <div class="sec"><div class="form">${OPP_EDIT.map(([k,h,kind])=>{const v=o[k]||"",id="of_"+k;
-    const all=[...OPP_FUNNELS.flatMap(f=>f.stages),OPP_QUANTO.name];   // one list, both funnels (11:28); 21.12 10:48: + קוואנטו (its tile)
+    const all=OPP_BOXES.flatMap(f=>f.stages);   // one list, both funnels (11:28); 21.12 12:01: + the קוואנטו funnel's stages
     const inp=kind==="stage"?`<select id="${id}">${all.includes(v)?"":`<option value="" selected>${E(v||"—")}</option>`}${all.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}</select>`
       :kind==="select"?`<select id="${id}"><option value=""></option>${people.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}${v&&!people.includes(v)?`<option selected>${E(v)}</option>`:""}</select>`
       :`<input id="${id}" type="${kind}" value="${E(v)}"${kind==="tel"||kind==="email"?' dir="ltr"':""}>`;
