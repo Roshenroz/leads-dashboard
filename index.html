@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261221-121654"></script>
-<script src="config.js?v=20261221-121654"></script>
+<script src="version.js?v=20261221-123150"></script>
+<script src="config.js?v=20261221-123150"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -166,6 +166,7 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
 .vtabs button{font:inherit;font-weight:600;font-size:14px;background:none;border:0;border-bottom:3px solid transparent;padding:6px 14px;color:var(--muted);cursor:pointer}
 .vtabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--focus)}
 .vtabs button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+body:not(.v-opps) #newOpp{display:none!important}
 #oppsView{display:none} body.v-opps #oppsView{display:block} body.v-opps .lv,body.v-opps #newLead{display:none!important}
 :root{--seg:#e3edf9;--seg-on:#c9dcf3}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--seg:#263447;--seg-on:#34496a}}
@@ -279,6 +280,7 @@ table.opps th{cursor:default} table.opps tbody tr{cursor:pointer}   /* 11:00: a 
     </label>
     <button class="btn" id="refresh">רענן עכשיו</button>
     <button class="btn ghost" id="newLead" disabled title="בודק הרשאה…">+ ליד חדש</button>
+    <button class="btn ghost" id="newOpp" disabled title="בודק הרשאה…">+ הזדמנות חדשה</button>   <!-- 21.12 12:26 (odoo-opportunities D-017) -->
   </div>
 </header>
 <nav class="vtabs" id="vtabs" role="tablist" aria-label="תצוגה" hidden>   <!-- D-021: only for those in opportunities.usersSha256 -->
@@ -616,7 +618,8 @@ async function loadPending(){
     CAN_EDIT=true;EDIT_ERR="";
   }catch(e){PENDING=[];CAN_EDIT=false;EDIT_ERR=/40[134]/.test(String(e.message))?"אין לך גישה לתיקיית בקשות העדכון. אפשר לצפות, אבל לא לערוך.":"לא הצלחתי לבדוק את תיקיית בקשות העדכון: "+(e.message||e)}
 }
-function editState(){const b=$("newLead");b.disabled=!CAN_EDIT;b.title=CAN_EDIT?"הוספת ליד חדש (נשמר כבקשה)":EDIT_ERR}
+function editState(){const b=$("newLead");b.disabled=!CAN_EDIT;b.title=CAN_EDIT?"הוספת ליד חדש (נשמר כבקשה)":EDIT_ERR;
+  const o=$("newOpp");o.disabled=!CAN_EDIT;o.title=CAN_EDIT?"הוספת הזדמנות חדשה (נשמרת כבקשה)":EDIT_ERR}
 // 13.12 (אביטל, D-004 amended): moved at "כמאות - עריכת הצעה" (the most advanced ticked stage) → stays open; stages only in Odoo
 // 14.12 (אביטל, D-017): the move asks "להשאיר גם כליד לעריכה?"; its answer decides. Moved before that → the 13.12 rule.
 // 21.12 09:35: in the lead card the stages are grouped by funnel, with its name as a small heading (as OPP_FUNNELS);
@@ -647,6 +650,7 @@ function describe(r){
   if(r.kind==="odoo-cancel")return "ביטול העברה להזדמנויות";
   if(r.kind==="opp-meeting")return `נקבעה פגישה: ${E(dmy(r.meeting&&r.meeting.date))} ${E(r.meeting&&r.meeting.time||"")}`;
   if(r.kind==="opp-lost")return "העברה להפסד · סיבה: "+E(r.reason);
+  if(r.kind==="opp-new")return "הזדמנות חדשה: "+E((r.fields||{})["שם ההזדמנות"]||"")+" · "+E(r.stage||"");
   if(r.kind==="opp-stage")return "מעבר לשלב: "+E(r.stage)+(r.reason?" · סיבה/איפה עומד: "+E(r.reason):"")+(r.reasonNote?" · פירוט: "+E(r.reasonNote):"")+(r.tz?" · ת.ז. עודכן":"")+(r.meeting?` · נקבעה פגישה: ${E(dmy(r.meeting.date))} ${E(r.meeting.time)}`:"");
   if(r.kind==="delete")return "מחיקת ליד · סיבה: "+E(r.reason||"");
   if(r.kind==="delete-cancel")return "ביטול מחיקה";
@@ -1110,6 +1114,7 @@ document.addEventListener("click",e=>{
   else if(e.target.dataset.openany){e.preventDefault();const id=e.target.dataset.openany;   // 21.12: lead ⇄ its opportunity
     if(id.startsWith("O-"))showOpps(true).then(()=>oppCard(id));else showOpps(false).then(()=>card(id))}
   else if(e.target.id==="newLead")openForm(Object.assign({},EMPTY,{stages:STAGES.map(()=>false)}),true);
+  else if(e.target.id==="newOpp")oppForm({id:"",name:"",phone:"",email:"",contact:"",town:"",who:"",stage:"",log:"",tz:"",reason:""},true);
   else if(e.target.id==="afClear"){S.focus=null;draw()}
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("drawer").classList.remove("open");stPopClose()}if(e.key==="Enter"&&e.target.matches(".hb"))e.target.click()});
@@ -1209,7 +1214,8 @@ function drawOpps(){
   $("oTbl").innerHTML=`<thead><tr><th>שם ההזדמנות</th><th>יישוב</th><th>פאנל</th><th class="ost">שלב בפאנל</th><th>אחראי/ת</th><th class="ctr">ימים בשלב</th></tr></thead><tbody>`+
     placed.map(o=>`<tr data-f="${E(o.f)}" data-id="${E(o.id)}" title="${E(o.id)}" tabindex="0"><td class="nm" style="max-width:260px">${E(o.name)}${pendingFor(o.id).length?' <span class="pill" title="יש בקשה שממתינה לעדכון בקובץ">ממתין</span>':""}</td><td>${E(o.town)||"—"}</td><td><span class="fpill">${E(o.funnel)}</span></td><td class="ost"><span class="pill">${E(o.stage)}</span></td><td>${E(o.who)||"—"}</td><td class="ctr">${o.days??"—"}</td></tr>`).join("")+"</tbody>";
   const now=new Date(), hm=`${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
-  $("oSub").innerHTML=`<span class="mk live" aria-hidden="true"></span>${placed.length} הזדמנויות פתוחות בפאנלים · מלשונית "הזדמנויות" בקובץ · נטען ב-${hm} · לחיצה על שם פאנל או על שלב מציגה את ההזדמנויות שבו.`;
+  const npo=pendingFor("O-new").length;   // 21.12 12:26 (D-017), like "ליד חדש ממתין להוספה"
+  $("oSub").innerHTML=(npo?`<span class="pend">${npo===1?"הזדמנות חדשה אחת ממתינה להוספה":npo+" הזדמנויות חדשות ממתינות להוספה"}</span> `:"")+`<span class="mk live" aria-hidden="true"></span>${placed.length} הזדמנויות פתוחות בפאנלים · מלשונית "הזדמנויות" בקובץ · נטען ב-${hm} · לחיצה על שם פאנל או על שלב מציגה את ההזדמנויות שבו.`;
   $("oNote").textContent=`"ימים בשלב" נספר מ"תאריך כניסה לשלב" עד היום.`+(out.length?` לא בפאנלים (פאנל או שלב לא מוכרים): ${out.length} – ${out.map(o=>o.id).join(", ")}.`:"")+(lost.length?` בהפסד (שמורות בקובץ, לא מוצגות): ${lost.length}.`:"");
   const sel=OSEL;OSEL=null;oShow(sel&&document.querySelector(`#oppsView [data-f="${CSS.escape(sel)}"]`)?sel:null);
   document.querySelectorAll("#oppsView button.seg,#oppsView button.fbtn").forEach(b=>b.onclick=()=>oShow(b.dataset.f));
@@ -1243,12 +1249,14 @@ function oppCard(id){   // 11:08 her order; 11:28: the stage is one drop-down, "
 }
 const oNotes=o=>({notes:[...(NOTE_MAP[o.id]||[])].sort((a,b)=>b.d-a.d),remarks:o.notes});   // the journal, newest first; then the tab's "הערות"
 const OPP_EDIT=[["name","שם ההזדמנות","text"],["phone","טלפון","tel"],["email",'דוא"ל',"email"],["contact","איש קשר","text"],["town","יישוב","text"],["stage","שלב","stage"],["who","אחראי/ת","select"]];   // 11:28 א; 11:38: שלב in the form
-function oppForm(o){
+const OPP_NEW_OFF=["חוזר למעקב לידים"];   // 21.12 12:26 (D-017): not for a new one – that stage sends a lead back (12:25), and a manual one has none
+const digits=v=>{let d=String(v||"").replace(/\D/g,"");if(d.startsWith("972"))d="0"+d.slice(3);return d};
+function oppForm(o,isNew=false){
   const people=C.lists.contactPeople;
-  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>עריכה: ${E(o.name)}</h3>
-  <div style="color:var(--muted);font-size:13px">${E(o.id)} · השינוי נשמר כבקשה, ואני מעדכן אותו בקובץ תוך כדקה</div>
+  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${isNew?"הזדמנות חדשה":"עריכה: "+E(o.name)}</h3>
+  <div style="color:var(--muted);font-size:13px">${isNew?"נשמרת כבקשה. הסוכן נותן לה מזהה ומוסיף אותה לקובץ תוך כדקה. שדות חובה: שם ההזדמנות, טלפון, אחראי/ת, שלב.":E(o.id)+" · השינוי נשמר כבקשה, ואני מעדכן אותו בקובץ תוך כדקה"}</div>
   <div class="sec"><div class="form">${OPP_EDIT.map(([k,h,kind])=>{const v=o[k]||"",id="of_"+k;
-    const all=OPP_BOXES.flatMap(f=>f.stages);   // one list, both funnels (11:28); 21.12 12:01: + the קוואנטו funnel's stages
+    const all=OPP_BOXES.flatMap(f=>f.stages).filter(x=>!isNew||!OPP_NEW_OFF.includes(x));   // one list, both funnels (11:28); 21.12 12:01: + the קוואנטו funnel's stages
     const inp=kind==="stage"?`<select id="${id}">${all.includes(v)?"":`<option value="" selected>${E(v||"—")}</option>`}${all.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}</select>`
       :kind==="select"?`<select id="${id}"><option value=""></option>${people.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}${v&&!people.includes(v)?`<option selected>${E(v)}</option>`:""}</select>`
       :`<input id="${id}" type="${kind}" value="${E(v)}"${kind==="tel"||kind==="email"?' dir="ltr"':""}>`;
@@ -1256,9 +1264,10 @@ function oppForm(o){
       `<label for="of_rnote" class="ord" hidden>פירוט (לא חובה)</label><div class="ord" hidden><input id="of_rnote" maxlength="300" placeholder="נכתב בלוג ומוצג בקובייה של ${E(Object.keys(OPP_REASONS).join(" / "))}"></div>`+
       `<label class="omt" hidden></label><div class="omt" hidden><label class="chk"><input type="checkbox" id="of_meet"><span>נקבעה פגישה</span></label></div>`+
       `<label for="of_mdate" class="omd" hidden>מועד הפגישה</label><div class="omd" hidden style="display:flex;gap:6px"><input id="of_mdate" type="date" style="flex:1"><input id="of_mtime" type="time" aria-label="שעת הפגישה" style="flex:1"></div>`+
-      `<label for="of_tz" class="otz" hidden>ת.ז. (לא חובה)</label><div class="otz" hidden><input id="of_tz" inputmode="numeric" maxlength="12" dir="ltr" autocomplete="off" value="${E(o.tz||"")}"></div>`:"")}).join("")}</div></div><div class="ferr" id="ferr"></div>
+      `<label for="of_tz" class="otz" hidden>ת.ז. (לא חובה)</label><div class="otz" hidden><input id="of_tz" inputmode="numeric" maxlength="12" dir="ltr" autocomplete="off" value="${E(o.tz||"")}"></div>`:"")}).join("")}${isNew?`<label for="of_note">הערה (לא חובה)</label><div><textarea id="of_note" rows="3" maxlength="2000"></textarea></div>`:""}</div></div><div class="ferr" id="ferr"></div>
   <div class="bar"><button class="btn" id="fsave">שמור</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
-  $("dx").focus(); $("fcancel").onclick=()=>oppCard(o.id);
+  if(isNew){$("drawer").classList.add("open");$("of_name").focus()}else $("dx").focus();
+  $("fcancel").onclick=()=>isNew?$("drawer").classList.remove("open"):oppCard(o.id);
   const syncReason=()=>{const st=$("of_stage").value,rs=OPP_REASONS[st];   // on a move into such a stage, or (11:46 ב) when already there
     document.querySelectorAll("#drawer .orr").forEach(x=>x.hidden=!rs);
     document.querySelectorAll("#drawer .otz").forEach(x=>x.hidden=!OPP_AGREE.includes(st));   // 11:16: on a move into an agreement stage, or already there
@@ -1269,6 +1278,7 @@ function oppForm(o){
       $("of_reason").innerHTML=`<option value=""></option>`+rs.map(x=>`<option ${x===cur?"selected":""}>${E(x)}</option>`).join("")+(cur&&!rs.includes(cur)?`<option selected>${E(cur)}</option>`:"");$("of_reason").dataset.st=st}
     document.querySelectorAll("#drawer .ord").forEach(x=>x.hidden=!(rs&&$("of_reason").value))};
   $("of_stage").onchange=syncReason;$("of_meet").onchange=syncReason;$("of_reason").onchange=syncReason;syncReason();
+  if(isNew){$("fsave").onclick=()=>oppNewSave();return}
   $("fsave").onclick=async()=>{
     const changes=OPP_EDIT.filter(([,,kind])=>kind!=="stage").map(([k,h])=>({field:h,old:o[k]||"",new:$("of_"+k).value.trim()})).filter(c=>c.new!==c.old);
     const st=$("of_stage").value, move=st&&st!==o.stage;   // the stage is its own request: פאנל and the date follow it
@@ -1292,6 +1302,31 @@ function oppForm(o){
       toast("נשמר כבקשה. השינוי ייכנס לקובץ תוך כדקה, ואז אפשר ללחוץ על \"רענן עכשיו\".");drawOpps();oppCard(o.id)}
     catch(e){$("ferr").textContent="השמירה נכשלה: "+(e.message||e);$("fsave").disabled=false}
   };
+}
+
+async function oppNewSave(){   // 21.12 12:26 (D-017): the agent checks all of this again; here so a refusal is rare (it would be silent)
+  const st=$("of_stage").value,fields={},err=t=>{$("ferr").textContent=t};
+  OPP_EDIT.filter(([,,k])=>k!=="stage").forEach(([k,h])=>{const v=$("of_"+k).value.trim().replace(/\s+/g," ");if(v)fields[h]=v});
+  const miss=[["שם ההזדמנות",fields["שם ההזדמנות"]],["טלפון",fields["טלפון"]],["אחראי/ת",fields["אחראי/ת"]],["שלב",st]].filter(x=>!x[1]).map(x=>x[0]);
+  if(miss.length)return err("חסר: "+miss.join(", "));
+  const ph=digits(fields["טלפון"]);
+  if(!/^0\d{8,9}$/.test(ph))return err("מספר הטלפון לא תקין");
+  const dup=(OPPS||[]).find(x=>x.stage!==OPP_LOST&&digits(x.phone)===ph);
+  if(dup)return err(`יש כבר הזדמנות פתוחה עם אותו טלפון: ${dup.id} (${dup.name})`);
+  if(fields['דוא"ל']&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(fields['דוא"ל']))return err('כתובת הדוא"ל לא תקינה');
+  const reason=OPP_REASONS[st]?$("of_reason").value:"";
+  if(OPP_REASONS[st]&&!reason)return err(`בחרי סיבה/איפה עומד לשלב "${st}"`);
+  const rnote=reason?$("of_rnote").value.trim().replace(/\s+/g," "):"";
+  const meet=OPP_MEETINGS.includes(st)&&$("of_meet").checked?{date:$("of_mdate").value,time:$("of_mtime").value}:null;
+  if(meet&&(!meet.date||!meet.time))return err("כתבי תאריך ושעה לפגישה");
+  const tzv=OPP_AGREE.includes(st)?$("of_tz").value.replace(/[\s-]/g,""):"";
+  if(tzv&&!validTz(tzv))return err("מספר ת.ז. לא תקין. אפשר גם להשאיר ריק.");
+  const note=$("of_note").value.trim();
+  $("fsave").disabled=true;
+  try{await putRequest({...baseReq("opp-new","O-new"),fields,stage:st,...(reason?{reason}:{}),...(rnote?{reasonNote:rnote}:{}),...(meet?{meeting:meet}:{}),...(tzv?{tz:tzv}:{}),...(note?{note}:{})});
+    toast("ההזדמנות החדשה נשמרה כבקשה. היא תופיע אחרי שהסוכן יוסיף אותה לקובץ, תוך כדקה. אז אפשר ללחוץ על \"רענן עכשיו\".");
+    $("drawer").classList.remove("open");drawOpps()}
+  catch(e){err("השמירה נכשלה: "+(e.message||e));$("fsave").disabled=false}
 }
 
 function oppLost(o){   // 20.12 12:43: a free-text reason first; then the row leaves the funnels and stays in the file
