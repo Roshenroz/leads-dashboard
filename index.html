@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261220-124852"></script>
-<script src="config.js?v=20261220-124852"></script>
+<script src="version.js?v=20261221-081054"></script>
+<script src="config.js?v=20261221-081054"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -875,7 +875,8 @@ function openSnooze(l,rid){
 // D-018 (אביטל 14.12 12:04–12:18): "לידים קרים". Only from 10.12 on. For her only while she tried it; for everyone since 20.12 08:53.
 // 1: came in, still "חדש", and no person acted on it since – also when its event is still ahead (12:29: the team
 //    calls before the event: who they are, building stage, how many will come).
-// 2: its event (from 10.12) passed, and no person acted on it from the event day on.
+// 2: its event (from 10.12) passed, it had participants ("כמות משתתפים" filled, not 0 – 21.12 08:08), and no person
+//    acted on it from the event day on.
 // Cold 3 days after the entry / event day; from a Thursday, on the Monday. A person's action: a note, a dashboard change
 // or reminder (the log's 'בדשבורד ע"י' lines; creating the lead is not one), or a request still waiting for the agent.
 // Automatic changes never count. Not counted: "לא רלוונטי", moved to Odoo and locked (D-004/D-017), an open reminder.
@@ -886,10 +887,11 @@ const personActs=l=>{const out=l.notes.map(n=>n.d);
     if(m&&m[4].includes('בדשבורד ע"י')&&!m[4].startsWith("נוצר בדשבורד"))out.push(new Date(+m[3],+m[2]-1,+m[1]).getTime())});
   if(pendingFor(l.id).length)out.push(TODAY);
   return out};
+const hadPax=l=>{const v=String(l.pax??"").trim();return v!==""&&v!=="0"};   // 21.12 08:08: only leads that came to the event
 function coldKind(l){
   if(l.status==="לא רלוונטי"||(l.toOdoo==="כן"&&!openMoved(l))||REMS.some(r=>r.lead===l.id&&r.status==="פתוחה"))return 0;
   const acts=personActs(l);
-  if(l.evDate&&l.evDate>=COLD_FROM&&l.evDate<TODAY&&TODAY>=coldDue(l.evDate)&&!acts.some(t=>t>=l.evDate))return 2;
+  if(l.evDate&&l.evDate>=COLD_FROM&&l.evDate<TODAY&&hadPax(l)&&TODAY>=coldDue(l.evDate)&&!acts.some(t=>t>=l.evDate))return 2;
   if(l.created>=COLD_FROM&&l.status==="חדש"&&TODAY>=coldDue(l.created)&&!acts.some(t=>t>=l.created))return 1;   // also in the days before 2 is due
   return 0}
 const COLD_LABEL={1:"לידים קרים: נכנסו ולא טופלו",2:"לידים קרים: אחרי אירוע ולא טופלו"};
