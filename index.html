@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261221-102206"></script>
-<script src="config.js?v=20261221-102206"></script>
+<script src="version.js?v=20261221-105001"></script>
+<script src="config.js?v=20261221-105001"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -1132,7 +1132,7 @@ const OPP_FUNNELS=[   // her stages (odoo-opportunities D-007); "תכנון בי
   {key:"build",name:"ביצוע",stages:["טלפון+קבלת מסמכים+בדיקה","הכנת הצעת מחיר","עדכון הצעת מחיר","משא ומתן","הסכם"]}];
 const OPP_QUANTO={key:"quanto",name:"קוואנטו",title:"רכשו קוואנטו",stages:["קוואנטו"]};   // title: the tile's name (10:15)   // 21.12 10:00 (odoo-opportunities D-014): a box beside the funnels; no stages inside yet (the agent's QUANTO)
 const OPP_BOXES=[...OPP_FUNNELS,OPP_QUANTO];
-const OPP_REASONS={"משא ומתן":["בודק הצעות נוספות","ב","ג","ד"]};   // 12:09 / 12:19: "א" → "בודק הצעות נוספות"
+const OPP_REASONS={"משא ומתן":["בודק הצעות נוספות","כספי","משפטי"]};   // 12:09 / 12:19: "א" → "בודק הצעות נוספות"; 21.12 10:48: ב–ד → כספי, משפטי
 const OPP_LOST="הפסד";   // 20.12 12:43: the "הפסד" button; such rows stay in the file and are not shown (the agent checks the same name)
 const OPP_MEETING="הכנת הצעת מחיר";   // 11:42: a move into it shows "נקבעה פגישה" (+ date and time); invites later (to-do)   // 11:39: a move into these stages asks for a reason; placeholders until she gives the list (the agent checks the same list)
 let OPPS=null, OSEL=null, NOTE_MAP={};
@@ -1224,9 +1224,8 @@ function oppForm(o){
   $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>עריכה: ${E(o.name)}</h3>
   <div style="color:var(--muted);font-size:13px">${E(o.id)} · השינוי נשמר כבקשה, ואני מעדכן אותו בקובץ תוך כדקה</div>
   <div class="sec"><div class="form">${OPP_EDIT.map(([k,h,kind])=>{const v=o[k]||"",id="of_"+k;
-    const all=OPP_FUNNELS.flatMap(f=>f.stages);   // one list, both funnels (11:28)
-    const inp=kind==="stage"&&o.funnel===OPP_QUANTO.name?`<select id="${id}" disabled title="בקוביית קוואנטו עוד אין שלבים"><option selected>${E(v)}</option></select>`   // D-014
-      :kind==="stage"?`<select id="${id}">${all.includes(v)?"":`<option value="" selected>${E(v||"—")}</option>`}${all.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}</select>`
+    const all=[...OPP_FUNNELS.flatMap(f=>f.stages),OPP_QUANTO.name];   // one list, both funnels (11:28); 21.12 10:48: + קוואנטו (its tile)
+    const inp=kind==="stage"?`<select id="${id}">${all.includes(v)?"":`<option value="" selected>${E(v||"—")}</option>`}${all.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}</select>`
       :kind==="select"?`<select id="${id}"><option value=""></option>${people.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}${v&&!people.includes(v)?`<option selected>${E(v)}</option>`:""}</select>`
       :`<input id="${id}" type="${kind}" value="${E(v)}"${kind==="tel"||kind==="email"?' dir="ltr"':""}>`;
     return `<label for="${id}">${E(h)}</label><div>${inp}</div>`+(kind==="stage"?`<label for="of_reason" class="orr" hidden>סיבה/איפה עומד</label><div class="orr" hidden><select id="of_reason"></select></div>`+
