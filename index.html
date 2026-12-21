@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261221-095100"></script>
-<script src="config.js?v=20261221-095100"></script>
+<script src="version.js?v=20261221-100511"></script>
+<script src="config.js?v=20261221-100511"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -118,6 +118,7 @@ table.leads td.rm{max-width:200px;overflow:hidden;text-overflow:ellipsis;color:v
 .kv div:nth-child(odd){color:var(--muted)}
 .stages{display:flex;flex-direction:column;gap:3px;font-size:13px}
 .sgrp+.sgrp{margin-top:8px} .sgh{font-size:12px;font-weight:600;color:var(--ink2);margin:0 0 3px}   /* 21.12: the stages by funnel */
+.stages .sq{font-size:12px;font-weight:600;color:var(--ink2)}   /* 21.12 10:00: "קוואנטו", bold like the funnel headings */
 .stages span.on::before{content:"☑ "} .stages span.off{color:var(--muted)} .stages span.off::before{content:"☐ "}
 .note{font-size:13px;border-inline-start:2px solid var(--mint);padding-inline-start:8px;margin-bottom:6px}
 .note .d{color:var(--muted);font-size:12px}
@@ -559,10 +560,9 @@ function card(id){
   <div class="sec"><h4>פרטי קשר</h4>${kv([["טלפון",`<span dir="ltr">${E(l.phone)}</span>`],["דוא\"ל",E(l.email)],["עיר",E(l.city)]])}</div>
   <div class="sec"><h4>סיווג</h4>${kv([["סוג ליד",E(l.type)],["סוג אירוע",E(l.evType)],["תאריך אירוע",fd(l.evDate)],["רשימת המתנה",l.waitDate?E(l.waitType)+" "+fd(l.waitDate):""],...(l.type===TYPE_EVENT?[["כמות משתתפים",E(l.pax)]]:[]),["סוג פרויקט",E(l.project)],["שלב בפרויקט",E(l.projStatus)],["אשת קשר בחברה",E(l.contact)],["סטטוס ליד",`<span class="st">${E(l.status)}</span>`],["סיבה לא רלוונטי",E(l.reason)]])}</div>
   ${remSec(l)}
-  <div class="sec"><h4>קוואנטו</h4><div class="stages"><span class="${l.cuanto?"on":"off"}">רכש קוואנטו</span></div></div>   <!-- 11:10: the box right of the text, no כן/לא -->
   <div class="sec"><h4>הערות</h4>${notesHtml(l)}</div>
   ${l.odooLog?odooLogSec(l):""}
-  <div class="sec"><h4>שלבים</h4>${stageGroups("stages",(s,i)=>`<span class="${l.stages[i]?"on":"off"}">${E(s)}</span>`)}</div>
+  <div class="sec"><h4>שלבים</h4>${stageGroups("stages",(s,i)=>`<span class="${l.stages[i]?"on":"off"}">${E(s)}</span>`,`<div class="stages"><span class="sq ${l.cuanto?"on":"off"}">${E(OPP_QUANTO.name)}</span></div>`)}</div>
   <div class="sec"><h4>מקור</h4>${kv([["מקור הגעה",E(l.src)],["אמצעי תקשורת",E(l.medium)],["קמפיין",E(l.campaign)]])}</div>
   ${flagSec(l)}
   <div class="sec"><h4>אודו</h4>${kv([["העברה לאודו",E(l.toOdoo)],["Odoo ID",E(l.odooId)]])}${odooSec(l)}</div>
@@ -614,10 +614,12 @@ function editState(){const b=$("newLead");b.disabled=!CAN_EDIT;b.title=CAN_EDIT?
 // 14.12 (אביטל, D-017): the move asks "להשאיר גם כליד לעריכה?"; its answer decides. Moved before that → the 13.12 rule.
 // 21.12 09:35: in the lead card the stages are grouped by funnel, with its name as a small heading (as OPP_FUNNELS);
 // data-stage keeps the STAGES index, so the order of the requests and the file does not depend on the grouping
-const stageGroups=(cls,one)=>OPP_FUNNELS.map(f=>`<div class="sgrp" role="group" aria-label="${E(f.name)}"><div class="sgh">${E(f.name)}</div><div class="${cls}">${f.stages.map(st=>one(st,STAGES.indexOf(st))).join("")}</div></div>`).join("");
-const KAMUT="הכנת הצעת מחיר", openMoved=l=>l.toOdoo==="כן"&&(l.keepOpen===true||l.keepOpen===false?l.keepOpen:topStage(l)===STAGES.indexOf(KAMUT));
+// 21.12 10:00 (D-014): "extra" = the "קוואנטו" box ("רכש קוואנטו" in the file), under the ביצוע stages
+const stageGroups=(cls,one,extra="")=>OPP_FUNNELS.map(f=>`<div class="sgrp" role="group" aria-label="${E(f.name)}"><div class="sgh">${E(f.name)}</div><div class="${cls}">${f.stages.map(st=>one(st,STAGES.indexOf(st))).join("")}</div></div>`).join("")+(extra?`<div class="sgrp">${extra}</div>`:"");
+const movedOut=l=>l.toOdoo==="כן"||!!oppOf(l);   // 21.12: a קוואנטו move does not mark Odoo; its log line is the mark
+const KAMUT="הכנת הצעת מחיר", openMoved=l=>movedOut(l)&&(l.keepOpen===true||l.keepOpen===false?l.keepOpen:topStage(l)===STAGES.indexOf(KAMUT));
 function editBtns(l){
-  const why=!CAN_EDIT?EDIT_ERR:delState(l).s==="pending"?"ממתין למחיקה":l.toOdoo==="כן"&&!openMoved(l)?(oppOf(l)?`הליד הועבר להזדמנויות (${oppOf(l)}), והעבודה עליו נמשכת שם`:"הליד הועבר לאודו, והעבודה עליו נמשכת באודו"):odooState(l).s==="pending"?"ממתין להעברה להזדמנויות":"";
+  const why=!CAN_EDIT?EDIT_ERR:delState(l).s==="pending"?"ממתין למחיקה":movedOut(l)&&!openMoved(l)?(oppOf(l)?`הליד הועבר להזדמנויות (${oppOf(l)}), והעבודה עליו נמשכת שם`:"הליד הועבר לאודו, והעבודה עליו נמשכת באודו"):odooState(l).s==="pending"?"ממתין להעברה להזדמנויות":"";
   return `<button class="btn" data-edit="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>עריכה</button><button class="btn ghost" data-note="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>הוספת הערה</button><button class="btn ghost" data-remind="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>הכנס תזכורת</button>`;
 }
 async function reqDetails(p){
@@ -649,7 +651,7 @@ function formHtml(l,isNew){
   const auto=!isNew&&!l.manual;
   const rows=FIELDS.map(([k,h,kind,opts,lockA])=>{
     const v=k==="evDate"?ymd(l.evDate):(l[k]||"");
-    if(lockA===2)return `<div class="stg" style="grid-column:1/-1"><label><input type="checkbox" id="f_cuanto" ${l.cuanto?"checked":""}> רכש קוואנטו</label></div>`;   // notes: shown in the card, added only through "הוספת הערה"; "רכש קוואנטו" before them (13.12)
+    if(lockA===2)return "";   // 21.12 10:00: "רכש קוואנטו" is now the "קוואנטו" box under the stages   // notes: shown in the card, added only through "הוספת הערה"; "רכש קוואנטו" before them (13.12)
     if(auto&&lockA)return `<label>${E(lbl(h))}</label><div class="lock" title="ליד שנכנס אוטומטית: השדה נעול">${E(v)||"—"}</div>`;
     const id="f_"+k; let inp;
     if(kind==="select"){const o=opts();inp=`<select id="${id}"><option value=""></option>${o.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}${v&&!o.includes(v)?`<option selected>${E(v)}</option>`:""}</select>`}
@@ -659,7 +661,8 @@ function formHtml(l,isNew){
     if(k==="pax")return `<label for="${id}" class="paxrow">${E(h)}</label><div class="paxrow">${inp}</div>`;
     return `<label for="${id}">${E(lbl(h))}${!auto&&REQUIRED.includes(k)?' <span style="color:var(--warn)">*</span>':""}</label><div>${inp}</div>`+(k==="reason"?`<label for="f_reasonNote" class="rn">פירוט ל"אחר"</label><div class="rn"><input id="f_reasonNote" maxlength="200" placeholder="נכתב ללוג הפעילות"></div>`:"")+(k==="evDate"?waitRow(l):"");
   }).join("");
-  return `<div class="form">${rows}${isNew?`<label for="f_note">הערה</label><div><textarea id="f_note" maxlength="2000" placeholder="תיכנס ליומן ההערות כהערה הראשונה"></textarea></div>`:""}</div><div class="sec"><h4>שלבים</h4>${l.toOdoo==="כן"?`<div class="hint" style="margin-bottom:4px">הליד הועבר לאודו: השלב מתקדם רק באודו</div>`:""}${stageGroups("stages stg",(s,i)=>`<label><input type="checkbox" data-stage="${i}" ${l.stages[i]?"checked":""}${l.toOdoo==="כן"?" disabled":""}> ${E(s)}</label>`)}</div>`;
+  return `<div class="form">${rows}${isNew?`<label for="f_note">הערה</label><div><textarea id="f_note" maxlength="2000" placeholder="תיכנס ליומן ההערות כהערה הראשונה"></textarea></div>`:""}</div><div class="sec"><h4>שלבים</h4>${oppOf(l)?`<div class="hint" style="margin-bottom:4px">הליד הועבר להזדמנויות: השלב מתקדם רק בכרטיס ההזדמנות</div>`:l.toOdoo==="כן"?`<div class="hint" style="margin-bottom:4px">הליד הועבר לאודו: השלב מתקדם רק באודו</div>`:""}${stageGroups("stages stg",(s,i)=>`<label><input type="checkbox" data-stage="${i}" ${l.stages[i]?"checked":""}${movedOut(l)?" disabled":""}> ${E(s)}</label>`,
+    `<div class="stages stg"><label class="sq"><input type="checkbox" id="f_cuanto" ${l.cuanto?"checked":""}${oppOf(l)?" disabled":""}> ${E(OPP_QUANTO.name)}</label></div>`)}</div>`;
 }
 const TYPE_EVENT="מתעניין באירוע";
 // D-020 (אביטל 15.12 09:59/10:07): "רשימת המתנה" under "תאריך אירוע": a tick box, then the event chosen from the upcoming
@@ -980,6 +983,8 @@ function odooState(l){
 // 21.12 09:41 (odoo-opportunities D-013): "העבר להזדמנויות" – a new row in the "הזדמנויות" tab, the lead locked, the Odoo
 // move as before. The same rule as the agent's opp_stage: a stage is needed, ticks in one funnel only, the most advanced wins.
 const oppMove=l=>{const on=STAGES.filter((s,i)=>l.stages[i]);
+  if(l.cuanto&&on.length)return {err:"סומן קוואנטו וגם שלב בפאנל: צריך להשאיר סימון אחד בלבד (בעריכה)."};   // 10:00 "3.א"
+  if(l.cuanto)return {funnel:OPP_QUANTO.name,stage:OPP_QUANTO.name,quanto:true};
   if(!on.length)return {err:"לא סומן שלב: צריך לסמן שלב בליד (בעריכה) לפני ההעברה להזדמנויות."};
   const fs=OPP_FUNNELS.filter(f=>f.stages.some(s=>on.includes(s)));
   if(fs.length>1)return {err:"סומנו שלבים בשני הפאנלים: צריך להשאיר סימון בפאנל אחד בלבד (בעריכה)."};
@@ -988,6 +993,7 @@ const oppOf=l=>{const m=String(l.log||"").match(/הועבר להזדמנויות
 const oppLink=id=>CAN_OPPS?`<a href="#${E(id)}" data-openany="${E(id)}">${E(id)}</a>`:E(id);
 function odooSec(l){
   const st=odooState(l),grace=(C.odooMove&&C.odooMove.graceMinutes)||5,oid=oppOf(l);
+  if(oid&&l.toOdoo!=="כן")return `<div class="hint" style="margin-top:6px">הועבר לקוביית קוואנטו · ${oppLink(oid)} · לא עובר לאודו. ${openMoved(l)?"הליד נשאר פתוח לעריכה כאן. השלב מתקדם רק בכרטיס ההזדמנות.":"הליד נעול לעריכה, והעבודה נמשכת בכרטיס ההזדמנות."}</div>`;   // D-014
   if(oid)return `<div class="hint" style="margin-top:6px">הועבר להזדמנויות · ${oppLink(oid)}${st.s==="moved"?` · נפתח באודו${l.odooId?` #${E(l.odooId)}`:""}`:" · ממתין לפתיחה באודו"}. הליד נעול לעריכה, והעבודה נמשכת בכרטיס ההזדמנות.</div>`;
   if(st.s==="moved")return `<div class="hint" style="margin-top:6px">בטיפול באודו${l.odooId?` · הזדמנות #${E(l.odooId)}`:""}. ${openMoved(l)?"הליד נשאר פתוח לעריכה כאן. השלב מתקדם רק באודו, ושינויים כאן לא עוברים לאודו.":"העבודה על הליד נמשכת באודו."}</div>`;
   if(st.s==="marked")return `<div class="hint" style="margin-top:6px">סומן להעברה. ממתין לפתיחה באודו.${openMoved(l)?" הליד נשאר פתוח לעריכה כאן.":""}</div>`;
@@ -1002,13 +1008,17 @@ function openOdoo(l){
   <div style="color:var(--muted);font-size:13px">${E(l.id)}${stop?"":" · כך תיפתח ההזדמנות בלשונית ההזדמנויות:"}</div>
   ${stop?"":`<div class="sec"><div class="kv">${[["שם ההזדמנות",E(l.name)],["פאנל",E(fs.funnel)],["שלב",E(fs.stage)+(l.stages.filter(Boolean).length>1?" (השלב המתקדם מבין המסומנים)":"")],
     ["אחראי/ת",E(l.contact)||"ריק (לא נבחרה אשת קשר)"],["יישוב",E(l.city)||"—"],["תאריך פתיחה","היום"]].map(([k,v])=>`<div>${k}</div><div>${v}</div>`).join("")}</div></div>`}
-  <div class="hint" style="font-size:13px">אחרי השמירה יש ${grace} דקות לבטל. אחר כך הסוכן יפתח את ההזדמנות, ינעל את הליד לעריכה ויסמן אותו להעברה לאודו (ההעברה לאודו עצמה כמו היום). אחרי שההזדמנות נפתחה, סגירה נעשית דרך "הפסד" בכרטיס ההזדמנות.</div>
-  ${stop?`<div class="ferr">${E(stop)}</div>`:`<div class="sec"><label><input type="checkbox" id="okMove"> בדקתי, להעביר</label></div><div class="ferr" id="ferr"></div>`}
+  <div class="hint" style="font-size:13px">אחרי השמירה יש ${grace} דקות לבטל. ${fs.quanto?"אחר כך הסוכן יפתח את ההזדמנות בקוביית קוואנטו. קוואנטו לא עובר לאודו. הליד יינעל לעריכה או יישאר פתוח, לפי התשובה למטה.":"אחר כך הסוכן יפתח את ההזדמנות, ינעל את הליד לעריכה ויסמן אותו להעברה לאודו (ההעברה לאודו עצמה כמו היום)."} אחרי שההזדמנות נפתחה, סגירה נעשית דרך "הפסד" בכרטיס ההזדמנות.</div>
+  ${stop?`<div class="ferr">${E(stop)}</div>`:`${fs.quanto?`<div class="sec"><div style="font-weight:600;margin-bottom:4px">להשאיר גם כליד לעריכה?</div>
+    <label style="display:block"><input type="radio" name="keepOpen" value="yes"> כן – הליד נשאר פתוח לעריכה כאן (שדות, הערות ותזכורות). השלב מתקדם רק בכרטיס ההזדמנות.</label>
+    <label style="display:block"><input type="radio" name="keepOpen" value="no"> לא – הליד ננעל, והעבודה נמשכת בכרטיס ההזדמנות.</label></div>`:""}<div class="sec"><label><input type="checkbox" id="okMove"> בדקתי, להעביר</label></div><div class="ferr" id="ferr"></div>`}
   <div class="bar">${stop?"":`<button class="btn" id="fsave" disabled>העבר להזדמנויות</button>`}<button class="btn ghost" id="fcancel">ביטול</button></div>`;
   $("fcancel").onclick=()=>card(l.id);
-  if(!stop){$("okMove").onchange=()=>{$("fsave").disabled=!$("okMove").checked};
-    $("fsave").onclick=()=>{if(!$("okMove").checked)return;
-      send(baseReq("odoo",l.id),`נשמר: הליד יעבור להזדמנויות בעוד ${grace} דקות. עד אז אפשר לבטל בכרטיס הליד.`,l.id)}}
+  if(!stop){const keep=()=>{const k=document.querySelector('input[name="keepOpen"]:checked');return k?k.value==="yes":null};   // only for קוואנטו
+    const ready=()=>{$("fsave").disabled=!($("okMove").checked&&(!fs.quanto||keep()!==null))};
+    $("okMove").onchange=ready;document.querySelectorAll('input[name="keepOpen"]').forEach(x=>x.onchange=ready);
+    $("fsave").onclick=()=>{if(!$("okMove").checked)return;if(fs.quanto&&keep()===null){$("ferr").textContent="צריך לבחור אם להשאיר את הליד פתוח לעריכה";return}
+      send(Object.assign(baseReq("odoo",l.id),fs.quanto?{keepOpen:keep()}:{}),`נשמר: הליד יעבור ${fs.quanto?"לקוביית קוואנטו":"להזדמנויות"} בעוד ${grace} דקות. עד אז אפשר לבטל בכרטיס הליד.`,l.id)}}
   $("drawer").classList.add("open");
 }
 function openResolve(l,mode){
@@ -1118,6 +1128,8 @@ window.addEventListener("resize",()=>weeks($("cWeeks"),base()));
 const OPP_FUNNELS=[   // her stages (odoo-opportunities D-007); "תכנון ביצוע" first, as in her funnels file
   {key:"plan",name:"תכנון ביצוע",stages:["תיאום פגישת איפיון/היכרות","מו\"מ - תכנון וביצוע","הסכם תכנון ביצוע"]},
   {key:"build",name:"ביצוע",stages:["טלפון+קבלת מסמכים+בדיקה","הכנת הצעת מחיר","עדכון הצעת מחיר","משא ומתן","הסכם"]}];
+const OPP_QUANTO={key:"quanto",name:"קוואנטו",stages:["קוואנטו"]};   // 21.12 10:00 (odoo-opportunities D-014): a box beside the funnels; no stages inside yet (the agent's QUANTO)
+const OPP_BOXES=[...OPP_FUNNELS,OPP_QUANTO];
 const OPP_REASONS={"משא ומתן":["בודק הצעות נוספות","ב","ג","ד"]};   // 12:09 / 12:19: "א" → "בודק הצעות נוספות"
 const OPP_LOST="הפסד";   // 20.12 12:43: the "הפסד" button; such rows stay in the file and are not shown (the agent checks the same name)
 const OPP_MEETING="הכנת הצעת מחיר";   // 11:42: a move into it shows "נקבעה פגישה" (+ date and time); invites later (to-do)   // 11:39: a move into these stages asks for a reason; placeholders until she gives the list (the agent checks the same list)
@@ -1154,18 +1166,18 @@ const REASON_LABEL="סיבה/איפה עומד";
 function drawOpps(){
   if(!OPPS)return;
   drawTiles();
-  const key=Object.fromEntries(OPP_FUNNELS.map(f=>[f.name,f.key])), ord={};
-  OPP_FUNNELS.forEach((f,i)=>f.stages.forEach((s,j)=>ord[f.key+"|"+s]=[f.key==="build"?0:1,j]));   // the table: "ביצוע" first, as in the file
+  const key=Object.fromEntries(OPP_BOXES.map(f=>[f.name,f.key])), ord={};
+  OPP_BOXES.forEach((f,i)=>f.stages.forEach((s,j)=>ord[f.key+"|"+s]=[{build:0,plan:1,quanto:2}[f.key],j]));   // the table: "ביצוע" first, as in the file; קוואנטו last
   const placed=[],out=[],lost=OPPS.filter(o=>o.stage===OPP_LOST);
   for(const o of OPPS){if(o.stage===OPP_LOST)continue;const k=key[o.funnel], f=k&&k+"|"+o.stage;(f&&ord[f]?placed:out).push(Object.assign(o,{f,days:o.since?Math.round((TODAY-o.since)/DAY):null}))}
   const cnt={};placed.forEach(o=>cnt[o.f]=(cnt[o.f]||0)+1);
-  $("oFunnels").innerHTML=OPP_FUNNELS.map(f=>{
+  $("oFunnels").innerHTML=OPP_BOXES.map(f=>{
     const total=f.stages.reduce((s,st)=>s+(cnt[f.key+"|"+st]||0),0);
     const segs=f.stages.map((st,i)=>{const n=cnt[f.key+"|"+st]||0, d=`${f.key}|${st}`;
       return n?`<button class="seg${i?"":" first"}" type="button" data-f="${E(d)}" aria-pressed="false" style="--c:${i+1}"><span class="sn">${E(st)}</span><span class="sc">${n}</span></button>`
               :`<div class="seg${i?"":" first"}" style="--c:${i+1}"><span class="sn">${E(st)}</span><span class="sc">0</span></div>`}).join("");
     const title=total?`<button class="fbtn" type="button" data-f="${f.key}|" data-l="פאנל ${E(f.name)}" aria-pressed="false">${E(f.name)}</button>`:E(f.name);
-    return `<section class="card fcard" aria-label="פאנל ${E(f.name)}"><div class="fh"><div><h2>${title}</h2><div class="mk fbig"><span class="num">${total}</span><span class="lbl">הזדמנויות פתוחות</span><span class="badge">${f.stages.length} שלבים</span></div></div><span class="hint">${f.stages.length} שלבים · ${total} הזדמנויות פתוחות</span></div><div class="pipe" style="--n:${f.stages.length}">${segs}</div></section>`}).join("");
+    return `<section class="card fcard" aria-label="פאנל ${E(f.name)}"><div class="fh"><div><h2>${title}</h2><div class="mk fbig"><span class="num">${total}</span><span class="lbl">הזדמנויות פתוחות</span><span class="badge">${f===OPP_QUANTO?"ללא שלבים":f.stages.length+" שלבים"}</span></div></div><span class="hint">${f===OPP_QUANTO?"ללא שלבים":f.stages.length+" שלבים"} · ${total} הזדמנויות פתוחות</span></div><div class="pipe" style="--n:${f.stages.length}">${segs}</div></section>`}).join("");
   placed.sort((a,b)=>{const x=ord[a.f],y=ord[b.f];return x[0]-y[0]||x[1]-y[1]||(b.days??-1)-(a.days??-1)});
   $("oTbl").innerHTML=`<thead><tr><th>שם ההזדמנות</th><th>יישוב</th><th>פאנל</th><th class="ost">שלב בפאנל</th><th>אחראי/ת</th><th class="ctr">ימים בשלב</th></tr></thead><tbody>`+
     placed.map(o=>`<tr data-f="${E(o.f)}" data-id="${E(o.id)}" title="${E(o.id)}" tabindex="0"><td class="nm" style="max-width:260px">${E(o.name)}${pendingFor(o.id).length?' <span class="pill" title="יש בקשה שממתינה לעדכון בקובץ">ממתין</span>':""}</td><td>${E(o.town)||"—"}</td><td><span class="fpill">${E(o.funnel)}</span></td><td class="ost"><span class="pill">${E(o.stage)}</span></td><td>${E(o.who)||"—"}</td><td class="ctr">${o.days??"—"}</td></tr>`).join("")+"</tbody>";
@@ -1208,7 +1220,8 @@ function oppForm(o){
   <div style="color:var(--muted);font-size:13px">${E(o.id)} · השינוי נשמר כבקשה, ואני מעדכן אותו בקובץ תוך כדקה</div>
   <div class="sec"><div class="form">${OPP_EDIT.map(([k,h,kind])=>{const v=o[k]||"",id="of_"+k;
     const all=OPP_FUNNELS.flatMap(f=>f.stages);   // one list, both funnels (11:28)
-    const inp=kind==="stage"?`<select id="${id}">${all.includes(v)?"":`<option value="" selected>${E(v||"—")}</option>`}${all.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}</select>`
+    const inp=kind==="stage"&&o.funnel===OPP_QUANTO.name?`<select id="${id}" disabled title="בקוביית קוואנטו עוד אין שלבים"><option selected>${E(v)}</option></select>`   // D-014
+      :kind==="stage"?`<select id="${id}">${all.includes(v)?"":`<option value="" selected>${E(v||"—")}</option>`}${all.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}</select>`
       :kind==="select"?`<select id="${id}"><option value=""></option>${people.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}${v&&!people.includes(v)?`<option selected>${E(v)}</option>`:""}</select>`
       :`<input id="${id}" type="${kind}" value="${E(v)}"${kind==="tel"||kind==="email"?' dir="ltr"':""}>`;
     return `<label for="${id}">${E(h)}</label><div>${inp}</div>`+(kind==="stage"?`<label for="of_reason" class="orr" hidden>סיבה/איפה עומד</label><div class="orr" hidden><select id="of_reason"></select></div>`+
