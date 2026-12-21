@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261221-101228"></script>
-<script src="config.js?v=20261221-101228"></script>
+<script src="version.js?v=20261221-101616"></script>
+<script src="config.js?v=20261221-101616"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -1129,7 +1129,7 @@ window.addEventListener("resize",()=>weeks($("cWeeks"),base()));
 const OPP_FUNNELS=[   // her stages (odoo-opportunities D-007); "תכנון ביצוע" first, as in her funnels file
   {key:"plan",name:"תכנון ביצוע",stages:["תיאום פגישת איפיון/היכרות","מו\"מ - תכנון וביצוע","הסכם תכנון ביצוע"]},
   {key:"build",name:"ביצוע",stages:["טלפון+קבלת מסמכים+בדיקה","הכנת הצעת מחיר","עדכון הצעת מחיר","משא ומתן","הסכם"]}];
-const OPP_QUANTO={key:"quanto",name:"קוואנטו",stages:["קוואנטו"]};   // 21.12 10:00 (odoo-opportunities D-014): a box beside the funnels; no stages inside yet (the agent's QUANTO)
+const OPP_QUANTO={key:"quanto",name:"קוואנטו",title:"רכשו קוואנטו",stages:["קוואנטו"]};   // title: the tile's name (10:15)   // 21.12 10:00 (odoo-opportunities D-014): a box beside the funnels; no stages inside yet (the agent's QUANTO)
 const OPP_BOXES=[...OPP_FUNNELS,OPP_QUANTO];
 const OPP_REASONS={"משא ומתן":["בודק הצעות נוספות","ב","ג","ד"]};   // 12:09 / 12:19: "א" → "בודק הצעות נוספות"
 const OPP_LOST="הפסד";   // 20.12 12:43: the "הפסד" button; such rows stay in the file and are not shown (the agent checks the same name)
@@ -1163,7 +1163,7 @@ function drawTiles(){
     <div class="olist"><div class="oli"><span>נקבעה פגישה</span><b class="num">${met}</b></div><div class="oli onone"><span>טרם נקבעה פגישה</span><b class="num">${q.length-met}</b></div></div></section>`;
   // 21.12 10:10 (D-026): "קוואנטו" is the third tile, not a box under the funnels; its title shows its rows in the table
   const qo=OPPS.filter(o=>o.funnel===OPP_QUANTO.name&&o.stage!==OPP_LOST);
-  const quanto=`<section class="card otile" aria-label="${E(OPP_QUANTO.name)}"><h3>${qo.length?`<button class="fbtn" type="button" data-f="${OPP_QUANTO.key}|" data-l="${E(OPP_QUANTO.name)}" aria-pressed="false">${E(OPP_QUANTO.name)}</button>`:E(OPP_QUANTO.name)}</h3><div class="obig"><span class="num">${qo.length}</span><span class="lbl">הזדמנויות</span></div></section>`;
+  const quanto=`<section class="card otile" aria-label="${E(OPP_QUANTO.title)}"><h3>${qo.length?`<button class="fbtn" type="button" data-f="${OPP_QUANTO.key}|" data-l="${E(OPP_QUANTO.title)}" aria-pressed="false">${E(OPP_QUANTO.title)}</button>`:E(OPP_QUANTO.title)}</h3><div class="obig"><span class="num">${qo.length}</span><span class="lbl">הזדמנויות</span></div></section>`;
   $("oTiles").innerHTML=neg+quote+quanto;
 }
 const REASON_LABEL="סיבה/איפה עומד";
