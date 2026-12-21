@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261221-081054"></script>
-<script src="config.js?v=20261221-081054"></script>
+<script src="version.js?v=20261221-093217"></script>
+<script src="config.js?v=20261221-093217"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -344,7 +344,7 @@ const TYPES=["מתעניין","אנשי מקצוע","מתעניין באירוע
 const SHOW={"סטטוס פרויקט":"שלב בפרויקט"}, lbl=h=>SHOW[h]||h;   // 13.12 (אביטל): display names; requests keep the file header
 const PROJECTS=["בניה חדשה","תכנון בניה חדשה","ביצוע בניה חדשה","שיפוץ","תכנון שיפוץ","ביצוע שיפוץ","תוספת","קוואנטו","ארטרה"]; // the file's list, column I (אביטל 03.12)
 
-const STAGES=["טלפון+קבלת מסמכים+בדיקה","כמאות - עריכת הצעה","תואמה פגישת היכרות/פגישה בשטח","הקראה מודרכת","התקיימה הקראה מודרכת/פגישה","משא ומתן","מו\"מ - תכנון ביצוע","הסכם"];
+const STAGES=["תיאום פגישת איפיון/היכרות","מו\"מ - תכנון וביצוע","הסכם תכנון ביצוע","טלפון+קבלת מסמכים+בדיקה","הכנת הצעת מחיר","עדכון הצעת מחיר","משא ומתן","הסכם"];   // 21.12: the 8 opportunity stages (odoo-opportunities D-012); the agent's STAGE_COLS
 const CITIES=["פרדס חנה-כרכור","זכרון יעקב","חדרה","בנימינה","כפר סבא","רעננה","עתלית","קיסריה","נתניה","חיפה"];
 const FIRST=["נועה","איתן","מיכל","יואב","שירה","עומר","טל","רוני","דנה","אורי","יעלי","גיל","הדס","עידן","ליאור","מאיה","אסף","רותם","נטע","בר"];
 const LAST=["לוי","כהן","מזרחי","פרץ","ביטון","אזולאי","שגיא","ברק","גולן","אדלר","רז","שחר","נחום","אלון","דגן"];
@@ -611,7 +611,7 @@ async function loadPending(){
 function editState(){const b=$("newLead");b.disabled=!CAN_EDIT;b.title=CAN_EDIT?"הוספת ליד חדש (נשמר כבקשה)":EDIT_ERR}
 // 13.12 (אביטל, D-004 amended): moved at "כמאות - עריכת הצעה" (the most advanced ticked stage) → stays open; stages only in Odoo
 // 14.12 (אביטל, D-017): the move asks "להשאיר גם כליד לעריכה?"; its answer decides. Moved before that → the 13.12 rule.
-const KAMUT="כמאות - עריכת הצעה", openMoved=l=>l.toOdoo==="כן"&&(l.keepOpen===true||l.keepOpen===false?l.keepOpen:topStage(l)===STAGES.indexOf(KAMUT));
+const KAMUT="הכנת הצעת מחיר", openMoved=l=>l.toOdoo==="כן"&&(l.keepOpen===true||l.keepOpen===false?l.keepOpen:topStage(l)===STAGES.indexOf(KAMUT));
 function editBtns(l){
   const why=!CAN_EDIT?EDIT_ERR:delState(l).s==="pending"?"ממתין למחיקה":l.toOdoo==="כן"&&!openMoved(l)?"הליד הועבר לאודו, והעבודה עליו נמשכת באודו":odooState(l).s==="pending"?"ממתין להעברה לאודו":"";
   return `<button class="btn" data-edit="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>עריכה</button><button class="btn ghost" data-note="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>הוספת הערה</button><button class="btn ghost" data-remind="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>הכנס תזכורת</button>`;
