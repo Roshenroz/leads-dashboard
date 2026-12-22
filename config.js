@@ -32,10 +32,16 @@ window.LEADS_CONFIG = {
   // usersSha256 (SHA-256 of the lower-case sign-in) is for limiting it again.
   coldLeads: { everyone: true, usersSha256: ["85b10da97ff14e227337f8e8f93ae9f6328d44d2a10691ebb7f08359b50350d1"] },
   // D-021 (אביטל 17.12 10:46): who sees the "הזדמנויות" tab (odoo-opportunities D-008). Only her until 22.12 08:37 (D-027):
-  // + יעל (edits it) and איתי (views it: no write access to the request folder). Same hashes.
+  // + יעל and איתי; 09:40: + דלית and מיטל. Same hashes. editSha256: who may edit it (אביטל, יעל, דלית); the others only view.
+  // The agent checks it too (opps_requests.EDITORS).
   opportunities: { usersSha256: ["85b10da97ff14e227337f8e8f93ae9f6328d44d2a10691ebb7f08359b50350d1",
                                  "ccdd2248bbe266d4468d4cb1156f09ee46e3d0a3394fabf062d3d3a765b8c73a",
-                                 "6c9209893e837d2dd189ba549d6c917171292e92ee41f0f1c96ffe912fbe4d10"], sheet: "הזדמנויות" },
+                                 "6c9209893e837d2dd189ba549d6c917171292e92ee41f0f1c96ffe912fbe4d10",
+                                 "1ce6de52d64fdc445441c4c5a08b2f0e4394461106333f6f76cc587be0e93454",
+                                 "735f2fd846f176c12d383f73eb73eb5e5991f784ca9aed75e97ed260224b4f0d"],
+                   editSha256: ["85b10da97ff14e227337f8e8f93ae9f6328d44d2a10691ebb7f08359b50350d1",
+                                "ccdd2248bbe266d4468d4cb1156f09ee46e3d0a3394fabf062d3d3a765b8c73a",
+                                "1ce6de52d64fdc445441c4c5a08b2f0e4394461106333f6f76cc587be0e93454"], sheet: "הזדמנויות" },
   // D-027 (22.12 08:37): these sign-ins only read the leads, though they can write requests (for the opportunities).
   // The agent checks it too (LEADS_VIEW_ONLY).
   leadsViewOnly: { usersSha256: ["ccdd2248bbe266d4468d4cb1156f09ee46e3d0a3394fabf062d3d3a765b8c73a"] },
