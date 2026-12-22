@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261222-124023"></script>
-<script src="config.js?v=20261222-124023"></script>
+<script src="version.js?v=20261222-130807"></script>
+<script src="config.js?v=20261222-130807"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -629,11 +629,15 @@ let PENDING=[], CAN_EDIT=false, EDIT_ERR="";
 const REQ_CACHE={};
 const pendingFor=id=>PENDING.filter(p=>p.lead.split("+").includes(id));
 const mergePending=(a,b)=>PENDING.some(p=>p.kind==="merge"&&p.lead.split("+").includes(a)&&p.lead.split("+").includes(b));   // 14.12 (אביטל): one merge request per pair
+const PERSON={};
+async function personOf(email){const e=String(email||"").toLowerCase();if(!e)return "";
+  if(!(e in PERSON)){try{const h=await sha256(e);PERSON[e]=((RC().people||[]).find(x=>x.sha===h)||{}).name||""}catch(_){PERSON[e]=""}}return PERSON[e]}
 async function loadPending(){
   try{
     const r=await graph(`/drives/${C.driveId}/items/${C.requestsFolderId}/children?$select=id,name,file,createdDateTime,createdBy&$top=999`);
     PENDING=r.value.filter(x=>x.file&&/\.json$/.test(x.name)).map(x=>{const [,lead,kind]=x.name.replace(/\.json$/,"").split("_");
-      return {id:x.id,name:x.name,lead,kind,at:Date.parse(x.createdDateTime),by:((x.createdBy||{}).user||{}).displayName||""}}).sort((a,b)=>a.at-b.at);
+      return {id:x.id,name:x.name,lead,kind,at:Date.parse(x.createdDateTime),by:((x.createdBy||{}).user||{}).displayName||"",email:((x.createdBy||{}).user||{}).email||""}}).sort((a,b)=>a.at-b.at);
+    for(const p of PENDING)p.by=await personOf(p.email)||p.by;   // 22.12 13:05: the name as in the file, not the Microsoft one
     CAN_EDIT=true;EDIT_ERR="";
   }catch(e){PENDING=[];CAN_EDIT=false;EDIT_ERR=/40[134]/.test(String(e.message))?"אין לך גישה לתיקיית בקשות העדכון. אפשר לצפות, אבל לא לערוך.":"לא הצלחתי לבדוק את תיקיית בקשות העדכון: "+(e.message||e)}
 }
@@ -769,40 +773,50 @@ async function putRequest(req){
   const it=await graph(`/drives/${C.driveId}/items/${C.requestsFolderId}:/${encodeURIComponent(name)}:/content?@microsoft.graph.conflictBehavior=fail`,{method:"PUT",body:JSON.stringify(req,null,1)});
   REQ_CACHE[name]=req;
   PENDING.push({id:it&&it.id,name,lead,kind:req.kind,at:Date.now(),by:req.by.name});
-  PW_N=0;pendBar();watchPending();
+  MINE.add(name);try{sessionStorage.setItem("leads.mine",JSON.stringify([...MINE].slice(-40)))}catch(_){}
+  pendBar();watchPending();
 }
 /* ---------- 22.12 12:29 (אביטל): "חיווי… שאדע שכבר טיפלתי בהם והעדכון נקלט וממתין" ----------
-   A bar at the top of both tabs lists what waits for the agent. The page looks every 20 s (for 10 minutes after a save); when a request
-   was taken, it reads the file again by itself, says it is in, and shows a refusal with its reason until it is closed. */
-let CUR="", PW_T=null, PW_N=0, REFUSED=[];
+   A bar at the top of both tabs lists what waits for the agent. 13:05: "עבור כל הממתינים, לא רק שלי" – the page looks at the folder all the
+   time it is in front (every 20 s while something waits, else every 40 s), so what somebody else saved shows here too, with the name. When a
+   request was taken, the page reads the file again by itself. For one's own requests it also says so, and shows a refusal with its reason. */
+let CUR="", PW_T=null, REFUSED=[];
+const MINE=new Set((()=>{try{return JSON.parse(sessionStorage.getItem("leads.mine")||"[]")}catch(_){return []}})());   // request files saved from this browser tab
 const NO_MARK="בקשה מהדשבורד נדחתה: ";   // the agent's line after a refusal (leads_requests / opps_requests.reject_log)
 const agentHours=()=>{const n=new Date(),m=n.getHours()*60+n.getMinutes();return n.getDay()<5&&m>=450&&m<=1200};   // leads-requests.timer: Sun–Thu 07:30–20:00
 const pendName=id=>{const x=byId(id);return id==="new"?"ליד חדש":id==="O-new"?"הזדמנות חדשה":id+(x?" · "+x.name:"")};
 const pendLink=id=>/^[LO]-\d/.test(id)?`<button class="olink" type="button" data-openany="${E(id)}">${E(pendName(id))}</button>`:`<b>${E(pendName(id))}</b>`;
 function pendBar(){
-  const b=$("pendBar"),by=new Map();PENDING.forEach(p=>{const id=p.lead.split("+")[0];by.set(id,(by.get(id)||0)+1)});
-  const list=[...by].slice(0,8).map(([id,n])=>pendLink(id)+(n>1?` (${n})`:"")).join(", ")+(by.size>8?` ועוד ${by.size-8}`:"");
+  const b=$("pendBar"),by=new Map();PENDING.forEach(p=>{const id=p.lead.split("+")[0],x=by.get(id)||{n:0,who:new Set()};x.n++;if(p.by&&p.by!==ME)x.who.add(p.by.split(" ")[0]);by.set(id,x)});
+  const list=[...by].slice(0,8).map(([id,x])=>pendLink(id)+(x.who.size?` <span style="color:var(--muted)">(${E([...x.who].join(", "))})</span>`:"")).join(", ")+(by.size>8?` ועוד ${by.size-8}`:"");
   b.hidden=!by.size&&!REFUSED.length;
   b.innerHTML=(by.size?`<div><span class="pend" style="margin-inline-start:0">ממתין לעדכון</span> נשמר ונקלט, והסוכן יעדכן בקובץ ${agentHours()?"תוך דקה-שתיים":"בימים א'–ה' בין 07:30 ל-20:00"}: ${list}</div>`:"")+
     REFUSED.map((x,i)=>`<div class="no"><b>לא עודכן:</b> ${pendLink(x.id)} – ${E(x.why)} <button class="px" type="button" data-px="${i}" aria-label="סגירת ההודעה">×</button></div>`).join("");
   b.querySelectorAll("[data-px]").forEach(x=>x.onclick=()=>{REFUSED.splice(+x.dataset.px,1);pendBar()});
 }
-async function pollPending(){const was=PENDING;await loadPending();if(CAN_EDIT)return true;PENDING=was;CAN_EDIT=true;EDIT_ERR="";return false}   // one failed look does not take the editing away
+async function pollPending(){if(!CAN_EDIT)return false;   // no access to the folder: view only
+  const was=PENDING;await loadPending();if(CAN_EDIT)return true;PENDING=was;CAN_EDIT=true;EDIT_ERR="";return false}   // one failed look does not take the editing away
 function watchPending(){
-  if(PW_T||!PENDING.length||PW_N>=30)return;
-  PW_T=setTimeout(async()=>{PW_T=null;PW_N++;const was=PENDING.slice();
-    if(await pollPending()){const gone=was.filter(b=>!PENDING.some(p=>p.name===b.name));pendBar();
-      if(gone.length)setTimeout(()=>settle(gone.map(g=>({...g,id:g.lead.split("+")[0],log:(byId(g.lead.split("+")[0])||{}).log})),0),8000)}
-    watchPending()},20000);
+  clearTimeout(PW_T);if(!CAN_EDIT||document.visibilityState==="hidden")return;
+  PW_T=setTimeout(lookPending,PENDING.length?20000:40000);
 }
+async function needOpps(){if(OPPS||!CAN_OPPS)return;try{OPPS=await loadOpps();drawOpps()}catch(_){}}   // loaded and drawn, so the tab is ready when it opens
+async function lookPending(){
+  const was=PENDING.slice();
+  if(await pollPending()){if(PENDING.some(p=>p.lead.startsWith("O-")))await needOpps();   // their names
+    const gone=was.filter(b=>!PENDING.some(p=>p.name===b.name));pendBar();
+    if(gone.length)setTimeout(()=>settle(gone.map(g=>({...g,id:g.lead.split("+")[0],log:(byId(g.lead.split("+")[0])||{}).log})),0),8000)}
+  watchPending();
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&CAN_EDIT&&LEADS.length){clearTimeout(PW_T);lookPending()}});
 async function settle(gone,n){   // the request left the folder: read the file, and see in the log what became of it
-  await reload();if(gone.some(g=>g.id.startsWith("O-"))&&!OPPS&&CAN_OPPS){try{OPPS=await loadOpps()}catch(_){}}
+  await reload();if(gone.some(g=>g.id.startsWith("O-")))await needOpps();
   const later=[],ok=[];
-  for(const g of gone){const x=byId(g.id);if(!x){if(g.id==="new")ok.push(g.id);continue}
+  for(const g of gone){const x=byId(g.id);if(!x){if(g.id==="new"&&MINE.has(g.name))ok.push(g.id);continue}
     const last=String(x.log||"").split("\n").pop(),no=last.indexOf(NO_MARK);
     if(x.log===g.log&&g.kind!=="note"&&n<3)later.push(g);            // taken, not written yet
-    else if(x.log!==g.log&&no>=0){if(!REFUSED.some(q=>q.id===g.id&&q.line===last))REFUSED.push({id:g.id,line:last,why:last.slice(no+NO_MARK.length)})}
-    else ok.push(g.id)}
+    else if(x.log!==g.log&&no>=0){if(MINE.has(g.name)&&!REFUSED.some(q=>q.id===g.id&&q.line===last))REFUSED.push({id:g.id,line:last,why:last.slice(no+NO_MARK.length)})}
+    else if(MINE.has(g.name))ok.push(g.id)}
   if(ok.length)toast("עודכן בקובץ: "+[...new Set(ok)].map(pendName).join(", "));
   pendBar();
   if($("drawer").classList.contains("open")&&!$("fsave")&&gone.some(g=>g.id===CUR)&&!later.some(g=>g.id===CUR))openAny(CUR);   // an open card, never an open form
@@ -1595,7 +1609,7 @@ async function reload(){
   document.body.classList.add("busy");
   if(!reload.view){reload.view=true;if(CAN_OPPS&&savedOpps()){$("vtabs").hidden=false;setView(true)}}   // reloadOpps below fills it
   try{TODAY=(()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime()})();
-      [LEADS,REMS_FILE]=await Promise.all([loadLeads(),loadReminders(),loadPending()]);await mergeRems();fillSources();stamp();editState();$("gate").classList.remove("show");draw();pendBar();PW_N=0;watchPending();
+      [LEADS,REMS_FILE]=await Promise.all([loadLeads(),loadReminders(),loadPending()]);await mergeRems();fillSources();stamp();editState();$("gate").classList.remove("show");draw();pendBar();watchPending();
       const h=location.hash.match(/^#(L-\d{4})$/);if(h&&!reload.opened){reload.opened=true;if(!document.body.classList.contains("v-opps"))card(h[1])}
       if(CAN_OPPS){$("vtabs").hidden=false;if(OPPS)OPPS=null;await reloadOpps();pendBar()}
       const ho=location.hash.match(/^#(O-\d{4})$/);if(ho&&CAN_OPPS&&!reload.openedO){reload.openedO=true;await showOpps(true);oppCard(ho[1])}}   // the reminder mail's link
