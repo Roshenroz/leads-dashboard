@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261222-122424"></script>
-<script src="config.js?v=20261222-122424"></script>
+<script src="version.js?v=20261222-123311"></script>
+<script src="config.js?v=20261222-123311"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -198,6 +198,8 @@ button.seg:focus-visible{outline:3px solid var(--focus);outline-offset:-6px}
 table.opps th{cursor:default} table.opps tbody tr{cursor:pointer}   /* 11:00: a row opens its card */
 .osel.ostage table.opps .ost{display:none}
 .fnd{margin:6px 0} .fnd .olink{font-weight:600} .fh4{font-size:12px;font-weight:600;color:var(--warn);margin-top:8px} .fok{font-size:13px;color:var(--mint);font-weight:600;margin-top:6px}
+.pendbar{position:sticky;top:0;z-index:6;background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:13px;line-height:1.7}
+.pendbar .olink{color:var(--ink);font-weight:600} .pendbar .no{color:var(--late)} .pendbar button.px{border:0;background:none;color:inherit;cursor:pointer;font-size:15px;padding:0 4px}
 .more{margin:4px 0} .more summary{cursor:pointer;font-weight:600} .more .kv{margin:4px 14px 8px}
 .morebox{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:10px} .morebox .mh{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:13px;margin-bottom:6px}
 table.opps tr.onew{background:var(--warn-bg);cursor:default} table.opps tr.onew td{border-bottom:1px solid var(--axis)}   /* 22.12: a new opportunity waiting for the agent */
@@ -296,6 +298,7 @@ table.opps tr.onew{background:var(--warn-bg);cursor:default} table.opps tr.onew 
   <button type="button" role="tab" data-v="leads" aria-selected="true">לידים</button>
   <button type="button" role="tab" data-v="opps" aria-selected="false">הזדמנויות</button>
 </nav>
+<div class="pendbar" id="pendBar" role="status" hidden></div>   <!-- 22.12 12:29 (אביטל): what was saved and still waits for the agent -->
 
 <div class="filters lv" role="group" aria-label="סינון">
   <label id="fViewL" style="display:none">תצוגה<select id="fView"><option value="">לידים לעבודה</option><option value="pro">אנשי מקצוע</option><option value="all">הכל</option></select></label>
@@ -575,7 +578,7 @@ function table(list){
 
 /* ---------- lead card ---------- */
 function card(id){
-  const l=LEADS.find(x=>x.id===id); if(!l)return;
+  const l=LEADS.find(x=>x.id===id); if(!l)return; CUR=id;
   const kv=a=>`<div class="kv">${a.map(([k,v])=>`<div>${k}</div><div>${v||"<span style='color:var(--muted)'>—</span>"}</div>`).join("")}</div>`;
   $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${E(l.name)}</h3><div style="color:var(--muted);font-size:13px">${l.id} · נכנס ${fd(l.created)}</div>
   <div style="margin-top:10px;display:flex;gap:8px">${editBtns(l)}</div>
@@ -669,7 +672,7 @@ function describe(r){
   if(r.kind==="opp-meeting")return `נקבעה פגישה: ${E(dmy(r.meeting&&r.meeting.date))} ${E(r.meeting&&r.meeting.time||"")}`;
   if(r.kind==="opp-odoo")return "העברה לאודו";
   if(r.kind==="opp-odoo-cancel")return "ביטול העברה לאודו";
-  if(r.kind==="opp-lost")return "העברה להפסד · סיבה: "+E(r.reason)+(r.reasonNote?" · פירוט: "+E(r.reasonNote):"");
+  if(r.kind==="opp-lost")return "הפסד · סיבה: "+E(r.reason)+(r.reasonNote?" · פירוט: "+E(r.reasonNote):"");
   if(r.kind==="opp-new")return "הזדמנות חדשה: "+E((r.fields||{})["שם ההזדמנות"]||"")+" · "+E(r.stage||"");
   if(r.kind==="opp-stage")return "מעבר לשלב: "+E(r.stage)+(r.reason?" · סיבה/איפה עומד: "+E(r.reason):"")+(r.reasonNote?" · פירוט: "+E(r.reasonNote):"")+(r.tz?" · ת.ז. עודכן":"")+(r.reminder?` · תזכורת לליד ל-${E(dmy(r.reminder.date))}`:"")+(r.meeting?` · נקבעה פגישה: ${E(dmy(r.meeting.date))} ${E(r.meeting.time)}`:"");
   if(r.kind==="delete")return "מחיקת ליד · סיבה: "+E(r.reason||"");
@@ -764,6 +767,44 @@ async function putRequest(req){
   const it=await graph(`/drives/${C.driveId}/items/${C.requestsFolderId}:/${encodeURIComponent(name)}:/content?@microsoft.graph.conflictBehavior=fail`,{method:"PUT",body:JSON.stringify(req,null,1)});
   REQ_CACHE[name]=req;
   PENDING.push({id:it&&it.id,name,lead,kind:req.kind,at:Date.now(),by:req.by.name});
+  PW_N=0;pendBar();watchPending();
+}
+/* ---------- 22.12 12:29 (אביטל): "חיווי… שאדע שכבר טיפלתי בהם והעדכון נקלט וממתין" ----------
+   A bar at the top of both tabs lists what waits for the agent. The page looks every 20 s (for 10 minutes after a save); when a request
+   was taken, it reads the file again by itself, says it is in, and shows a refusal with its reason until it is closed. */
+let CUR="", PW_T=null, PW_N=0, REFUSED=[];
+const NO_MARK="בקשה מהדשבורד נדחתה: ";   // the agent's line after a refusal (leads_requests / opps_requests.reject_log)
+const agentHours=()=>{const n=new Date(),m=n.getHours()*60+n.getMinutes();return n.getDay()<5&&m>=450&&m<=1200};   // leads-requests.timer: Sun–Thu 07:30–20:00
+const pendName=id=>{const x=byId(id);return id==="new"?"ליד חדש":id==="O-new"?"הזדמנות חדשה":id+(x?" · "+x.name:"")};
+const pendLink=id=>/^[LO]-\d/.test(id)?`<button class="olink" type="button" data-openany="${E(id)}">${E(pendName(id))}</button>`:`<b>${E(pendName(id))}</b>`;
+function pendBar(){
+  const b=$("pendBar"),by=new Map();PENDING.forEach(p=>{const id=p.lead.split("+")[0];by.set(id,(by.get(id)||0)+1)});
+  const list=[...by].slice(0,8).map(([id,n])=>pendLink(id)+(n>1?` (${n})`:"")).join(", ")+(by.size>8?` ועוד ${by.size-8}`:"");
+  b.hidden=!by.size&&!REFUSED.length;
+  b.innerHTML=(by.size?`<div><span class="pend" style="margin-inline-start:0">ממתין לעדכון</span> נשמר ונקלט, והסוכן יעדכן בקובץ ${agentHours()?"תוך דקה-שתיים":"בימים א'–ה' בין 07:30 ל-20:00"}: ${list}</div>`:"")+
+    REFUSED.map((x,i)=>`<div class="no"><b>לא עודכן:</b> ${pendLink(x.id)} – ${E(x.why)} <button class="px" type="button" data-px="${i}" aria-label="סגירת ההודעה">×</button></div>`).join("");
+  b.querySelectorAll("[data-px]").forEach(x=>x.onclick=()=>{REFUSED.splice(+x.dataset.px,1);pendBar()});
+}
+async function pollPending(){const was=PENDING;await loadPending();if(CAN_EDIT)return true;PENDING=was;CAN_EDIT=true;EDIT_ERR="";return false}   // one failed look does not take the editing away
+function watchPending(){
+  if(PW_T||!PENDING.length||PW_N>=30)return;
+  PW_T=setTimeout(async()=>{PW_T=null;PW_N++;const was=PENDING.slice();
+    if(await pollPending()){const gone=was.filter(b=>!PENDING.some(p=>p.name===b.name));pendBar();
+      if(gone.length)setTimeout(()=>settle(gone.map(g=>({...g,id:g.lead.split("+")[0],log:(byId(g.lead.split("+")[0])||{}).log})),0),8000)}
+    watchPending()},20000);
+}
+async function settle(gone,n){   // the request left the folder: read the file, and see in the log what became of it
+  await reload();if(gone.some(g=>g.id.startsWith("O-"))&&!OPPS&&CAN_OPPS){try{OPPS=await loadOpps()}catch(_){}}
+  const later=[],ok=[];
+  for(const g of gone){const x=byId(g.id);if(!x){if(g.id==="new")ok.push(g.id);continue}
+    const last=String(x.log||"").split("\n").pop(),no=last.indexOf(NO_MARK);
+    if(x.log===g.log&&g.kind!=="note"&&n<3)later.push(g);            // taken, not written yet
+    else if(x.log!==g.log&&no>=0){if(!REFUSED.some(q=>q.id===g.id&&q.line===last))REFUSED.push({id:g.id,line:last,why:last.slice(no+NO_MARK.length)})}
+    else ok.push(g.id)}
+  if(ok.length)toast("עודכן בקובץ: "+[...new Set(ok)].map(pendName).join(", "));
+  pendBar();
+  if($("drawer").classList.contains("open")&&!$("fsave")&&gone.some(g=>g.id===CUR)&&!later.some(g=>g.id===CUR))openAny(CUR);   // an open card, never an open form
+  if(later.length)setTimeout(()=>settle(later,n+1),10000);
 }
 async function saveForm(l,isNew){
   const f=readForm(l,isNew),err=check(f,isNew||l.manual);$("ferr").textContent=err;if(err)return;
@@ -1239,7 +1280,7 @@ function syncNew(){
 async function checkNew(){
   ONEW_T=null;if(!document.body.classList.contains("v-opps")){ONEW_T=setTimeout(checkNew,20000);return}   // the leads tab is open: later
   ONEW_N++;
-  try{await loadPending();if(!CAN_EDIT)return;OPPS=await loadOpps();
+  try{if(!await pollPending())return syncNew();OPPS=await loadOpps();
     ONEW.forEach(x=>{if(!PENDING.some(p=>p.name===x.name)&&++x.gone>4)x.fail=true})}catch(_){return}   // it left the folder 80 s ago and has no row
   drawOpps();
 }
@@ -1320,7 +1361,7 @@ function openOppOdoo(o){const min=Math.round(oppGrace()/60000),no=!o.phone&&!o.e
   if(!no)$("fsave").onclick=()=>send(baseReq("opp-odoo",o.id),`נשמר: ההזדמנות תועבר לאודו בעוד ${min} דקות. עד אז אפשר לבטל בכרטיס.`,o.id);
 }
 function oppCard(id){   // 11:08 her order; 11:28: the stage is one drop-down, "לוג פעילות" at the very bottom (D-024)
-  const o=(OPPS||[]).find(x=>x.id===id); if(!o)return;
+  const o=(OPPS||[]).find(x=>x.id===id); if(!o)return; CUR=id;
   const dash="<span style='color:var(--muted)'>—</span>";
   const kv=a=>`<div class="kv">${a.map(([k,v])=>`<div>${k}</div><div>${v||dash}</div>`).join("")}</div>`;
   const lead=o.lead?(LEADS||[]).find(x=>x.id===o.lead):null;   // סוג ליד / סוג אירוע / תאריך אירוע come from the lead it came from
@@ -1464,7 +1505,7 @@ function oppForm(o,isNew=false){
     try{if(changes.length||noteNow||moreNow)await putRequest({...baseReq("opp-update",o.id),changes,...(noteNow?{reasonNote:rnote}:{}),...(moreNow?{contacts:more,contactsOld:o.more}:{})});
       if(move)await putRequest({...baseReq("opp-stage",o.id),stage:st,...(reason?{reason}:{}),...(reason&&rnote?{reasonNote:rnote}:{}),...(meet?{meeting:meet}:{}),...(tzOn?{tz:tzv}:{}),...(remq?{reminder:remq}:{})});
       else if(meet)await putRequest({...baseReq("opp-meeting",o.id),meeting:meet});
-      toast(move&&st===OPP_RETURN?"נשמר כבקשה. תוך כדקה ההזדמנות תעבור לשלב, והליד יחזור ללשונית הלידים. אז אפשר ללחוץ על \"רענן עכשיו\".":"נשמר כבקשה. השינוי ייכנס לקובץ תוך כדקה, ואז אפשר ללחוץ על \"רענן עכשיו\".");drawOpps();oppCard(o.id)}
+      toast(move&&st===OPP_RETURN?"נשמר כבקשה. תוך כדקה ההזדמנות תעבור לשלב, והליד יחזור ללשונית הלידים. המסך יתעדכן לבד.":"נשמר כבקשה. השינוי ייכנס לקובץ תוך כדקה. המסך יתעדכן לבד.");drawOpps();oppCard(o.id)}
     catch(e){$("ferr").textContent="השמירה נכשלה: "+(e.message||e);$("fsave").disabled=false}
   };
 }
@@ -1513,7 +1554,7 @@ function oppLost(o){   // 20.12 12:43: a reason first; then the row leaves the f
     if(is&&reason===o.lostWhy&&lnote===lostNote(o)){$("ferr").textContent="לא שונה כלום";return}
     $("fsave").disabled=true;
     try{await putRequest({...baseReq("opp-lost",o.id),reason,...(lnote?{reasonNote:lnote}:{})});
-      toast(is?"נשמר כבקשה. הסיבה תתעדכן בקובץ תוך כדקה, ואז אפשר ללחוץ על \"רענן עכשיו\".":"נשמר כבקשה. ההזדמנות תעבור להפסד בקובץ תוך כדקה, ואז אפשר ללחוץ על \"רענן עכשיו\".");drawOpps();oppCard(o.id)}
+      toast(is?"נשמר כבקשה. הסיבה תתעדכן בקובץ תוך כדקה. המסך יתעדכן לבד.":"נשמר כבקשה. ההזדמנות תעבור להפסד בקובץ תוך כדקה. המסך יתעדכן לבד.");drawOpps();oppCard(o.id)}
     catch(e){$("ferr").textContent="השמירה נכשלה: "+(e.message||e);$("fsave").disabled=false}
   };
 }
@@ -1551,9 +1592,9 @@ async function reload(){
   document.body.classList.add("busy");
   if(!reload.view){reload.view=true;if(CAN_OPPS&&savedOpps()){$("vtabs").hidden=false;setView(true)}}   // reloadOpps below fills it
   try{TODAY=(()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime()})();
-      [LEADS,REMS_FILE]=await Promise.all([loadLeads(),loadReminders(),loadPending()]);await mergeRems();fillSources();stamp();editState();$("gate").classList.remove("show");draw();
+      [LEADS,REMS_FILE]=await Promise.all([loadLeads(),loadReminders(),loadPending()]);await mergeRems();fillSources();stamp();editState();$("gate").classList.remove("show");draw();pendBar();PW_N=0;watchPending();
       const h=location.hash.match(/^#(L-\d{4})$/);if(h&&!reload.opened){reload.opened=true;if(!document.body.classList.contains("v-opps"))card(h[1])}
-      if(CAN_OPPS){$("vtabs").hidden=false;if(OPPS)OPPS=null;await reloadOpps()}
+      if(CAN_OPPS){$("vtabs").hidden=false;if(OPPS)OPPS=null;await reloadOpps();pendBar()}
       const ho=location.hash.match(/^#(O-\d{4})$/);if(ho&&CAN_OPPS&&!reload.openedO){reload.openedO=true;await showOpps(true);oppCard(ho[1])}}   // the reminder mail's link
   catch(e){if(!LEADS.length)gate("לא הצלחתי לטעון את הקובץ.",String(e.message||e));else $("upd").textContent="רענון נכשל: "+(e.message||e)}
   finally{document.body.classList.remove("busy")}
