@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261222-082714"></script>
-<script src="config.js?v=20261222-082714"></script>
+<script src="version.js?v=20261222-083356"></script>
+<script src="config.js?v=20261222-083356"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -1253,6 +1253,12 @@ function oppCard(id){   // 11:08 her order; 11:28: the stage is one drop-down, "
 const oNotes=o=>({notes:[...(NOTE_MAP[o.id]||[])].sort((a,b)=>b.d-a.d),remarks:o.notes});   // the journal, newest first; then the tab's "הערות"
 const OPP_EDIT=[["name","שם ההזדמנות","text"],["phone","טלפון","tel"],["email",'דוא"ל',"email"],["contact","איש קשר","text"],["town","יישוב","text"],["stage","שלב","stage"],["who","אחראי/ת","select"]];   // 11:28 א; 11:38: שלב in the form
 const OPP_RETURN="חוזר למעקב לידים";   // 21.12 12:25 / 12:33 (D-018): a move here sends the lead back to the leads (the agent's RETURN_STAGE)
+// 22.12 (אביטל): the form names the lead that will come back, found as the agent does (plan_back): the opportunity's own, else
+// the first lead with the same phone or mail, professionals included. A professional becomes "מתעניין", so it is in "לידים לעבודה"
+const BACK_TYPE="מתעניין";
+const backLead=o=>LEADS.find(l=>o.lead&&l.id===o.lead)||LEADS.find(l=>(np(o.phone)&&np(l.phone)===np(o.phone))||(String(o.email||"").trim()&&l.email.trim().toLowerCase()===String(o.email).trim().toLowerCase()));
+const backLine=o=>{const l=backLead(o);return l?`קיים כבר ליד: <b>${E(l.id)} · ${E(l.name)}</b> (${E(l.type||"ללא סוג")}, סטטוס ${E(stOf(l))})${l.id===o.lead?"":", לפי הטלפון או המייל"}. הוא יחזור ללשונית הלידים בסטטוס "${E(BACK_STATUS)}", ותיבות השלבים בו ייפתחו.${l.type===PRO?` סוג הליד ישתנה מ"${PRO}" ל"${BACK_TYPE}", והוא יופיע ב"לידים לעבודה".`:""}`:
+  `אין ליד קיים, גם לא באנשי מקצוע: ייפתח ליד חדש בסטטוס "${E(BACK_STATUS)}".`};
 const OPP_NEW_OFF=[OPP_RETURN];   // 12:26 (D-017): a new opportunity does not open straight into it
 const newRid=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return `R-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${Math.random().toString(36).slice(2,6).padEnd(4,"0")}`};
 const digits=v=>{let d=String(v||"").replace(/\D/g,"");if(d.startsWith("972"))d="0"+d.slice(3);return d};
@@ -1270,7 +1276,7 @@ function oppForm(o,isNew=false){
       `<label class="omt" hidden></label><div class="omt" hidden><label class="chk"><input type="checkbox" id="of_meet"><span>נקבעה פגישה</span></label></div>`+
       `<label for="of_mdate" class="omd" hidden>מועד הפגישה</label><div class="omd" hidden style="display:flex;gap:6px"><input id="of_mdate" type="date" style="flex:1"><input id="of_mtime" type="time" aria-label="שעת הפגישה" style="flex:1"></div>`+
       `<label for="of_tz" class="otz" hidden>ת.ז. (לא חובה)</label><div class="otz" hidden><input id="of_tz" inputmode="numeric" maxlength="12" dir="ltr" autocomplete="off" value="${E(o.tz||"")}"></div>`+
-      `<label class="obk" hidden>חזרה ללידים</label><div class="obk hint" hidden style="margin:0">${o.lead?`הליד ${E(o.lead)} יחזור ללשונית הלידים בסטטוס "${E(BACK_STATUS)}", ותיבות השלבים בו ייפתחו.`:`להזדמנות אין ליד: ייפתח ליד חדש בסטטוס "${E(BACK_STATUS)}" (אם אין כבר ליד עם אותו טלפון או מייל).`}</div>`+
+      `<label class="obk" hidden>חזרה ללידים</label><div class="obk hint" hidden style="margin:0">${backLine(o)}</div>`+
       `<label class="obk" hidden></label><div class="obk" hidden><label class="chk"><input type="checkbox" id="of_rem"><span>להוסיף תזכורת לליד (לא חובה)</span></label></div>`+
       `<label for="of_rtext" class="obr" hidden>מה לעשות</label><div class="obr" hidden><textarea id="of_rtext" maxlength="500"></textarea></div>`+
       `<label for="of_rdate" class="obr" hidden>תאריך</label><div class="obr" hidden><input id="of_rdate" type="date" min="${msYmd(TODAY)}" value="${msYmd(TODAY+DAY)}"></div>`+
