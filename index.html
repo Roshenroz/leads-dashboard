@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>דשבורד לידים</title>
-<script src="version.js?v=20261222-083356"></script>
-<script src="config.js?v=20261222-083356"></script>
+<script src="version.js?v=20261222-084011"></script>
+<script src="config.js?v=20261222-084011"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -620,7 +620,10 @@ async function loadPending(){
     CAN_EDIT=true;EDIT_ERR="";
   }catch(e){PENDING=[];CAN_EDIT=false;EDIT_ERR=/40[134]/.test(String(e.message))?"אין לך גישה לתיקיית בקשות העדכון. אפשר לצפות, אבל לא לערוך.":"לא הצלחתי לבדוק את תיקיית בקשות העדכון: "+(e.message||e)}
 }
-function editState(){const b=$("newLead");b.disabled=!CAN_EDIT;b.title=CAN_EDIT?"הוספת ליד חדש (נשמר כבקשה)":EDIT_ERR;
+// 22.12 (D-027): CAN_EDIT = can write requests; the leads also need LEADS_RO off (config leadsViewOnly)
+let LEADS_RO=false;
+const canLeads=()=>CAN_EDIT&&!LEADS_RO, leadsErr=()=>LEADS_RO?"יש לך הרשאת צפייה בלבד בלידים.":EDIT_ERR;
+function editState(){const b=$("newLead");b.disabled=!canLeads();b.title=canLeads()?"הוספת ליד חדש (נשמר כבקשה)":leadsErr();
   const o=$("newOpp");o.disabled=!CAN_EDIT;o.title=CAN_EDIT?"הוספת הזדמנות חדשה (נשמרת כבקשה)":EDIT_ERR}
 // 13.12 (אביטל, D-004 amended): moved at "כמאות - עריכת הצעה" (the most advanced ticked stage) → stays open; stages only in Odoo
 // 14.12 (אביטל, D-017): the move asks "להשאיר גם כליד לעריכה?"; its answer decides. Moved before that → the 13.12 rule.
@@ -632,7 +635,7 @@ const QUANTO_LABEL="רכש קוואנטו";   // 21.12 10:10: the lead card keep
 const movedOut=l=>l.toOdoo==="כן"||!!oppOf(l);   // 21.12: a קוואנטו move does not mark Odoo; its log line is the mark
 const KAMUT="הכנת הצעת מחיר", openMoved=l=>movedOut(l)&&(l.keepOpen===true||l.keepOpen===false?l.keepOpen:topStage(l)===STAGES.indexOf(KAMUT));
 function editBtns(l){
-  const why=!CAN_EDIT?EDIT_ERR:delState(l).s==="pending"?"ממתין למחיקה":movedOut(l)&&!openMoved(l)?(oppOf(l)?`הליד הועבר להזדמנויות (${oppOf(l)}), והעבודה עליו נמשכת שם`:"הליד הועבר לאודו, והעבודה עליו נמשכת באודו"):odooState(l).s==="pending"?"ממתין להעברה להזדמנויות":"";
+  const why=!canLeads()?leadsErr():delState(l).s==="pending"?"ממתין למחיקה":movedOut(l)&&!openMoved(l)?(oppOf(l)?`הליד הועבר להזדמנויות (${oppOf(l)}), והעבודה עליו נמשכת שם`:"הליד הועבר לאודו, והעבודה עליו נמשכת באודו"):odooState(l).s==="pending"?"ממתין להעברה להזדמנויות":"";
   return `<button class="btn" data-edit="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>עריכה</button><button class="btn ghost" data-note="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>הוספת הערה</button><button class="btn ghost" data-remind="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>הכנס תזכורת</button>`;
 }
 async function reqDetails(p){
@@ -795,7 +798,7 @@ function related(l){
     if(n&&n!=="ללא שם"&&x.name.trim()===n)why.push("שם");return why.length?{x,why}:null}).filter(Boolean);
 }
 const repeats=l=>l.log.split("\n").filter(s=>s.includes("פנייה חוזרת"));
-const lockedOf=l=>!CAN_EDIT||(l.toOdoo==="כן"&&!openMoved(l));
+const lockedOf=l=>!canLeads()||(l.toOdoo==="כן"&&!openMoved(l));
 function flagSec(l){
   const rel=related(l),rp=repeats(l),dup=l.flags.filter(f=>DUP_FLAGS.includes(f)),lock=lockedOf(l);
   const reg=l.flags.some(f=>REG_FLAGS.includes(f)),same=l.flags.some(f=>SAME_FLAGS.includes(f));
@@ -856,7 +859,7 @@ function remFilter(l){
 function remSec(l){
   const os=openRems(l),done=REMS.filter(r=>r.lead===l.id&&r.status!=="פתוחה");
   if(!os.length&&!done.length)return "";
-  const can=CAN_EDIT;
+  const can=String(l.id).startsWith("O-")?CAN_EDIT:canLeads();
   return `<div class="sec"><h4>תזכורות</h4>${os.map(r=>`<div class="remitem">${remBadge(r)}${r.pending?'<span class="pend">ממתין</span>':""} ${E(r.text)}
     <div class="meta">למי: ${E(r.to.join(", "))}${r.email?" · מייל":""}${r.by?" · נוצר ע\"י "+E(r.by):""}</div>
     ${can?`<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost" data-remdone="${E(l.id)}|${E(r.id)}" style="padding:2px 10px">בוצע</button><button class="btn ghost" data-remsnooze="${E(l.id)}|${E(r.id)}" style="padding:2px 10px">דחייה</button><button class="btn ghost" data-remedit="${E(l.id)}|${E(r.id)}" style="padding:2px 10px">עריכה</button><button class="btn ghost" data-remcancel="${E(l.id)}|${E(r.id)}" style="padding:2px 10px">ביטול</button></div>`:""}</div>`).join("")}
@@ -962,7 +965,8 @@ async function sha256(t){const b=await crypto.subtle.digest("SHA-256",new TextEn
 async function moveRights(acc){try{const m=C.odooMove||{};CAN_MOVE=!!(m.everyone||(m.usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase())))}catch(_){CAN_MOVE=false}
   try{CAN_DELETE=((C.deleteLead||{}).usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase()))}catch(_){CAN_DELETE=false}
   try{const c=C.coldLeads||{};CAN_COLD=!!(c.everyone||(c.usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase())))}catch(_){CAN_COLD=false}
-  try{CAN_OPPS=((C.opportunities||{}).usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase()))}catch(_){CAN_OPPS=false}}
+  try{CAN_OPPS=((C.opportunities||{}).usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase()))}catch(_){CAN_OPPS=false}
+  try{LEADS_RO=((C.leadsViewOnly||{}).usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase()))}catch(_){LEADS_RO=true}}
 /* ---------- delete a lead (D-014): only אביטל, דלית and מיטל (14.12); the agent moves it to "לידים שנמחקו" after 5 minutes ---------- */
 function delState(l){
   const rq=PENDING.filter(p=>p.lead===l.id&&(p.kind==="delete"||p.kind==="delete-cancel")).sort((a,b)=>a.at-b.at),last=rq[rq.length-1];
@@ -972,8 +976,8 @@ function delSec(l){
   const st=delState(l),grace=(C.deleteLead&&C.deleteLead.graceMinutes)||5;
   if(st.s==="pending"){const until=new Date(st.at+grace*60000);
     return `<div class="sec"><h4>מחיקה</h4><div class="hint">ממתין למחיקה – אפשר לבטל עד ${tm(until.getTime())}${st.by?` · ${E(st.by)}`:""}</div>`+
-      (CAN_DELETE&&Date.now()<until.getTime()?`<button class="btn ghost" data-delcancel="${E(l.id)}" style="margin-top:6px">ביטול מחיקה</button>`:"")+`</div>`}
-  return CAN_DELETE&&CAN_EDIT?`<div class="sec"><button class="btn ghost danger" data-del="${E(l.id)}">מחיקת ליד</button></div>`:"";
+      (CAN_DELETE&&canLeads()&&Date.now()<until.getTime()?`<button class="btn ghost" data-delcancel="${E(l.id)}" style="margin-top:6px">ביטול מחיקה</button>`:"")+`</div>`}
+  return CAN_DELETE&&canLeads()?`<div class="sec"><button class="btn ghost danger" data-del="${E(l.id)}">מחיקת ליד</button></div>`:"";
 }
 function openDelete(l){
   const grace=(C.deleteLead&&C.deleteLead.graceMinutes)||5;
@@ -1016,8 +1020,8 @@ function odooSec(l){
   if(st.s==="marked")return `<div class="hint" style="margin-top:6px">סומן להעברה. ממתין לפתיחה באודו.${openMoved(l)?" הליד נשאר פתוח לעריכה כאן.":""}</div>`;
   if(st.s==="pending"){const until=new Date(st.at+grace*60000);
     return `<div class="hint" style="margin-top:6px">ממתין להעברה להזדמנויות – אפשר לבטל עד ${tm(until.getTime())}${st.by?` · ${E(st.by)}`:""}</div>`+
-      (CAN_MOVE&&Date.now()<until.getTime()?`<button class="btn ghost" data-odoocancel="${E(l.id)}" style="margin-top:6px">ביטול העברה</button>`:"")}
-  return CAN_MOVE&&CAN_EDIT?`<button class="btn" data-odoo="${E(l.id)}" style="margin-top:6px">העבר להזדמנויות</button>`:"";
+      (CAN_MOVE&&canLeads()&&Date.now()<until.getTime()?`<button class="btn ghost" data-odoocancel="${E(l.id)}" style="margin-top:6px">ביטול העברה</button>`:"")}
+  return CAN_MOVE&&canLeads()?`<button class="btn" data-odoo="${E(l.id)}" style="margin-top:6px">העבר להזדמנויות</button>`:"";
 }
 function openOdoo(l){
   const grace=(C.odooMove&&C.odooMove.graceMinutes)||5,noContact=!l.phone&&!l.email,fs=oppMove(l),stop=noContact?"אין טלפון ואין מייל: אי אפשר להעביר.":fs.err;

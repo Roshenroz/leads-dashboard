@@ -31,8 +31,14 @@ window.LEADS_CONFIG = {
   // D-018 (אביטל 14.12 12:18): the "לידים קרים" row was shown only to her while she tried it. 20.12 08:53: shown to everyone.
   // usersSha256 (SHA-256 of the lower-case sign-in) is for limiting it again.
   coldLeads: { everyone: true, usersSha256: ["85b10da97ff14e227337f8e8f93ae9f6328d44d2a10691ebb7f08359b50350d1"] },
-  // D-021 (אביטל 17.12 10:46): the "הזדמנויות" tab (odoo-opportunities D-008) is shown only to her while it is built. Same hash.
-  opportunities: { usersSha256: ["85b10da97ff14e227337f8e8f93ae9f6328d44d2a10691ebb7f08359b50350d1"], sheet: "הזדמנויות" },
+  // D-021 (אביטל 17.12 10:46): who sees the "הזדמנויות" tab (odoo-opportunities D-008). Only her until 22.12 08:37 (D-027):
+  // + יעל (edits it) and איתי (views it: no write access to the request folder). Same hashes.
+  opportunities: { usersSha256: ["85b10da97ff14e227337f8e8f93ae9f6328d44d2a10691ebb7f08359b50350d1",
+                                 "ccdd2248bbe266d4468d4cb1156f09ee46e3d0a3394fabf062d3d3a765b8c73a",
+                                 "6c9209893e837d2dd189ba549d6c917171292e92ee41f0f1c96ffe912fbe4d10"], sheet: "הזדמנויות" },
+  // D-027 (22.12 08:37): these sign-ins only read the leads, though they can write requests (for the opportunities).
+  // The agent checks it too (LEADS_VIEW_ONLY).
+  leadsViewOnly: { usersSha256: ["ccdd2248bbe266d4468d4cb1156f09ee46e3d0a3394fabf062d3d3a765b8c73a"] },
   // Reminders (D-010, אביטל 06.12). people: who can get a reminder; sha = SHA-256 of the lower-case sign-in, so the
   // dashboard knows "me" without publishing addresses. The agent keeps the same map (with the addresses) on the server.
   reminders: {
