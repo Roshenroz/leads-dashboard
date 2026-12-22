@@ -42,9 +42,9 @@ window.LEADS_CONFIG = {
                    editSha256: ["85b10da97ff14e227337f8e8f93ae9f6328d44d2a10691ebb7f08359b50350d1",
                                 "ccdd2248bbe266d4468d4cb1156f09ee46e3d0a3394fabf062d3d3a765b8c73a",
                                 "1ce6de52d64fdc445441c4c5a08b2f0e4394461106333f6f76cc587be0e93454"], sheet: "הזדמנויות" },
-  // D-027 (22.12 08:37): these sign-ins only read the leads, though they can write requests (for the opportunities).
-  // The agent checks it too (LEADS_VIEW_ONLY).
-  leadsViewOnly: { usersSha256: ["ccdd2248bbe266d4468d4cb1156f09ee46e3d0a3394fabf062d3d3a765b8c73a"] },
+  // D-027 (22.12 08:37): sign-ins listed here only read the leads, though they can write requests (for the opportunities).
+  // The agent checks it too (LEADS_VIEW_ONLY). יעל was here until 10:04, when she got edit on the leads: nobody now.
+  leadsViewOnly: { usersSha256: [] },
   // Reminders (D-010, אביטל 06.12). people: who can get a reminder; sha = SHA-256 of the lower-case sign-in, so the
   // dashboard knows "me" without publishing addresses. The agent keeps the same map (with the addresses) on the server.
   reminders: {
