@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261222-105802"></script>
-<script src="config.js?v=20261222-105802"></script>
+<script src="version.js?v=20261222-110316"></script>
+<script src="config.js?v=20261222-110316"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -17,7 +17,7 @@
   --line:#e1e8ed; --axis:#c3ced6; --bar:#5b8ab4; --bar-sel:#2e6390; --bar-dim:#cfdce7; --hover:#eef4f7;
   --mint:#2c8a74; --mint-ink:#ffffff; --mint-soft:#dcf2eb; --blue-soft:#e3eef7;
   --warn:#9a5800; --warn-bg:#fff4df; --chip:#e9eff3; --focus:#2e6390;
-  --late:#b3261e; --late-bg:#fde7e5; --late-ink:#ffffff;
+  --late:#b3261e; --late-bg:#fde7e5; --late-ink:#ffffff; --back:#c2500a; --back-ink:#ffffff;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -25,7 +25,7 @@
     --line:#26333d; --axis:#3a4a56; --bar:#7fb0d6; --bar-sel:#b5d5ee; --bar-dim:#34495a; --hover:#22303a;
     --mint:#5cc8a8; --mint-ink:#10201b; --mint-soft:#1d3a33; --blue-soft:#1e3242;
     --warn:#f2b250; --warn-bg:#3a2c12; --chip:#24323c; --focus:#b5d5ee;
-    --late:#ff8a80; --late-bg:#3d1d1b; --late-ink:#2a0f0d;
+    --late:#ff8a80; --late-bg:#3d1d1b; --late-ink:#2a0f0d; --back:#ffa94d; --back-ink:#2a1804;
   }
 }
 :root[data-theme="dark"]{
@@ -33,7 +33,7 @@
   --line:#26333d; --axis:#3a4a56; --bar:#7fb0d6; --bar-sel:#b5d5ee; --bar-dim:#34495a; --hover:#22303a;
   --mint:#5cc8a8; --mint-ink:#10201b; --mint-soft:#1d3a33; --blue-soft:#1e3242;
   --warn:#f2b250; --warn-bg:#3a2c12; --chip:#24323c; --focus:#b5d5ee;
-  --late:#ff8a80; --late-bg:#3d1d1b; --late-ink:#2a0f0d;
+  --late:#ff8a80; --late-bg:#3d1d1b; --late-ink:#2a0f0d; --back:#ffa94d; --back-ink:#2a1804;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",Arial,sans-serif}
@@ -49,6 +49,7 @@ h1{font-size:22px;margin:0;letter-spacing:.2px}
 .btn.reset:hover{background:var(--hover)}
 .fend{margin-inline-start:auto;display:flex;align-items:flex-end;gap:8px}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.back{background:var(--back);border-color:var(--back);color:var(--back-ink)}   /* 22.12 11:02: "החזרה לתהליך" stands out */
 .btn.danger{background:var(--late);border-color:var(--late);color:var(--late-ink)} .btn.ghost.danger{background:transparent;color:var(--late);border-color:var(--late)}
 .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:14px}
 .filters label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
@@ -1298,7 +1299,7 @@ function oppCard(id){   // 11:08 her order; 11:28: the stage is one drop-down, "
     (why?"":` <button class="btn ghost" id="oMeet" style="padding:2px 10px;margin-inline-start:6px">${mt?"שינוי מועד":"קביעת מועד"}</button>`)]]:[];
   $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${E(o.name)}</h3>
   <div style="color:var(--muted);font-size:13px">${E(o.id)} · ${E(o.funnel)} · ${E(o.stage)}</div>
-  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="oEdit" ${why?`disabled title="${E(why)}"`:""}>עריכה</button><button class="btn ghost" data-note="${E(o.id)}" ${why?`disabled title="${E(why)}"`:""}>הוספת הערה</button><button class="btn ghost" data-remind="${E(o.id)}" ${why?`disabled title="${E(why)}"`:""}>הכנס תזכורת</button>${o.stage===OPP_LOST?`<button class="btn ghost" id="oBack" ${why?`disabled title="${E(why)}"`:""}>החזרה לתהליך</button>`:`<button class="btn danger" id="oLost" ${why?`disabled title="${E(why)}"`:""}>הפסד</button>`}</div>
+  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="oEdit" ${why?`disabled title="${E(why)}"`:""}>עריכה</button><button class="btn ghost" data-note="${E(o.id)}" ${why?`disabled title="${E(why)}"`:""}>הוספת הערה</button><button class="btn ghost" data-remind="${E(o.id)}" ${why?`disabled title="${E(why)}"`:""}>הכנס תזכורת</button>${o.stage===OPP_LOST?`<button class="btn back" id="oBack" ${why?`disabled title="${E(why)}"`:""}>החזרה לתהליך</button>`:`<button class="btn danger" id="oLost" ${why?`disabled title="${E(why)}"`:""}>הפסד</button>`}</div>
   ${pend.length?`<div class="sec"><h4>בקשות שממתינות לעדכון</h4>${pend.map(q=>`<div class="req" data-req="${E(q.name)}"><b>ממתין</b> · ${fd(q.at)} ${tm(q.at)} · ${E(q.by)}</div>`).join("")}</div>`:""}
   <div class="sec"><h4>פרטי קשר</h4>${kv([["טלפון",o.phone?`<span dir="ltr">${E(o.phone)}</span>`:""],["ת.ז.",o.tz?`<span dir="ltr">${E(o.tz)}</span>`:""],['דוא"ל',E(o.email)],["איש קשר",E(o.contact)],["יישוב",E(o.town)]])}</div>
   <div class="sec"><h4>שלב</h4>${kv([["שלב",E(o.stage)],...mtRow,...(o.stage===OPP_LOST?[["סיבת הפסד",E(o.lostWhy)]]:[]),...(o.reason||OPP_REASONS[o.stage]?[["סיבה/איפה עומד",E(o.reason)]]:[]),["פאנל",E(o.funnel)],["אחראי/ת",E(o.who)],["תאריך כניסה לשלב",o.since?fd(o.since):""],["ימים בשלב",o.days!=null?String(o.days):""]])}</div>
