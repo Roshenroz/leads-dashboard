@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261222-123440"></script>
-<script src="config.js?v=20261222-123440"></script>
+<script src="version.js?v=20261222-123705"></script>
+<script src="config.js?v=20261222-123705"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -197,7 +197,7 @@ button.seg:focus-visible{outline:3px solid var(--focus);outline-offset:-6px}
 #oTableCard{margin-top:12px} #oTableCard .tablehead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 table.opps th{cursor:default} table.opps tbody tr{cursor:pointer}   /* 11:00: a row opens its card */
 .osel.ostage table.opps .ost{display:none}
-.fnd{margin:6px 0} .fnd .olink{font-weight:600} .fh4{font-size:12px;font-weight:600;color:var(--warn);margin-top:8px} .fok{font-size:13px;color:var(--mint);font-weight:600;margin-top:6px}
+.vm{color:var(--mint);font-weight:700;font-size:17px;line-height:1} .fnd{margin:6px 0} .fnd .olink{font-weight:600} .fh4{font-size:12px;font-weight:600;color:var(--warn);margin-top:8px} .fok{font-size:13px;color:var(--mint);font-weight:600;margin-top:6px}
 .pendbar{position:sticky;top:0;z-index:6;background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:13px;line-height:1.7}
 .pendbar .olink{color:var(--ink);font-weight:600} .pendbar .no{color:var(--late)} .pendbar button.px{border:0;background:none;color:inherit;cursor:pointer;font-size:15px;padding:0 4px}
 .more{margin:4px 0} .more summary{cursor:pointer;font-weight:600} .more .kv{margin:4px 14px 8px}
@@ -1256,6 +1256,8 @@ const meetings=o=>{let m=null;const past=[],stOfLine=t=>OPP_BOXES.flatMap(f=>f.s
   return {cur:m,past}};
 const meetingOf=o=>meetings(o).cur;
 const meetingSet=o=>!!meetingOf(o);
+// 22.12 12:35 (אביטל): in the table, "פגישה" instead of "אחראי/ת" – a mark for one with a meeting set at its stage; the date is in the tip and the card
+const meetMark=m=>m?`<span class="vm" role="img" aria-label="נקבעה פגישה ${E(m.text)}" data-tip="נקבעה פגישה: ${E(m.text)}">✓</span>`:"";
 // 21.12 10:48 / 10:55: the optional detail under the reason lives only in the log – the last line with REASON_LABEL
 // ("; פירוט: …" at its end; a reason line without it means no detail) – and is shown in the "משא ומתן" tile
 const reasonNote=o=>{const ls=String(o.log||"").split("\n").filter(l=>l.includes("סיבה/איפה עומד"));const l=ls[ls.length-1]||"",k=l.indexOf("; פירוט: ");return k<0?"":l.slice(k+9).trim()};
@@ -1286,7 +1288,7 @@ async function checkNew(){
 }
 const newAsOpp=x=>{const f=(x.req||{}).fields||{};return {id:"",name:f["שם ההזדמנות"]||"הזדמנות חדשה",phone:f["טלפון"],email:f['דוא"ל'],contact:f["איש קשר"],town:f["יישוב"],who:f["אחראי/ת"],stage:(x.req||{}).stage||""}};
 function newRows(){return ONEW.map(x=>[x,newAsOpp(x)]).filter(([,o])=>oHit(o)).map(([x,o])=>{const b=OPP_BOXES.find(f=>f.stages.includes(o.stage));
-  return `<tr class="onew" data-f="${b?E(b.key+"|"+o.stage):""}"><td class="nm" style="max-width:260px">${E(o.name)} <span class="pend">${x.fail?"לא נוספה":"ממתין"}</span><div class="hint" style="margin:0">${x.fail?"הסוכן לא הוסיף אותה לקובץ. כדאי לרענן ולבדוק, ואם היא לא מופיעה להזין שוב.":`בטיפול, נשמרה ב-${tm(x.p.at)}${x.p.by?" ע\"י "+E(x.p.by):""}`}</div></td><td>${E(o.town||"")||"—"}</td><td>${b?`<span class="fpill">${E(b.name)}</span>`:"—"}</td><td class="ost">${o.stage?`<span class="pill">${E(o.stage)}</span>`:"—"}</td><td>${E(o.who||"")||"—"}</td><td class="ctr">—</td></tr>`}).join("")}
+  return `<tr class="onew" data-f="${b?E(b.key+"|"+o.stage):""}"><td class="nm" style="max-width:260px">${E(o.name)} <span class="pend">${x.fail?"לא נוספה":"ממתין"}</span><div class="hint" style="margin:0">${x.fail?"הסוכן לא הוסיף אותה לקובץ. כדאי לרענן ולבדוק, ואם היא לא מופיעה להזין שוב.":`בטיפול, נשמרה ב-${tm(x.p.at)}${x.p.by?" ע\"י "+E(x.p.by):""}`}</div></td><td>${E(o.town||"")||"—"}</td><td>${b?`<span class="fpill">${E(b.name)}</span>`:"—"}</td><td class="ost">${o.stage?`<span class="pill">${E(o.stage)}</span>`:"—"}</td><td class="ctr">${meetMark(x.req&&x.req.meeting&&x.req.meeting.date?{text:dmy(x.req.meeting.date)+" "+(x.req.meeting.time||"")}:null)}</td><td class="ctr">—</td></tr>`}).join("")}
 function drawTiles(){
   OFILT={};
   const inSt=st=>OPPS.filter(oHit).filter(o=>o.stage===st&&st!==OPP_LOST);
@@ -1328,9 +1330,9 @@ function drawOpps(){
     const title=total?`<button class="fbtn" type="button" data-f="${f.key}|" data-l="פאנל ${E(f.name)}" aria-pressed="false">${E(f.name)}</button>`:E(f.name);
     return `<section class="card fcard${f.key===OPP_QUANTO.key?" fsmall":""}" aria-label="פאנל ${E(f.name)}"><div class="fh"><div><h2>${title}</h2><div class="mk fbig"><span class="num">${total}</span><span class="lbl">הזדמנויות פתוחות</span><span class="badge">${f.stages.length} שלבים</span></div></div><span class="hint">${f.stages.length} שלבים · ${total} הזדמנויות פתוחות</span></div><div class="pipe" style="--n:${f.stages.length}">${segs}</div></section>`}).join("");
   placed.sort((a,b)=>{const x=ord[a.f],y=ord[b.f];return x[0]-y[0]||x[1]-y[1]||(b.days??-1)-(a.days??-1)});
-  $("oTbl").innerHTML=`<thead><tr><th>שם ההזדמנות</th><th>יישוב</th><th>פאנל</th><th class="ost">שלב בפאנל</th><th>אחראי/ת</th><th class="ctr">ימים בשלב</th></tr></thead><tbody>`+newRows()+
-    placed.map(o=>`<tr data-f="${E(o.f)}" data-id="${E(o.id)}" title="${E(o.id)}" tabindex="0"><td class="nm" style="max-width:260px">${E(o.name)}${pendingFor(o.id).length?' <span class="pill" title="יש בקשה שממתינה לעדכון בקובץ">ממתין</span>':""}</td><td>${E(o.town)||"—"}</td><td><span class="fpill">${E(o.funnel)}</span></td><td class="ost"><span class="pill">${E(o.stage)}</span></td><td>${E(o.who)||"—"}</td><td class="ctr">${o.days??"—"}</td></tr>`).join("")+
-    lost.map(o=>`<tr class="olost" data-f="lost|" data-id="${E(o.id)}" title="${E(o.id)}" tabindex="0"><td class="nm" style="max-width:260px">${E(o.name)}${pendingFor(o.id).length?' <span class="pill" title="יש בקשה שממתינה לעדכון בקובץ">ממתין</span>':""}</td><td>${E(o.town)||"—"}</td><td><span class="fpill">${E(o.funnel)}</span></td><td class="ost"><span class="pill">${E(OPP_LOST)}</span></td><td>${E(o.who)||"—"}</td><td class="ctr">${o.days??"—"}</td></tr>`).join("")+"</tbody>";
+  $("oTbl").innerHTML=`<thead><tr><th>שם ההזדמנות</th><th>יישוב</th><th>פאנל</th><th class="ost">שלב בפאנל</th><th class="ctr">פגישה</th><th class="ctr">ימים בשלב</th></tr></thead><tbody>`+newRows()+
+    placed.map(o=>`<tr data-f="${E(o.f)}" data-id="${E(o.id)}" title="${E(o.id)}" tabindex="0"><td class="nm" style="max-width:260px">${E(o.name)}${pendingFor(o.id).length?' <span class="pill" title="יש בקשה שממתינה לעדכון בקובץ">ממתין</span>':""}</td><td>${E(o.town)||"—"}</td><td><span class="fpill">${E(o.funnel)}</span></td><td class="ost"><span class="pill">${E(o.stage)}</span></td><td class="ctr">${meetMark(meetingOf(o))}</td><td class="ctr">${o.days??"—"}</td></tr>`).join("")+
+    lost.map(o=>`<tr class="olost" data-f="lost|" data-id="${E(o.id)}" title="${E(o.id)}" tabindex="0"><td class="nm" style="max-width:260px">${E(o.name)}${pendingFor(o.id).length?' <span class="pill" title="יש בקשה שממתינה לעדכון בקובץ">ממתין</span>':""}</td><td>${E(o.town)||"—"}</td><td><span class="fpill">${E(o.funnel)}</span></td><td class="ost"><span class="pill">${E(OPP_LOST)}</span></td><td class="ctr">${meetMark(meetingOf(o))}</td><td class="ctr">${o.days??"—"}</td></tr>`).join("")+"</tbody>";
   const now=new Date(), hm=`${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
   const wait=ONEW.filter(x=>!x.fail), npo=wait.length;   // 21.12 12:26 (D-017), like "ליד חדש ממתין להוספה"; 22.12: with the name
   $("oFound").textContent=OQ?`${placed.length+out.length?"נמצאו "+(placed.length+out.length):"לא נמצאו הזדמנויות פתוחות"}`+(lost.length?` · בהפסד: ${lost.map(o=>o.id).join(", ")}`:""):"";
