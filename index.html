@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261222-122056"></script>
-<script src="config.js?v=20261222-122056"></script>
+<script src="version.js?v=20261222-122424"></script>
+<script src="config.js?v=20261222-122424"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -1172,7 +1172,7 @@ const OPP_QUANTO={key:"quanto",name:"קוואנטו",stages:["רכש קוואנ�
 const OPP_BOXES=[...OPP_FUNNELS,OPP_QUANTO];
 const OPP_REASONS={"משא ומתן":["בודק הצעות נוספות","כספי","משפטי","בודק ממליצים"]};   // 12:09 / 12:19: "א" → "בודק הצעות נוספות"; 21.12 10:48: ב–ד → כספי, משפטי
 const OPP_LOST_REASONS=["בחר קבלן אחר","כספי","נעלם","לא רלוונטי"];   // 22.12 12:07 (אביטל): with an optional short text, as in "משא ומתן"
-const lostNote=o=>{const l=String(o.log||"").split("\n").filter(x=>x.includes("– הועבר להפסד ")).pop()||"",k=l.indexOf("; פירוט: ");return k<0?"":l.slice(k+9).trim()};
+const lostNote=o=>{const l=String(o.log||"").split("\n").filter(x=>x.includes("– הועבר להפסד ")||x.includes("– עודכנה סיבת הפסד ")).pop()||"",k=l.indexOf("; פירוט: ");return k<0?"":l.slice(k+9).trim()};
 const OPP_LOST="הפסד";   // 20.12 12:43: the "הפסד" button; such rows stay in the file and are not shown (the agent checks the same name)
 // "ת.ז." (odoo-opportunities D-015): a fixed optional row, in the card and in the form, at any stage (22.12 10:48; until then only at the agreement stages)
 const validTz=v=>{if(!/^\d{5,9}$/.test(v))return false;const d=v.padStart(9,"0");let t=0;for(let i=0;i<9;i++){let x=+d[i]*(1+i%2);t+=x>9?x-9:x}return t%10===0};
@@ -1335,7 +1335,7 @@ function oppCard(id){   // 11:08 her order; 11:28: the stage is one drop-down, "
   ${oppOdooLine(o)}
   ${pend.length?`<div class="sec"><h4>בקשות שממתינות לעדכון</h4>${pend.map(q=>`<div class="req" data-req="${E(q.name)}"><b>ממתין</b> · ${fd(q.at)} ${tm(q.at)} · ${E(q.by)}</div>`).join("")}</div>`:""}
   <div class="sec"><h4>פרטי קשר</h4>${kv([["טלפון",o.phone?`<span dir="ltr">${E(o.phone)}</span>`:""],["ת.ז.",o.tz?`<span dir="ltr">${E(o.tz)}</span>`:""],['דוא"ל',E(o.email)],["איש קשר",E(o.contact)],["יישוב",E(o.town)]])}</div>
-  <div class="sec"><h4>שלב</h4>${kv([["שלב",E(o.stage)],...mtRow,...(o.stage===OPP_LOST?[["סיבת הפסד",E(o.lostWhy)],...(lostNote(o)?[["פירוט",E(lostNote(o))]]:[])]:[]),...(o.reason||OPP_REASONS[o.stage]?[["סיבה/איפה עומד",E(o.reason)]]:[]),["פאנל",E(o.funnel)],["אחראי/ת",E(o.who)],["תאריך כניסה לשלב",o.since?fd(o.since):""],["ימים בשלב",o.days!=null?String(o.days):""]])}</div>
+  <div class="sec"><h4>שלב</h4>${kv([["שלב",E(o.stage)],...mtRow,...(o.stage===OPP_LOST?[["סיבת הפסד",(E(o.lostWhy)||"—")+(why?"":` <button class="btn ghost" id="oWhy" style="padding:2px 10px;margin-inline-start:6px">${OPP_LOST_REASONS.includes(o.lostWhy)?"שינוי סיבה":"בחירת סיבה"}</button>`)],...(lostNote(o)?[["פירוט",E(lostNote(o))]]:[])]:[]),...(o.reason||OPP_REASONS[o.stage]?[["סיבה/איפה עומד",E(o.reason)]]:[]),["פאנל",E(o.funnel)],["אחראי/ת",E(o.who)],["תאריך כניסה לשלב",o.since?fd(o.since):""],["ימים בשלב",o.days!=null?String(o.days):""]])}</div>
   <div class="sec"><h4>הערות</h4>${notesHtml(oNotes(o))}</div>
   ${o.more&&o.more.length?`<div class="sec"><h4>אנשי קשר נוספים</h4>${o.more.map(c=>`<details class="more"><summary>${E(c.name||"ללא שם")}</summary>${kv([["נייד",c.phone?`<span dir="ltr">${E(c.phone)}</span>`:""],["ת.ז.",c.tz?`<span dir="ltr">${E(c.tz)}</span>`:""],['דוא"ל',E(c.email)]])}</details>`).join("")}</div>`:""}
   ${remSec(o)}
@@ -1347,6 +1347,7 @@ function oppCard(id){   // 11:08 her order; 11:28: the stage is one drop-down, "
   if($("oLost"))$("oLost").onclick=()=>oppLost(o);
   if($("oOdoo"))$("oOdoo").onclick=()=>openOppOdoo(o);
   if($("oOdooX"))$("oOdooX").onclick=()=>send(baseReq("opp-odoo-cancel",o.id),"ההעברה לאודו בוטלה.",o.id);
+  if($("oWhy"))$("oWhy").onclick=()=>oppLost(o);
   if($("oBack"))$("oBack").onclick=()=>{oppForm(o);const st=lostFrom(o);if(st){$("of_stage").value=st;$("of_stage").onchange()}   // 22.12 10:53: back to the stage it left, or another one
     $("ferr").insertAdjacentHTML("beforebegin",`<div class="hint">${st?`נבחר השלב שבו הייתה לפני ההפסד: ${E(st)}. אפשר לבחור שלב אחר.`:"בחרי את השלב שאליו היא חוזרת."} "שמור" מחזיר אותה לתהליך.</div>`);$("of_stage").focus()};
   if($("oMeet"))$("oMeet").onclick=()=>{oppForm(o);if(!mt){$("of_meet").checked=true;$("of_meet").onchange()}$("of_mdate").focus()};
@@ -1497,20 +1498,22 @@ async function oppNewSave(){   // 21.12 12:26 (D-017): the agent checks all of t
   catch(e){err("השמירה נכשלה: "+(e.message||e));$("fsave").disabled=false}
 }
 
-function oppLost(o){   // 20.12 12:43: a free-text reason first; then the row leaves the funnels and stays in the file
-  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>העברה להפסד: ${E(o.name)}</h3>
+function oppLost(o){   // 20.12 12:43: a reason first; then the row leaves the funnels and stays in the file. 22.12 12:22: for one already lost – only the reason
+  const is=o.stage===OPP_LOST,known=OPP_LOST_REASONS.includes(o.lostWhy),was=is?(known?lostNote(o):lostNote(o)||o.lostWhy):"";   // a free text from before the list becomes the short text, so it is not lost
+  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${is?"סיבת הפסד":"העברה להפסד"}: ${E(o.name)}</h3>
   <div style="color:var(--muted);font-size:13px">${E(o.id)} · ${E(o.funnel)} · ${E(o.stage)}</div>
-  <div class="sec"><p style="margin:0 0 10px">ההזדמנות תוסר מהפאנלים, מהטבלה ומהקוביות. השורה שלה נשארת בקובץ, עם הסיבה.</p>
-  <div class="form"><label for="of_lost">סיבת ההפסד</label><div><select id="of_lost" required aria-required="true"><option value=""></option>${OPP_LOST_REASONS.map(x=>`<option>${E(x)}</option>`).join("")}</select></div>
-  <label for="of_lnote">פירוט (לא חובה)</label><div><input id="of_lnote" maxlength="300" placeholder="טקסט קצר. מוצג בקובייה &quot;${E(OPP_LOST)}&quot;"></div></div></div>
-  <div class="ferr" id="ferr"></div><div class="bar"><button class="btn danger" id="fsave">העבר להפסד</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
+  <div class="sec"><p style="margin:0 0 10px">${is?"ההזדמנות נשארת בהפסד. משתנה רק הסיבה.":`ההזדמנות תעבור לקובייה "${E(OPP_LOST)}", ותרד מהפאנלים ומהספירה. אפשר להחזיר אותה משם לתהליך.`}</p>
+  <div class="form"><label for="of_lost">סיבת ההפסד</label><div><select id="of_lost" required aria-required="true"><option value=""></option>${OPP_LOST_REASONS.map(x=>`<option ${is&&x===o.lostWhy?"selected":""}>${E(x)}</option>`).join("")}</select></div>
+  <label for="of_lnote">פירוט (לא חובה)</label><div><input id="of_lnote" maxlength="300" value="${E(was.slice(0,300))}" placeholder="טקסט קצר. מוצג בקובייה &quot;${E(OPP_LOST)}&quot;"></div></div></div>
+  <div class="ferr" id="ferr"></div><div class="bar"><button class="btn ${is?"":"danger"}" id="fsave">${is?"שמור":"העבר להפסד"}</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
   $("of_lost").focus(); $("fcancel").onclick=()=>oppCard(o.id); $("of_lost").onchange=()=>$("ferr").textContent="";
   $("fsave").onclick=async()=>{
     const reason=$("of_lost").value,lnote=$("of_lnote").value.replace(/\s+/g," ").trim();
     if(!reason){$("ferr").textContent="בחרי סיבת הפסד";$("of_lost").focus();return}
+    if(is&&reason===o.lostWhy&&lnote===lostNote(o)){$("ferr").textContent="לא שונה כלום";return}
     $("fsave").disabled=true;
     try{await putRequest({...baseReq("opp-lost",o.id),reason,...(lnote?{reasonNote:lnote}:{})});
-      toast("נשמר כבקשה. ההזדמנות תעבור להפסד בקובץ תוך כדקה, ואז היא תוסר מהדשבורד.");drawOpps();oppCard(o.id)}
+      toast(is?"נשמר כבקשה. הסיבה תתעדכן בקובץ תוך כדקה, ואז אפשר ללחוץ על \"רענן עכשיו\".":"נשמר כבקשה. ההזדמנות תעבור להפסד בקובץ תוך כדקה, ואז אפשר ללחוץ על \"רענן עכשיו\".");drawOpps();oppCard(o.id)}
     catch(e){$("ferr").textContent="השמירה נכשלה: "+(e.message||e);$("fsave").disabled=false}
   };
 }
