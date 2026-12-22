@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261222-115202"></script>
-<script src="config.js?v=20261222-115202"></script>
+<script src="version.js?v=20261222-121125"></script>
+<script src="config.js?v=20261222-121125"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -633,7 +633,7 @@ async function loadPending(){
   }catch(e){PENDING=[];CAN_EDIT=false;EDIT_ERR=/40[134]/.test(String(e.message))?"אין לך גישה לתיקיית בקשות העדכון. אפשר לצפות, אבל לא לערוך.":"לא הצלחתי לבדוק את תיקיית בקשות העדכון: "+(e.message||e)}
 }
 // 22.12 (D-027): CAN_EDIT = can write requests; the leads also need LEADS_RO off (config leadsViewOnly)
-let LEADS_RO=false, OPP_CAN=false;   // 09:40: OPP_CAN = in opportunities.editSha256
+let LEADS_RO=false, OPP_CAN=false, OPP_ODOO=false;   // 09:40: OPP_CAN = in opportunities.editSha256
 const canOpps=()=>CAN_EDIT&&OPP_CAN, oppsErr=()=>OPP_CAN?EDIT_ERR:"יש לך הרשאת צפייה בלבד בהזדמנויות.";
 const canLeads=()=>CAN_EDIT&&!LEADS_RO, leadsErr=()=>LEADS_RO?"יש לך הרשאת צפייה בלבד בלידים.":EDIT_ERR;
 function editState(){const b=$("newLead");b.disabled=!canLeads();b.title=canLeads()?"הוספת ליד חדש (נשמר כבקשה)":leadsErr();
@@ -667,6 +667,8 @@ function describe(r){
   if(r.kind==="reminder-edit")return `עריכת תזכורת: ${E(dmy(r.date))}${r.time?" "+E(r.time):""} · ${E(r.text)}`;
   if(r.kind==="odoo-cancel")return "ביטול העברה להזדמנויות";
   if(r.kind==="opp-meeting")return `נקבעה פגישה: ${E(dmy(r.meeting&&r.meeting.date))} ${E(r.meeting&&r.meeting.time||"")}`;
+  if(r.kind==="opp-odoo")return "העברה לאודו";
+  if(r.kind==="opp-odoo-cancel")return "ביטול העברה לאודו";
   if(r.kind==="opp-lost")return "העברה להפסד · סיבה: "+E(r.reason);
   if(r.kind==="opp-new")return "הזדמנות חדשה: "+E((r.fields||{})["שם ההזדמנות"]||"")+" · "+E(r.stage||"");
   if(r.kind==="opp-stage")return "מעבר לשלב: "+E(r.stage)+(r.reason?" · סיבה/איפה עומד: "+E(r.reason):"")+(r.reasonNote?" · פירוט: "+E(r.reasonNote):"")+(r.tz?" · ת.ז. עודכן":"")+(r.reminder?` · תזכורת לליד ל-${E(dmy(r.reminder.date))}`:"")+(r.meeting?` · נקבעה פגישה: ${E(dmy(r.meeting.date))} ${E(r.meeting.time)}`:"");
@@ -972,7 +974,8 @@ function mailPreview(){   // what the morning mail will look like (D-010); nothi
 }
 
 /* ---------- move to Odoo (D-004, odoo-sales-agent D-018) ---------- */
-const ODOO_DONE=["נפתחה הזדמנות באודו","הומר להזדמנות באודו"];
+const ODOO_DONE=["נפתחה הזדמנות באודו","הומר להזדמנות באודו","קיימת הזדמנות באודו"];
+const odooNum=l=>{const m=[...String(l.log||"").matchAll(/(?:נפתחה הזדמנות|הומר להזדמנות|קיימת הזדמנות) באודו #(\d+)/g)].pop();return m?m[1]:l.odooId};   // the opportunity's number; "Odoo ID" may still be an older lead record
 let CAN_MOVE=false, CAN_DELETE=false, CAN_COLD=false, CAN_OPPS=false;
 async function sha256(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function moveRights(acc){try{const m=C.odooMove||{};CAN_MOVE=!!(m.everyone||(m.usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase())))}catch(_){CAN_MOVE=false}
@@ -980,6 +983,7 @@ async function moveRights(acc){try{const m=C.odooMove||{};CAN_MOVE=!!(m.everyone
   try{const c=C.coldLeads||{};CAN_COLD=!!(c.everyone||(c.usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase())))}catch(_){CAN_COLD=false}
   try{CAN_OPPS=((C.opportunities||{}).usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase()))}catch(_){CAN_OPPS=false}
   try{OPP_CAN=((C.opportunities||{}).editSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase()))}catch(_){OPP_CAN=false}
+  try{OPP_ODOO=((C.opportunities||{}).odooSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase()))}catch(_){OPP_ODOO=false}
   try{LEADS_RO=((C.leadsViewOnly||{}).usersSha256||[]).includes(await sha256(String(acc&&acc.username||"").toLowerCase()))}catch(_){LEADS_RO=true}}
 /* ---------- delete a lead (D-014): only אביטל, דלית and מיטל (14.12); the agent moves it to "לידים שנמחקו" after 5 minutes ---------- */
 function delState(l){
@@ -1028,9 +1032,9 @@ const oppOf=l=>{const t=String(l.log||""),mv=[...t.matchAll(/הועבר להזד
 const oppLink=id=>CAN_OPPS?`<a href="#${E(id)}" data-openany="${E(id)}">${E(id)}</a>`:E(id);
 function odooSec(l){
   const st=odooState(l),grace=(C.odooMove&&C.odooMove.graceMinutes)||5,oid=oppOf(l);
-  if(oid&&l.toOdoo!=="כן")return `<div class="hint" style="margin-top:6px">הועבר לקוביית קוואנטו · ${oppLink(oid)} · לא עובר לאודו. ${openMoved(l)?"הליד נשאר פתוח לעריכה כאן. השלב מתקדם רק בכרטיס ההזדמנות.":"הליד נעול לעריכה, והעבודה נמשכת בכרטיס ההזדמנות."}</div>`;   // D-014
-  if(oid)return `<div class="hint" style="margin-top:6px">הועבר להזדמנויות · ${oppLink(oid)}${st.s==="moved"?` · נפתח באודו${l.odooId?` #${E(l.odooId)}`:""}`:" · ממתין לפתיחה באודו"}. הליד נעול לעריכה, והעבודה נמשכת בכרטיס ההזדמנות.</div>`;
-  if(st.s==="moved")return `<div class="hint" style="margin-top:6px">בטיפול באודו${l.odooId?` · הזדמנות #${E(l.odooId)}`:""}. ${openMoved(l)?"הליד נשאר פתוח לעריכה כאן. השלב מתקדם רק באודו, ושינויים כאן לא עוברים לאודו.":"העבודה על הליד נמשכת באודו."}</div>`;
+  if(oid&&l.toOdoo!=="כן")return `<div class="hint" style="margin-top:6px">הועבר להזדמנויות · ${oppLink(oid)}${/לא עובר לאודו/.test(l.log)?" (קוואנטו, לא עובר לאודו)":""}. ${openMoved(l)?"הליד נשאר פתוח לעריכה כאן. השלב מתקדם רק בכרטיס ההזדמנות.":"הליד נעול לעריכה, והעבודה נמשכת בכרטיס ההזדמנות."}</div>`;   // D-014
+  if(oid)return `<div class="hint" style="margin-top:6px">הועבר להזדמנויות · ${oppLink(oid)}${st.s==="moved"?` · באודו${odooNum(l)?` #${E(odooNum(l))}`:""}`:" · ממתין לפתיחה באודו"}. הליד נעול לעריכה, והעבודה נמשכת בכרטיס ההזדמנות.</div>`;
+  if(st.s==="moved")return `<div class="hint" style="margin-top:6px">בטיפול באודו${odooNum(l)?` · הזדמנות #${E(odooNum(l))}`:""}. ${openMoved(l)?"הליד נשאר פתוח לעריכה כאן. השלב מתקדם רק באודו, ושינויים כאן לא עוברים לאודו.":"העבודה על הליד נמשכת באודו."}</div>`;
   if(st.s==="marked")return `<div class="hint" style="margin-top:6px">סומן להעברה. ממתין לפתיחה באודו.${openMoved(l)?" הליד נשאר פתוח לעריכה כאן.":""}</div>`;
   if(st.s==="pending"){const until=new Date(st.at+grace*60000);
     return `<div class="hint" style="margin-top:6px">ממתין להעברה להזדמנויות – אפשר לבטל עד ${tm(until.getTime())}${st.by?` · ${E(st.by)}`:""}</div>`+
@@ -1043,7 +1047,7 @@ function openOdoo(l){
   <div style="color:var(--muted);font-size:13px">${E(l.id)}${stop?"":" · כך תיפתח ההזדמנות בלשונית ההזדמנויות:"}</div>
   ${stop?"":`<div class="sec"><div class="kv">${[["שם ההזדמנות",E(l.name)],["פאנל",E(fs.funnel)],["שלב",E(fs.stage)+(l.stages.filter(Boolean).length>1?" (השלב המתקדם מבין המסומנים)":"")],
     ["אחראי/ת",E(l.contact)||"ריק (לא נבחרה אשת קשר)"],["יישוב",E(l.city)||"—"],["תאריך פתיחה","היום"]].map(([k,v])=>`<div>${k}</div><div>${v}</div>`).join("")}</div></div>`}
-  <div class="hint" style="font-size:13px">אחרי השמירה יש ${grace} דקות לבטל. ${fs.quanto?"אחר כך הסוכן יפתח את ההזדמנות בקוביית קוואנטו. קוואנטו לא עובר לאודו. הליד יינעל לעריכה או יישאר פתוח, לפי התשובה למטה.":"אחר כך הסוכן יפתח את ההזדמנות, ינעל את הליד לעריכה ויסמן אותו להעברה לאודו (ההעברה לאודו עצמה כמו היום)."} אחרי שההזדמנות נפתחה, סגירה נעשית דרך "הפסד" בכרטיס ההזדמנות.</div>
+  <div class="hint" style="font-size:13px">אחרי השמירה יש ${grace} דקות לבטל. ${fs.quanto?"אחר כך הסוכן יפתח את ההזדמנות בקוביית קוואנטו. קוואנטו לא עובר לאודו. הליד יינעל לעריכה או יישאר פתוח, לפי התשובה למטה.":"אחר כך הסוכן יפתח את ההזדמנות, ינעל את הליד לעריכה ויפתח אותה גם באודו. אם הלקוח כבר קיים באודו (אותו טלפון או מייל), יירשם המספר הקיים ולא תיפתח הזדמנות נוספת."} אחרי שההזדמנות נפתחה, סגירה נעשית דרך "הפסד" בכרטיס ההזדמנות.</div>
   ${stop?`<div class="ferr">${E(stop)}</div>`:`${fs.quanto?`<div class="sec"><div style="font-weight:600;margin-bottom:4px">להשאיר גם כליד לעריכה?</div>
     <label style="display:block"><input type="radio" name="keepOpen" value="yes"> כן – הליד נשאר פתוח לעריכה כאן (שדות, הערות ותזכורות). השלב מתקדם רק בכרטיס ההזדמנות.</label>
     <label style="display:block"><input type="radio" name="keepOpen" value="no"> לא – הליד ננעל, והעבודה נמשכת בכרטיס ההזדמנות.</label></div>`:""}<div class="sec"><label><input type="checkbox" id="okMove"> בדקתי, להעביר</label></div><div class="ferr" id="ferr"></div>`}
@@ -1293,6 +1297,23 @@ function drawOpps(){
   document.querySelectorAll("#oTiles button.onum").forEach(b=>b.onclick=()=>{oShow("o:"+b.dataset.o);$("oTitle").scrollIntoView({behavior:"smooth",block:"start"})});
   $("oTbl").querySelectorAll("tbody tr:not(.onew)").forEach(r=>{r.onclick=()=>oppCard(r.dataset.id);r.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();oppCard(r.dataset.id)}}});
 }
+// 22.12 11:47 / 11:58 (אביטל, odoo-opportunities D-022): "העברה לאודו" from the card – once per opportunity ("מזהה אודו" is the mark),
+// from the stages of the two funnels, for the people in odooSha256. As with the leads: 5 minutes to cancel, then the agent does it.
+const oppOdooState=o=>{if(o.odoo)return {s:"done"};
+  const last=PENDING.filter(p=>p.lead===o.id&&/^opp-odoo/.test(p.kind)).sort((a,b)=>a.at-b.at).pop();
+  return last&&last.kind==="opp-odoo"?{s:"pending",at:last.at,by:last.by}:{s:"none"}};
+const oppGrace=()=>((C.odooMove||{}).graceMinutes||5)*60000;
+function oppOdooLine(o){const st=oppOdooState(o),until=st.at+oppGrace();
+  return `<div style="margin-top:8px;font-size:13px"><label class="chk" style="cursor:default"><input type="checkbox" disabled ${st.s==="done"?"checked":""}><span>הועבר לאודו${st.s==="done"?` · #${E(o.odoo)}`:""}</span></label>`+
+    (st.s==="pending"?`<div class="hint" style="margin:2px 0 0">${Date.now()<until?`ממתין להעברה לאודו. אפשר לבטל עד ${tm(until)}`:"בהעברה לאודו"}${st.by?` · ${E(st.by)}`:""}${OPP_ODOO&&canOpps()&&Date.now()<until?` <button class="btn ghost" id="oOdooX" style="padding:2px 10px">ביטול</button>`:""}</div>`:"")+`</div>`}
+function openOppOdoo(o){const min=Math.round(oppGrace()/60000),no=!o.phone&&!o.email;
+  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>העברה לאודו: ${E(o.name)}</h3><div style="color:var(--muted);font-size:13px">${E(o.id)} · ${E(o.funnel)} · ${E(o.stage)}</div>
+  <div class="sec" style="font-size:13px"><p style="margin:0 0 8px">ההזדמנות תיפתח באודו בשלב המקביל, עם פרטי הקשר, האחראי/ת, ההערות והלוג.</p><p style="margin:0 0 8px">אם הלקוח כבר קיים באודו (אותו טלפון או מייל), לא תיפתח הזדמנות נוספת: יירשם כאן המספר הקיים.</p><p style="margin:0">אפשר להעביר כל הזדמנות פעם אחת. אחרי השמירה יש ${min} דקות לבטל.</p></div>
+  ${no?`<div class="ferr">אין טלפון ואין מייל: אי אפשר להעביר.</div>`:""}<div class="ferr" id="ferr"></div>
+  <div class="bar">${no?"":`<button class="btn" id="fsave">העבר לאודו</button>`}<button class="btn ghost" id="fcancel">חזרה</button></div>`;
+  $("dx").focus();$("fcancel").onclick=()=>oppCard(o.id);
+  if(!no)$("fsave").onclick=()=>send(baseReq("opp-odoo",o.id),`נשמר: ההזדמנות תועבר לאודו בעוד ${min} דקות. עד אז אפשר לבטל בכרטיס.`,o.id);
+}
 function oppCard(id){   // 11:08 her order; 11:28: the stage is one drop-down, "לוג פעילות" at the very bottom (D-024)
   const o=(OPPS||[]).find(x=>x.id===id); if(!o)return;
   const dash="<span style='color:var(--muted)'>—</span>";
@@ -1305,7 +1326,8 @@ function oppCard(id){   // 11:08 her order; 11:28: the stage is one drop-down, "
   if(mtPast.length)mtRow.push(["תיעוד פגישות",mtPast.map(m=>`<div>${E(m.text)} <span style="color:var(--muted)">· ${E(m.stage)}</span></div>`).join("")]);   // of earlier stages, or before "הפסד"
   $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${E(o.name)}</h3>
   <div style="color:var(--muted);font-size:13px">${E(o.id)} · ${E(o.funnel)} · ${E(o.stage)}</div>
-  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="oEdit" ${why?`disabled title="${E(why)}"`:""}>עריכה</button><button class="btn ghost" data-note="${E(o.id)}" ${why?`disabled title="${E(why)}"`:""}>הוספת הערה</button><button class="btn ghost" data-remind="${E(o.id)}" ${why?`disabled title="${E(why)}"`:""}>הכנס תזכורת</button>${o.stage===OPP_LOST?`<button class="btn back" id="oBack" ${why?`disabled title="${E(why)}"`:""}>החזרה לתהליך</button>`:`<button class="btn danger" id="oLost" ${why?`disabled title="${E(why)}"`:""}>הפסד</button>`}</div>
+  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="oEdit" ${why?`disabled title="${E(why)}"`:""}>עריכה</button><button class="btn ghost" data-note="${E(o.id)}" ${why?`disabled title="${E(why)}"`:""}>הוספת הערה</button><button class="btn ghost" data-remind="${E(o.id)}" ${why?`disabled title="${E(why)}"`:""}>הכנס תזכורת</button>${o.stage===OPP_LOST?`<button class="btn back" id="oBack" ${why?`disabled title="${E(why)}"`:""}>החזרה לתהליך</button>`:`<button class="btn danger" id="oLost" ${why?`disabled title="${E(why)}"`:""}>הפסד</button>`}${OPP_ODOO&&!why&&oppOdooState(o).s==="none"&&OPP_FUNNELS.some(f=>f.stages.includes(o.stage))?`<button class="btn ghost" id="oOdoo">העברה לאודו</button>`:""}</div>
+  ${oppOdooLine(o)}
   ${pend.length?`<div class="sec"><h4>בקשות שממתינות לעדכון</h4>${pend.map(q=>`<div class="req" data-req="${E(q.name)}"><b>ממתין</b> · ${fd(q.at)} ${tm(q.at)} · ${E(q.by)}</div>`).join("")}</div>`:""}
   <div class="sec"><h4>פרטי קשר</h4>${kv([["טלפון",o.phone?`<span dir="ltr">${E(o.phone)}</span>`:""],["ת.ז.",o.tz?`<span dir="ltr">${E(o.tz)}</span>`:""],['דוא"ל',E(o.email)],["איש קשר",E(o.contact)],["יישוב",E(o.town)]])}</div>
   <div class="sec"><h4>שלב</h4>${kv([["שלב",E(o.stage)],...mtRow,...(o.stage===OPP_LOST?[["סיבת הפסד",E(o.lostWhy)]]:[]),...(o.reason||OPP_REASONS[o.stage]?[["סיבה/איפה עומד",E(o.reason)]]:[]),["פאנל",E(o.funnel)],["אחראי/ת",E(o.who)],["תאריך כניסה לשלב",o.since?fd(o.since):""],["ימים בשלב",o.days!=null?String(o.days):""]])}</div>
@@ -1318,6 +1340,8 @@ function oppCard(id){   // 11:08 her order; 11:28: the stage is one drop-down, "
   <div class="sec"><h4>לוג פעילות</h4><div style="font-size:13px;white-space:pre-wrap">${E(o.log)||dash}</div></div>`;
   $("drawer").classList.add("open"); $("dx").focus();
   if($("oLost"))$("oLost").onclick=()=>oppLost(o);
+  if($("oOdoo"))$("oOdoo").onclick=()=>openOppOdoo(o);
+  if($("oOdooX"))$("oOdooX").onclick=()=>send(baseReq("opp-odoo-cancel",o.id),"ההעברה לאודו בוטלה.",o.id);
   if($("oBack"))$("oBack").onclick=()=>{oppForm(o);const st=lostFrom(o);if(st){$("of_stage").value=st;$("of_stage").onchange()}   // 22.12 10:53: back to the stage it left, or another one
     $("ferr").insertAdjacentHTML("beforebegin",`<div class="hint">${st?`נבחר השלב שבו הייתה לפני ההפסד: ${E(st)}. אפשר לבחור שלב אחר.`:"בחרי את השלב שאליו היא חוזרת."} "שמור" מחזיר אותה לתהליך.</div>`);$("of_stage").focus()};
   if($("oMeet"))$("oMeet").onclick=()=>{oppForm(o);if(!mt){$("of_meet").checked=true;$("of_meet").onchange()}$("of_mdate").focus()};
