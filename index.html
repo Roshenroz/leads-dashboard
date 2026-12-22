@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261222-121125"></script>
-<script src="config.js?v=20261222-121125"></script>
+<script src="version.js?v=20261222-121416"></script>
+<script src="config.js?v=20261222-121416"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -669,7 +669,7 @@ function describe(r){
   if(r.kind==="opp-meeting")return `נקבעה פגישה: ${E(dmy(r.meeting&&r.meeting.date))} ${E(r.meeting&&r.meeting.time||"")}`;
   if(r.kind==="opp-odoo")return "העברה לאודו";
   if(r.kind==="opp-odoo-cancel")return "ביטול העברה לאודו";
-  if(r.kind==="opp-lost")return "העברה להפסד · סיבה: "+E(r.reason);
+  if(r.kind==="opp-lost")return "העברה להפסד · סיבה: "+E(r.reason)+(r.reasonNote?" · פירוט: "+E(r.reasonNote):"");
   if(r.kind==="opp-new")return "הזדמנות חדשה: "+E((r.fields||{})["שם ההזדמנות"]||"")+" · "+E(r.stage||"");
   if(r.kind==="opp-stage")return "מעבר לשלב: "+E(r.stage)+(r.reason?" · סיבה/איפה עומד: "+E(r.reason):"")+(r.reasonNote?" · פירוט: "+E(r.reasonNote):"")+(r.tz?" · ת.ז. עודכן":"")+(r.reminder?` · תזכורת לליד ל-${E(dmy(r.reminder.date))}`:"")+(r.meeting?` · נקבעה פגישה: ${E(dmy(r.meeting.date))} ${E(r.meeting.time)}`:"");
   if(r.kind==="delete")return "מחיקת ליד · סיבה: "+E(r.reason||"");
@@ -1171,6 +1171,8 @@ const OPP_FUNNELS=[   // her stages (odoo-opportunities D-007); "תכנון בי
 const OPP_QUANTO={key:"quanto",name:"קוואנטו",stages:["רכש קוואנטו","בדיקת מסמכים - דבי","פגישה התקיימה","חוזר למעקב לידים"]};   // 21.12 11:57 / 12:01 (odoo-opportunities D-016): a funnel of three stages, shown smaller after the two (the agent's QUANTO_STAGES); 3-ב: no tile
 const OPP_BOXES=[...OPP_FUNNELS,OPP_QUANTO];
 const OPP_REASONS={"משא ומתן":["בודק הצעות נוספות","כספי","משפטי","בודק ממליצים"]};   // 12:09 / 12:19: "א" → "בודק הצעות נוספות"; 21.12 10:48: ב–ד → כספי, משפטי
+const OPP_LOST_REASONS=["בחר קבלן אחר","כספי","נעלם","לא רלוונטי"];   // 22.12 12:07 (אביטל): with an optional short text, as in "משא ומתן"
+const lostNote=o=>{const l=String(o.log||"").split("\n").filter(x=>x.includes("– הועבר להפסד ")).pop()||"",k=l.indexOf("; פירוט: ");return k<0?"":l.slice(k+9).trim()};
 const OPP_LOST="הפסד";   // 20.12 12:43: the "הפסד" button; such rows stay in the file and are not shown (the agent checks the same name)
 // "ת.ז." (odoo-opportunities D-015): a fixed optional row, in the card and in the form, at any stage (22.12 10:48; until then only at the agreement stages)
 const validTz=v=>{if(!/^\d{5,9}$/.test(v))return false;const d=v.padStart(9,"0");let t=0;for(let i=0;i<9;i++){let x=+d[i]*(1+i%2);t+=x>9?x-9:x}return t%10===0};
@@ -1261,7 +1263,10 @@ function drawTiles(){
   // 22.12 10:53 (אביטל): the lost ones have a tile – newest first, with the reason; a name opens the card, the number shows them all in the table
   const gone=OPPS.filter(oHit).filter(o=>o.stage===OPP_LOST).sort((a,b)=>(b.since||0)-(a.since||0));
   const lostTile=`<section class="card otile" aria-label="${E(OPP_LOST)}"><h3>${E(OPP_LOST)}</h3><div class="obig">${num("lost",OPP_LOST,gone,true)}<span class="lbl">הזדמנויות</span></div>
-    <div class="olist"><div class="oli ohead">סיבת הפסד</div>${gone.length?`<div class="odets" style="margin-inline-start:0">${gone.slice(0,5).map(o=>`<div class="odet"><button class="olink" type="button" data-oc="${E(o.id)}">${E(o.name)}</button>: ${E(o.lostWhy||"—")}</div>`).join("")}${gone.length>5?`<div class="odet">ועוד ${gone.length-5}. לחיצה על המספר מציגה את כולן.</div>`:""}</div>`:""}</div></section>`;
+    <div class="olist"><div class="oli ohead">סיבת הפסד</div>${[...OPP_LOST_REASONS,""].map(r=>{const w=gone.filter(o=>r?o.lostWhy===r:!OPP_LOST_REASONS.includes(o.lostWhy));   // "": a free text from before 22.12
+      if(!r&&!w.length)return "";
+      return `<div class="oli${w.length?" ohas":""}${r?"":" onone"}"><span>${E(r||"סיבה אחרת")}</span><b>${num("lost|"+r,OPP_LOST+" · "+(r||"סיבה אחרת"),w)}</b></div>`+
+        (w.length?`<div class="odets">${w.slice(0,5).map(o=>{const t=r?lostNote(o):o.lostWhy;return `<div class="odet"><button class="olink" type="button" data-oc="${E(o.id)}">${E(o.name)}</button>${t?`: ${E(t)}`:""}</div>`}).join("")}${w.length>5?`<div class="odet">ועוד ${w.length-5}. לחיצה על המספר מציגה את כולן.</div>`:""}</div>`:"")}).join("")}</div></section>`;
   $("oTiles").innerHTML=neg+quote+lostTile;   // 21.12 12:01 3-ב: no "רכשו קוואנטו" tile; the קוואנטו funnel shows its numbers
 }
 const REASON_LABEL="סיבה/איפה עומד";
@@ -1330,7 +1335,7 @@ function oppCard(id){   // 11:08 her order; 11:28: the stage is one drop-down, "
   ${oppOdooLine(o)}
   ${pend.length?`<div class="sec"><h4>בקשות שממתינות לעדכון</h4>${pend.map(q=>`<div class="req" data-req="${E(q.name)}"><b>ממתין</b> · ${fd(q.at)} ${tm(q.at)} · ${E(q.by)}</div>`).join("")}</div>`:""}
   <div class="sec"><h4>פרטי קשר</h4>${kv([["טלפון",o.phone?`<span dir="ltr">${E(o.phone)}</span>`:""],["ת.ז.",o.tz?`<span dir="ltr">${E(o.tz)}</span>`:""],['דוא"ל',E(o.email)],["איש קשר",E(o.contact)],["יישוב",E(o.town)]])}</div>
-  <div class="sec"><h4>שלב</h4>${kv([["שלב",E(o.stage)],...mtRow,...(o.stage===OPP_LOST?[["סיבת הפסד",E(o.lostWhy)]]:[]),...(o.reason||OPP_REASONS[o.stage]?[["סיבה/איפה עומד",E(o.reason)]]:[]),["פאנל",E(o.funnel)],["אחראי/ת",E(o.who)],["תאריך כניסה לשלב",o.since?fd(o.since):""],["ימים בשלב",o.days!=null?String(o.days):""]])}</div>
+  <div class="sec"><h4>שלב</h4>${kv([["שלב",E(o.stage)],...mtRow,...(o.stage===OPP_LOST?[["סיבת הפסד",E(o.lostWhy)],...(lostNote(o)?[["פירוט",E(lostNote(o))]]:[])]:[]),...(o.reason||OPP_REASONS[o.stage]?[["סיבה/איפה עומד",E(o.reason)]]:[]),["פאנל",E(o.funnel)],["אחראי/ת",E(o.who)],["תאריך כניסה לשלב",o.since?fd(o.since):""],["ימים בשלב",o.days!=null?String(o.days):""]])}</div>
   <div class="sec"><h4>הערות</h4>${notesHtml(oNotes(o))}</div>
   ${o.more&&o.more.length?`<div class="sec"><h4>אנשי קשר נוספים</h4>${o.more.map(c=>`<details class="more"><summary>${E(c.name||"ללא שם")}</summary>${kv([["נייד",c.phone?`<span dir="ltr">${E(c.phone)}</span>`:""],["ת.ז.",c.tz?`<span dir="ltr">${E(c.tz)}</span>`:""],['דוא"ל',E(c.email)]])}</details>`).join("")}</div>`:""}
   ${remSec(o)}
@@ -1489,14 +1494,15 @@ function oppLost(o){   // 20.12 12:43: a free-text reason first; then the row le
   $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>העברה להפסד: ${E(o.name)}</h3>
   <div style="color:var(--muted);font-size:13px">${E(o.id)} · ${E(o.funnel)} · ${E(o.stage)}</div>
   <div class="sec"><p style="margin:0 0 10px">ההזדמנות תוסר מהפאנלים, מהטבלה ומהקוביות. השורה שלה נשארת בקובץ, עם הסיבה.</p>
-  <div class="form"><label for="of_lost">סיבת ההפסד</label><div><textarea id="of_lost" rows="4" maxlength="500" required aria-required="true"></textarea></div></div></div>
+  <div class="form"><label for="of_lost">סיבת ההפסד</label><div><select id="of_lost" required aria-required="true"><option value=""></option>${OPP_LOST_REASONS.map(x=>`<option>${E(x)}</option>`).join("")}</select></div>
+  <label for="of_lnote">פירוט (לא חובה)</label><div><input id="of_lnote" maxlength="300" placeholder="טקסט קצר. מוצג בקובייה &quot;${E(OPP_LOST)}&quot;"></div></div></div>
   <div class="ferr" id="ferr"></div><div class="bar"><button class="btn danger" id="fsave">העבר להפסד</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
-  $("of_lost").focus(); $("fcancel").onclick=()=>oppCard(o.id); $("of_lost").oninput=()=>$("ferr").textContent="";
+  $("of_lost").focus(); $("fcancel").onclick=()=>oppCard(o.id); $("of_lost").onchange=()=>$("ferr").textContent="";
   $("fsave").onclick=async()=>{
-    const reason=$("of_lost").value.replace(/\s+/g," ").trim();
-    if(!reason){$("ferr").textContent="כתבי סיבת הפסד";$("of_lost").focus();return}
+    const reason=$("of_lost").value,lnote=$("of_lnote").value.replace(/\s+/g," ").trim();
+    if(!reason){$("ferr").textContent="בחרי סיבת הפסד";$("of_lost").focus();return}
     $("fsave").disabled=true;
-    try{await putRequest({...baseReq("opp-lost",o.id),reason});
+    try{await putRequest({...baseReq("opp-lost",o.id),reason,...(lnote?{reasonNote:lnote}:{})});
       toast("נשמר כבקשה. ההזדמנות תעבור להפסד בקובץ תוך כדקה, ואז היא תוסר מהדשבורד.");drawOpps();oppCard(o.id)}
     catch(e){$("ferr").textContent="השמירה נכשלה: "+(e.message||e);$("fsave").disabled=false}
   };
