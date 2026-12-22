@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261222-123705"></script>
-<script src="config.js?v=20261222-123705"></script>
+<script src="version.js?v=20261222-124023"></script>
+<script src="config.js?v=20261222-124023"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -197,6 +197,8 @@ button.seg:focus-visible{outline:3px solid var(--focus);outline-offset:-6px}
 #oTableCard{margin-top:12px} #oTableCard .tablehead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 table.opps th{cursor:default} table.opps tbody tr{cursor:pointer}   /* 11:00: a row opens its card */
 .osel.ostage table.opps .ost{display:none}
+/* 22.12 12:39 (אביטל): "פגישה" sits in the middle, between the stage and the days; the stage column took the room before */
+@media (min-width:900px){table.opps th:nth-child(1){width:32%} table.opps th:nth-child(2),table.opps th:nth-child(3){width:13%} table.opps th:nth-child(4){width:17%} table.opps th:nth-child(5){width:14%} table.opps th:nth-child(6){width:11%}}
 .vm{color:var(--mint);font-weight:700;font-size:17px;line-height:1} .fnd{margin:6px 0} .fnd .olink{font-weight:600} .fh4{font-size:12px;font-weight:600;color:var(--warn);margin-top:8px} .fok{font-size:13px;color:var(--mint);font-weight:600;margin-top:6px}
 .pendbar{position:sticky;top:0;z-index:6;background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:13px;line-height:1.7}
 .pendbar .olink{color:var(--ink);font-weight:600} .pendbar .no{color:var(--late)} .pendbar button.px{border:0;background:none;color:inherit;cursor:pointer;font-size:15px;padding:0 4px}
