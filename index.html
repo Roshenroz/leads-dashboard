@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261222-101754"></script>
-<script src="config.js?v=20261222-101754"></script>
+<script src="version.js?v=20261222-102124"></script>
+<script src="config.js?v=20261222-102124"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -1427,13 +1427,16 @@ function oShow(f){   // a stage or a whole funnel ("build|"); the same again, or
 $("oClear").onclick=()=>OSEL&&oShow(OSEL);
 $("oSearch").oninput=e=>{OQ=e.target.value.trim();if(OQ)OSEL=null;drawOpps()};   // a search looks in every stage
 $("oSearch").onkeydown=e=>{if(e.key==="Enter")$("oTableCard").scrollIntoView({behavior:"smooth",block:"start"})};
+// 22.12 10:19 (אביטל): a refresh stays in the tab that was open. Kept per browser tab, so a new window opens in "לידים"
+function setView(on){document.body.classList.toggle("v-opps",on);
+  document.querySelectorAll("#vtabs button").forEach(b=>b.setAttribute("aria-selected",String((b.dataset.v==="opps")===on)))}
+const savedOpps=()=>{try{return sessionStorage.getItem("leads.view")==="opps"}catch(_){return false}};
 async function showOpps(on){
   if(on&&!$("mFonts")&&$("oppsView").classList.contains("modern")){   // D-022: her sample's fonts, loaded only when the tab opens
     const l=document.createElement("link");l.id="mFonts";l.rel="stylesheet";
     l.href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=Inter:wght@500;600;700&display=swap";document.head.appendChild(l)}
   if(document.body.classList.contains("v-opps")!==on)$("drawer").classList.remove("open");   // a card from one tab does not stay open over the other
-  document.body.classList.toggle("v-opps",on);
-  document.querySelectorAll("#vtabs button").forEach(b=>b.setAttribute("aria-selected",String((b.dataset.v==="opps")===on)));
+  setView(on);try{sessionStorage.setItem("leads.view",on?"opps":"leads")}catch(_){}
   if(on&&!OPPS){try{OPPS=await loadOpps();drawOpps()}catch(e){$("oSub").textContent="לא הצלחתי לטעון את לשונית ההזדמנויות: "+(e.message||e)}}
 }
 document.querySelectorAll("#vtabs button").forEach(b=>b.onclick=()=>showOpps(b.dataset.v==="opps"));
@@ -1441,9 +1444,10 @@ async function reloadOpps(){if(!CAN_OPPS||!document.body.classList.contains("v-o
 function gate(msg,err){$("gateMsg").textContent=msg||"כדי לראות את הלידים צריך להתחבר עם חשבון ה-Microsoft של החברה.";$("gateErr").textContent=err||"";$("login").style.display=msalApp?"":"none";$("gate").classList.add("show")}
 async function reload(){
   document.body.classList.add("busy");
+  if(!reload.view){reload.view=true;if(CAN_OPPS&&savedOpps()){$("vtabs").hidden=false;setView(true)}}   // reloadOpps below fills it
   try{TODAY=(()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime()})();
       [LEADS,REMS_FILE]=await Promise.all([loadLeads(),loadReminders(),loadPending()]);await mergeRems();fillSources();stamp();editState();$("gate").classList.remove("show");draw();
-      const h=location.hash.match(/^#(L-\d{4})$/);if(h&&!reload.opened){reload.opened=true;card(h[1])}
+      const h=location.hash.match(/^#(L-\d{4})$/);if(h&&!reload.opened){reload.opened=true;if(!document.body.classList.contains("v-opps"))card(h[1])}
       if(CAN_OPPS){$("vtabs").hidden=false;if(OPPS)OPPS=null;await reloadOpps()}
       const ho=location.hash.match(/^#(O-\d{4})$/);if(ho&&CAN_OPPS&&!reload.openedO){reload.openedO=true;await showOpps(true);oppCard(ho[1])}}   // the reminder mail's link
   catch(e){if(!LEADS.length)gate("לא הצלחתי לטעון את הקובץ.",String(e.message||e));else $("upd").textContent="רענון נכשל: "+(e.message||e)}
