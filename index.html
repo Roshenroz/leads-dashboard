@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261222-121416"></script>
-<script src="config.js?v=20261222-121416"></script>
+<script src="version.js?v=20261222-121704"></script>
+<script src="config.js?v=20261222-121704"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -1375,7 +1375,10 @@ function findCustomer(phone,email,name){
   const hit=(list,f)=>list.map(x=>({x,why:f(x)})).filter(a=>a.why.length);
   return {opps:hit(OPPS||[],o=>why([o.phone,...(o.more||[]).map(c=>c.phone)],[o.email,...(o.more||[]).map(c=>c.email)],o.name)),leads:hit(LEADS,l=>why([l.phone],[l.email],l.name))};
 }
+let FOUND_KEY="";   // the phone and mail last checked in this form: "שמור" warns only about what was not shown yet (22.12 12:15)
+const foundKey=()=>np($("of_phone").value)+"|"+ne($("of_email").value);
 function showFound(){
+  FOUND_KEY=foundKey();
   const phone=$("of_phone").value.trim(),email=$("of_email").value.trim(),name=$("of_name").value.trim(),box=$("of_found");
   if(!phone&&!email&&!name){box.innerHTML='<div class="hint">כתבי טלפון ואז לחצי "בדוק"</div>';return}
   if(phone&&!np(phone)){box.innerHTML='<div class="hint">מספר הטלפון לא תקין</div>';return}
@@ -1430,7 +1433,7 @@ function oppForm(o,isNew=false){
     const bk=st===OPP_RETURN&&st!==o.stage;document.querySelectorAll("#drawer .obk").forEach(x=>x.hidden=!bk);   // 12:33 "1. ב": the reminder is optional
     document.querySelectorAll("#drawer .obr").forEach(x=>x.hidden=!(bk&&$("of_rem").checked))};
   $("of_stage").onchange=syncReason;$("of_meet").onchange=syncReason;$("of_reason").onchange=syncReason;$("of_rem").onchange=syncReason;syncReason();
-  if(isNew){$("fsave").onclick=()=>oppNewSave();$("of_check").onclick=showFound;$("of_phone").oninput=()=>$("of_found").innerHTML="";
+  if(isNew){FOUND_KEY="";$("fsave").onclick=()=>oppNewSave();$("of_check").onclick=showFound;$("of_phone").oninput=()=>$("of_found").innerHTML="";
     $("of_phone").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();showFound()}};return}
   $("fsave").onclick=async()=>{
     const changes=OPP_EDIT.filter(([,,kind])=>kind!=="stage").map(([k,h])=>({field:h,old:o[k]||"",new:$("of_"+k).value.trim()})).filter(c=>c.new!==c.old);
@@ -1483,6 +1486,10 @@ async function oppNewSave(){   // 21.12 12:26 (D-017): the agent checks all of t
   const tzv=$("of_tz").value.replace(/[\s-]/g,"");
   if(tzv&&!validTz(tzv))return err("מספר ת.ז. לא תקין. אפשר גם להשאיר ריק.");
   const note=$("of_note").value.trim();
+  if(FOUND_KEY!==foundKey()){   // 22.12 12:15 (אביטל): "במידה ולא נלחץ ונבדק תעשה גם בדיקה בשלב של שמור ותתריע"
+    const f=findCustomer(fields["טלפון"],fields['דוא"ל'],""),n=f.leads.length,k=f.opps.length;
+    if(n||k){showFound();err(`לפני השמירה: הלקוח כבר קיים ${[n?"בלידים":"",k?"בהזדמנויות":""].filter(Boolean).join(" וגם ")}. הפרטים מופיעים מתחת לטלפון. כדי לשמור בכל זאת, לחצי שוב על "שמור".`);
+      $("of_found").scrollIntoView({block:"center"});return}}
   $("fsave").disabled=true;
   try{await putRequest({...baseReq("opp-new","O-new"),fields,stage:st,...(reason?{reason}:{}),...(rnote?{reasonNote:rnote}:{}),...(meet?{meeting:meet}:{}),...(tzv?{tz:tzv}:{}),...(note?{note}:{})});
     toast("ההזדמנות החדשה נשמרה. היא מופיעה בראש הטבלה כ\"ממתין\" עד שהסוכן יוסיף אותה לקובץ, תוך כדקה.");
