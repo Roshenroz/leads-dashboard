@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261222-123311"></script>
-<script src="config.js?v=20261222-123311"></script>
+<script src="version.js?v=20261222-123440"></script>
+<script src="config.js?v=20261222-123440"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -1301,13 +1301,12 @@ function drawTiles(){
   const quote=OPP_MEET_TILES.map(st=>{const q=inSt(st),met=q.filter(meetingSet);
     return `<section class="card otile" aria-label="${E(st)}"><h3>${E(st)}</h3><div class="obig">${num("st|"+st,st,q,true)}<span class="lbl">הזדמנויות</span></div>
     <div class="olist"><div class="oli"><span>נקבעה פגישה</span><b>${num("mt1|"+st,st+" · נקבעה פגישה",met)}</b></div><div class="oli onone"><span>טרם נקבעה פגישה</span><b>${num("mt0|"+st,st+" · טרם נקבעה פגישה",q.filter(o=>!met.includes(o)))}</b></div></div></section>`}).join("");
-  // 22.12 10:53 (אביטל): the lost ones have a tile – newest first, with the reason; a name opens the card, the number shows them all in the table
+  // 22.12 10:53 (אביטל): the lost ones have a tile, by reason. 12:32: numbers only – a number shows them in the table, and a row opens the card
   const gone=OPPS.filter(oHit).filter(o=>o.stage===OPP_LOST).sort((a,b)=>(b.since||0)-(a.since||0));
   const lostTile=`<section class="card otile" aria-label="${E(OPP_LOST)}"><h3>${E(OPP_LOST)}</h3><div class="obig">${num("lost",OPP_LOST,gone,true)}<span class="lbl">הזדמנויות</span></div>
     <div class="olist"><div class="oli ohead">סיבת הפסד</div>${[...OPP_LOST_REASONS,""].map(r=>{const w=gone.filter(o=>r?o.lostWhy===r:!OPP_LOST_REASONS.includes(o.lostWhy));   // "": a free text from before 22.12
       if(!r&&!w.length)return "";
-      return `<div class="oli${w.length?" ohas":""}${r?"":" onone"}"><span>${E(r||"סיבה אחרת")}</span><b>${num("lost|"+r,OPP_LOST+" · "+(r||"סיבה אחרת"),w)}</b></div>`+
-        (w.length?`<div class="odets">${w.slice(0,5).map(o=>{const t=r?lostNote(o):o.lostWhy;return `<div class="odet"><button class="olink" type="button" data-oc="${E(o.id)}">${E(o.name)}</button>${t?`: ${E(t)}`:""}</div>`}).join("")}${w.length>5?`<div class="odet">ועוד ${w.length-5}. לחיצה על המספר מציגה את כולן.</div>`:""}</div>`:"")}).join("")}</div></section>`;
+      return `<div class="oli${r?"":" onone"}"><span>${E(r||"סיבה אחרת")}</span><b>${num("lost|"+r,OPP_LOST+" · "+(r||"סיבה אחרת"),w)}</b></div>`}).join("")}</div></section>`;
   $("oTiles").innerHTML=neg+`<div class="ostack">${quote}</div>`+lostTile;   // 22.12 12:20: the meeting tiles one above the other, "הפסד" in the place that freed   // 21.12 12:01 3-ב: no "רכשו קוואנטו" tile; the קוואנטו funnel shows its numbers
 }
 const REASON_LABEL="סיבה/איפה עומד";
