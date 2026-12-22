@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261222-110316"></script>
-<script src="config.js?v=20261222-110316"></script>
+<script src="version.js?v=20261222-114823"></script>
+<script src="config.js?v=20261222-114823"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -1197,12 +1197,16 @@ async function loadOpps(){
 // "– נקבעה פגישה" line (set while already in the stage). With no move line (loaded at the stage), any such line counts.
 // 22.12 10:47 (אביטל): the date and time are shown and can be changed, so meetingOf returns them. The agent's meeting_of has the
 // same rules. Also fixed: a meeting typed in with a new opportunity ("– נפתחה ידנית … ; נקבעה פגישה: …") was not counted.
-const meetingOf=o=>{let m=null;const at=(l,k,last)=>{const a=[...l.slice(l.indexOf(k)).matchAll(/(\d{2})\/(\d{2})\/(\d{4}) (\d{2}:\d{2})/g)],x=last?a.pop():a[0];return x?{date:`${x[3]}-${x[2]}-${x[1]}`,time:x[4],text:x[0]}:null};
-  for(const l of String(o.log||"").split("\n")){const dest=(l.split(" ← ")[1]||"").split(";")[0].trim(),moved=OPP_BOXES.some(f=>f.stages.some(s=>dest.endsWith("/ "+s)));
-    if(moved||l.includes("– נפתחה ידנית "))m=l.includes("; נקבעה פגישה:")&&(!moved||dest.endsWith("/ "+o.stage))?at(l,"; נקבעה פגישה:"):null;
-    else if(l.includes("– נקבעה פגישה "))m=at(l,"– נקבעה פגישה ");
-    else if(l.includes("– עודכן מועד הפגישה "))m=at(l,"– עודכן מועד הפגישה ",true)}
-  return m};
+// 22.12 11:45 (אביטל): out of the stage, or lost → out of the meeting tiles, but the card keeps it: meetings(o).past, with its stage
+const meetings=o=>{let m=null;const past=[],stOfLine=t=>OPP_BOXES.flatMap(f=>f.stages).find(s=>t.endsWith("/ "+s))||"",end=()=>{if(m)past.push(m);m=null};
+  const at=(l,k,stage,last)=>{const a=[...l.slice(l.indexOf(k)).matchAll(/(\d{2})\/(\d{2})\/(\d{4}) (\d{2}:\d{2})/g)],x=last?a.pop():a[0];return x?{date:`${x[3]}-${x[2]}-${x[1]}`,time:x[4],text:x[0],stage}:null};
+  for(const l of String(o.log||"").split("\n")){const dest=stOfLine((l.split(" ← ")[1]||"").split(";")[0].trim()),opened=l.includes("– נפתחה ידנית ");
+    if(dest||opened){end();if(l.includes("; נקבעה פגישה:"))m=at(l,"; נקבעה פגישה:",dest||stOfLine((l.split("; שלב: ")[1]||"").split(";")[0].trim()))}
+    else if(l.includes("– הועבר להפסד "))end();
+    else if(l.includes("– נקבעה פגישה ")||l.includes("– עודכן מועד הפגישה "))m=at(l,"פגישה ",((l.match(/\(שלב: (.+)\)$/)||[])[1]||o.stage),l.includes("– עודכן"))}
+  if(m&&m.stage!==o.stage)end();
+  return {cur:m,past}};
+const meetingOf=o=>meetings(o).cur;
 const meetingSet=o=>!!meetingOf(o);
 // 21.12 10:48 / 10:55: the optional detail under the reason lives only in the log – the last line with REASON_LABEL
 // ("; פירוט: …" at its end; a reason line without it means no detail) – and is shown in the "משא ומתן" tile
@@ -1294,9 +1298,10 @@ function oppCard(id){   // 11:08 her order; 11:28: the stage is one drop-down, "
   const kv=a=>`<div class="kv">${a.map(([k,v])=>`<div>${k}</div><div>${v||dash}</div>`).join("")}</div>`;
   const lead=o.lead?(LEADS||[]).find(x=>x.id===o.lead):null;   // סוג ליד / סוג אירוע / תאריך אירוע come from the lead it came from
   const why=!canOpps()?oppsErr():"";
-  const pend=pendingFor(o.id),mt=meetingOf(o);
+  const pend=pendingFor(o.id),{cur:mt,past:mtPast}=meetings(o);
   const mtRow=OPP_MEETINGS.includes(o.stage)?[["פגישה",(mt?`<b>${E(mt.text)}</b>${ymdMs(mt.date)<TODAY?' <span style="color:var(--muted)">(המועד עבר)</span>':""}`:`<span style="color:var(--muted)">טרם נקבעה</span>`)+
     (why?"":` <button class="btn ghost" id="oMeet" style="padding:2px 10px;margin-inline-start:6px">${mt?"שינוי מועד":"קביעת מועד"}</button>`)]]:[];
+  if(mtPast.length)mtRow.push(["תיעוד פגישות",mtPast.map(m=>`<div>${E(m.text)} <span style="color:var(--muted)">· ${E(m.stage)}</span></div>`).join("")]);   // of earlier stages, or before "הפסד"
   $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${E(o.name)}</h3>
   <div style="color:var(--muted);font-size:13px">${E(o.id)} · ${E(o.funnel)} · ${E(o.stage)}</div>
   <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="oEdit" ${why?`disabled title="${E(why)}"`:""}>עריכה</button><button class="btn ghost" data-note="${E(o.id)}" ${why?`disabled title="${E(why)}"`:""}>הוספת הערה</button><button class="btn ghost" data-remind="${E(o.id)}" ${why?`disabled title="${E(why)}"`:""}>הכנס תזכורת</button>${o.stage===OPP_LOST?`<button class="btn back" id="oBack" ${why?`disabled title="${E(why)}"`:""}>החזרה לתהליך</button>`:`<button class="btn danger" id="oLost" ${why?`disabled title="${E(why)}"`:""}>הפסד</button>`}</div>
