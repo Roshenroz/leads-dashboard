@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261222-114823"></script>
-<script src="config.js?v=20261222-114823"></script>
+<script src="version.js?v=20261222-115202"></script>
+<script src="config.js?v=20261222-115202"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -197,6 +197,7 @@ button.seg:focus-visible{outline:3px solid var(--focus);outline-offset:-6px}
 #oTableCard{margin-top:12px} #oTableCard .tablehead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 table.opps th{cursor:default} table.opps tbody tr{cursor:pointer}   /* 11:00: a row opens its card */
 .osel.ostage table.opps .ost{display:none}
+.fnd{margin:6px 0} .fnd .olink{font-weight:600} .fh4{font-size:12px;font-weight:600;color:var(--warn);margin-top:8px} .fok{font-size:13px;color:var(--mint);font-weight:600;margin-top:6px}
 .more{margin:4px 0} .more summary{cursor:pointer;font-weight:600} .more .kv{margin:4px 14px 8px}
 .morebox{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:10px} .morebox .mh{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:13px;margin-bottom:6px}
 table.opps tr.onew{background:var(--warn-bg);cursor:default} table.opps tr.onew td{border-bottom:1px solid var(--axis)}   /* 22.12: a new opportunity waiting for the agent */
@@ -1337,6 +1338,25 @@ const lostFrom=o=>{const l=String(o.log||"").split("\n").filter(x=>x.includes("�
 const OPP_NEW_OFF=[OPP_RETURN];   // 12:26 (D-017): a new opportunity does not open straight into it
 const newRid=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return `R-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${Math.random().toString(36).slice(2,6).padEnd(4,"0")}`};
 const digits=v=>{let d=String(v||"").replace(/\D/g,"");if(d.startsWith("972"))d="0"+d.slice(3);return d};
+// 22.12 11:48 (אביטל): "בדוק" by the phone of a new opportunity – is this customer already in the leads or in the opportunities?
+// By phone, and by the mail and the exact name when they are filled; professionals, lost opportunities and extra contacts count too
+function findCustomer(phone,email,name){
+  const ph=np(phone),m=ne(email),n=String(name||"").trim();
+  const why=(phones,mails,nm)=>[ph&&phones.some(x=>np(x)===ph)?"טלפון":"",m&&mails.some(x=>ne(x)===m)?"מייל":"",n&&String(nm||"").trim()===n?"שם":""].filter(Boolean);
+  const hit=(list,f)=>list.map(x=>({x,why:f(x)})).filter(a=>a.why.length);
+  return {opps:hit(OPPS||[],o=>why([o.phone,...(o.more||[]).map(c=>c.phone)],[o.email,...(o.more||[]).map(c=>c.email)],o.name)),leads:hit(LEADS,l=>why([l.phone],[l.email],l.name))};
+}
+function showFound(){
+  const phone=$("of_phone").value.trim(),email=$("of_email").value.trim(),name=$("of_name").value.trim(),box=$("of_found");
+  if(!phone&&!email&&!name){box.innerHTML='<div class="hint">כתבי טלפון ואז לחצי "בדוק"</div>';return}
+  if(phone&&!np(phone)){box.innerHTML='<div class="hint">מספר הטלפון לא תקין</div>';return}
+  const {opps,leads}=findCustomer(phone,email,name),open=opps.some(a=>a.x.stage!==OPP_LOST&&a.why.includes("טלפון"));
+  const line=(x,txt,why)=>`<div class="fnd"><button class="olink" type="button" data-openany="${E(x.id)}">${E(x.id)} · ${E(x.name)}</button><div class="hint" style="margin:0">${txt} · אותו ${E(why.join(", "))}</div></div>`;
+  box.innerHTML=!opps.length&&!leads.length?'<div class="fok">לא נמצא בלידים ולא בהזדמנויות. אפשר להמשיך.</div>':
+    (opps.length?`<div class="fh4">בהזדמנויות (${opps.length})</div>`+opps.map(a=>line(a.x,`${E(a.x.funnel)} / ${E(a.x.stage)} · ${E(a.x.who||"ללא אחראי/ת")}`,a.why)).join(""):"")+
+    (leads.length?`<div class="fh4">בלידים (${leads.length})</div>`+leads.map(a=>line(a.x,`${E(a.x.type||"ללא סוג")} · ${E(stOf(a.x))}${oppOf(a.x)?` · הועבר להזדמנויות (${E(oppOf(a.x))})`:""}`,a.why)).join(""):"")+
+    `<div class="hint">${open?"יש כבר הזדמנות פתוחה עם הטלפון הזה, ולכן אי אפשר לפתוח עוד אחת.":leads.some(a=>!movedOut(a.x))?'כדי שהליד וההזדמנות יהיו מקושרים, עדיף להעביר את הליד מהכרטיס שלו ב"העבר להזדמנויות".':opps.some(a=>a.x.stage===OPP_LOST)?'ההזדמנות הזו בהפסד. במקום לפתוח חדשה, אפשר להחזיר אותה מהכרטיס שלה ב"החזרה לתהליך".':"לחיצה על שורה פותחת את הכרטיס."}</div>`;
+}
 function oppForm(o,isNew=false){
   const people=C.lists.contactPeople, cur=isNew?null:meetingOf(o);   // cur: the meeting of its stage; changed here (22.12 10:47)
   $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${isNew?"הזדמנות חדשה":"עריכה: "+E(o.name)}</h3>
@@ -1346,7 +1366,7 @@ function oppForm(o,isNew=false){
     const inp=kind==="stage"?`<select id="${id}">${all.includes(v)?"":`<option value="" selected>${E(v||"—")}</option>`}${all.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}</select>`
       :kind==="select"?`<select id="${id}"><option value=""></option>${people.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}${v&&!people.includes(v)?`<option selected>${E(v)}</option>`:""}</select>`
       :`<input id="${id}" type="${kind}" value="${E(v)}"${kind==="tel"||kind==="email"?' dir="ltr"':""}>`;
-    return `<label for="${id}">${E(h)}</label><div>${inp}</div>`+(k==="phone"?`<label for="of_tz">ת.ז. (לא חובה)</label><div><input id="of_tz" inputmode="numeric" maxlength="12" dir="ltr" autocomplete="off" value="${E(o.tz||"")}"></div>`:"")+(kind==="stage"?`<label for="of_reason" class="orr" hidden>סיבה/איפה עומד</label><div class="orr" hidden><select id="of_reason"></select></div>`+
+    return `<label for="${id}">${E(h)}</label>`+(isNew&&k==="phone"?`<div><div style="display:flex;gap:6px">${inp.replace("<input ",'<input style="flex:1;min-width:0" ')}<button class="btn ghost" type="button" id="of_check">בדוק</button></div><div id="of_found" role="status"></div></div>`:`<div>${inp}</div>`)+(k==="phone"?`<label for="of_tz">ת.ז. (לא חובה)</label><div><input id="of_tz" inputmode="numeric" maxlength="12" dir="ltr" autocomplete="off" value="${E(o.tz||"")}"></div>`:"")+(kind==="stage"?`<label for="of_reason" class="orr" hidden>סיבה/איפה עומד</label><div class="orr" hidden><select id="of_reason"></select></div>`+
       `<label for="of_rnote" class="ord" hidden>פירוט (לא חובה)</label><div class="ord" hidden><input id="of_rnote" maxlength="300" placeholder="נכתב בלוג ומוצג בקובייה של ${E(Object.keys(OPP_REASONS).join(" / "))}"></div>`+
       `<label class="omt" hidden></label><div class="omt" hidden><label class="chk"><input type="checkbox" id="of_meet"><span>נקבעה פגישה</span></label></div>`+
       `<label for="of_mdate" class="omd" hidden>מועד הפגישה</label><div class="omd" hidden style="display:flex;gap:6px"><input id="of_mdate" type="date" style="flex:1"><input id="of_mtime" type="time" aria-label="שעת הפגישה" style="flex:1"></div>`+
@@ -1381,7 +1401,8 @@ function oppForm(o,isNew=false){
     const bk=st===OPP_RETURN&&st!==o.stage;document.querySelectorAll("#drawer .obk").forEach(x=>x.hidden=!bk);   // 12:33 "1. ב": the reminder is optional
     document.querySelectorAll("#drawer .obr").forEach(x=>x.hidden=!(bk&&$("of_rem").checked))};
   $("of_stage").onchange=syncReason;$("of_meet").onchange=syncReason;$("of_reason").onchange=syncReason;$("of_rem").onchange=syncReason;syncReason();
-  if(isNew){$("fsave").onclick=()=>oppNewSave();return}
+  if(isNew){$("fsave").onclick=()=>oppNewSave();$("of_check").onclick=showFound;$("of_phone").oninput=()=>$("of_found").innerHTML="";
+    $("of_phone").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();showFound()}};return}
   $("fsave").onclick=async()=>{
     const changes=OPP_EDIT.filter(([,,kind])=>kind!=="stage").map(([k,h])=>({field:h,old:o[k]||"",new:$("of_"+k).value.trim()})).filter(c=>c.new!==c.old);
     const st=$("of_stage").value, move=st&&st!==o.stage;   // the stage is its own request: פאנל and the date follow it
