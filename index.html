@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261222-121704"></script>
-<script src="config.js?v=20261222-121704"></script>
+<script src="version.js?v=20261222-122056"></script>
+<script src="config.js?v=20261222-122056"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -253,7 +253,7 @@ table.opps tr.onew{background:var(--warn-bg);cursor:default} table.opps tr.onew 
 #oppsView.modern .hint{color:var(--m-faint);font-size:11.5px;margin-top:12px;padding-top:12px;border-top:1px solid var(--m-div)}
 .otiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}   /* 12:25: narrower, room for a third tile on the left */
 @media (max-width:900px){.otiles{grid-template-columns:repeat(2,minmax(0,1fr))}} @media (max-width:560px){.otiles{grid-template-columns:1fr}}
-.otile{border-top:3px solid var(--bar)}
+.otile{border-top:3px solid var(--bar)} .ostack{display:flex;flex-direction:column;gap:16px;min-width:0} .ostack .otile{flex:1}
 .oli.ohas{border-bottom:0;padding-bottom:2px} .odets{border-bottom:1px solid var(--line);padding:0 2px 6px}
 .odet{font-size:12px;color:var(--muted);line-height:1.45;padding:1px 0} .olink{font:inherit;color:var(--ink2);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .onum{font:inherit;font-weight:700;color:inherit;background:none;border:0;border-radius:6px;padding:0 6px;margin:0 -6px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
@@ -1267,7 +1267,7 @@ function drawTiles(){
       if(!r&&!w.length)return "";
       return `<div class="oli${w.length?" ohas":""}${r?"":" onone"}"><span>${E(r||"סיבה אחרת")}</span><b>${num("lost|"+r,OPP_LOST+" · "+(r||"סיבה אחרת"),w)}</b></div>`+
         (w.length?`<div class="odets">${w.slice(0,5).map(o=>{const t=r?lostNote(o):o.lostWhy;return `<div class="odet"><button class="olink" type="button" data-oc="${E(o.id)}">${E(o.name)}</button>${t?`: ${E(t)}`:""}</div>`}).join("")}${w.length>5?`<div class="odet">ועוד ${w.length-5}. לחיצה על המספר מציגה את כולן.</div>`:""}</div>`:"")}).join("")}</div></section>`;
-  $("oTiles").innerHTML=neg+quote+lostTile;   // 21.12 12:01 3-ב: no "רכשו קוואנטו" tile; the קוואנטו funnel shows its numbers
+  $("oTiles").innerHTML=neg+`<div class="ostack">${quote}</div>`+lostTile;   // 22.12 12:20: the meeting tiles one above the other, "הפסד" in the place that freed   // 21.12 12:01 3-ב: no "רכשו קוואנטו" tile; the קוואנטו funnel shows its numbers
 }
 const REASON_LABEL="סיבה/איפה עומד";
 function drawOpps(){
