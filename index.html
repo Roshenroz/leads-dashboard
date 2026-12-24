@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261222-130807"></script>
-<script src="config.js?v=20261222-130807"></script>
+<script src="version.js?v=20261224-082850"></script>
+<script src="config.js?v=20261224-082850"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -72,6 +72,9 @@ h1{font-size:22px;margin:0;letter-spacing:.2px}
 .evhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap} .evsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .card .sub{color:var(--muted);font-size:12px;margin-bottom:8px}
 .card.wide{grid-column:span 2}
+.onlypro{display:none} body.v-pro .onlypro{display:block} body.v-pro .nopro{display:none}
+body.v-pro #lgrids{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px} body.v-pro #lgrids .grid{display:contents} body.v-pro #lgrids .card.wide{grid-column:auto}
+@media (max-width:1100px){body.v-pro #lgrids{grid-template-columns:repeat(2,minmax(0,1fr))}} @media (max-width:700px){body.v-pro #lgrids{grid-template-columns:minmax(0,1fr)}}
 .hb{display:grid;grid-template-columns:minmax(90px,38%) 1fr 34px;align-items:center;gap:8px;padding:3px 4px;border-radius:6px;cursor:pointer}
 .hb:hover,.hb:focus-visible{background:var(--hover);outline:none}
 .hb .n{font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -321,19 +324,22 @@ table.opps tr.onew{background:var(--warn-bg);cursor:default} table.opps tr.onew 
 <div class="banner lv" id="coldBanner" style="display:none"></div>
 <section class="kpis lv" id="kpis"></section>
 
+<div id="lgrids" class="lv">   <!-- 24.12 08:26 (אביטל, D-029): in the view "אנשי מקצוע" the cards below are one row of four, without the two project cards -->
 <section class="grid lv">
   <!-- 13.12 (אביטל 10:54): "סוג פרויקט" and the new "שלב בפרויקט" in the first row next to the weekly chart.
        11:01: below, as before: "סטטוס ליד" over "מקור הגעה" in one column, next to "אירועים" (two columns wide) -->
   <div class="card"><h2>לידים חדשים לפי שבוע</h2><div class="sub">12 השבועות האחרונים · לחיצה על עמודה מסננת את הרשימה</div><div id="cWeeks"></div></div>
-  <div class="card"><h2>סוג פרויקט</h2><div class="sub">מהגבוה לנמוך</div><div id="cProject"></div></div>
-  <div class="card"><h2>שלב בפרויקט</h2><div class="sub">לפי סדר הרשימה בקובץ · לידים בלי שלב לא נספרים</div><div id="cProjStatus"></div></div>
+  <div class="card nopro"><h2>סוג פרויקט</h2><div class="sub">מהגבוה לנמוך</div><div id="cProject"></div></div>
+  <div class="card nopro"><h2>שלב בפרויקט</h2><div class="sub">לפי סדר הרשימה בקובץ · לידים בלי שלב לא נספרים</div><div id="cProjStatus"></div></div>
   <!-- 10.12 (אביטל 11:45): the "סוג ליד" and "התקדמות בשלבי המכירה" cards were taken off the main view -->
 </section>
 <!-- 17.12 12:38 (אביטל): "לכווץ" now that the events list is shorter; 12:41: "סטטוס ליד" taken off. "מקור הגעה" next to "אירועים" -->
 <section class="grid lv">
   <div class="card"><h2>מקור הגעה</h2><div class="sub">מהגבוה לנמוך</div><div id="cSource"></div></div>
   <div class="card wide"><div class="evhead"><h2>אירועים</h2><label class="evsel">הצג<select id="evMonth" aria-label="סינון אירועים לפי חודש"></select></label></div><div class="sub">לפי "סוג אירוע" ו"תאריך אירוע" · לחיצה על שורה מציגה את הנרשמים</div><div id="cEvents"></div></div>
+  <div class="card onlypro"><h2>פגישות</h2><div class="sub">שנקבעו עם אנשי מקצוע · לחיצה על מספר מציגה אותם</div><div id="cMeet"></div></div>
 </section>
+</div>
 
 <section class="tablecard lv">
   <div class="tablehead">
@@ -503,9 +509,32 @@ function eventsTable(el,list){
   const keep=r=>EV_MONTH==="all"?true:!r.d?false:EV_MONTH==="now"?mk(r.d)>=now:"m"+mk(r.d)===EV_MONTH;
   const rows=all.filter(keep).sort((a,b)=>b.d-a.d);   // 13:12: in every view the furthest date first, the oldest last (undated after it)
   if(!rows.length){el.innerHTML=`<p class="sub" style="padding:10px 0">אין אירועים ${EV_MONTH==="now"?"החודש או בעתיד":"בבחירה הזו"}</p>`;return}
+  if(S.view==="pro"){el.innerHTML=`<table class="events"><thead><tr><th>סוג אירוע</th><th>תאריך</th><th>נרשמו</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr class="click" data-f="event|${E(r.t)}|${r.d}"><td>${E(r.t)}</td><td>${r.d?fd(r.d):"—"}</td><td>${r.n}</td></tr>`).join("")+`</tbody></table>`;return}
   el.innerHTML=`<table class="events"><thead><tr><th>סוג אירוע</th><th>תאריך</th><th>נרשמו</th><th title="סכום &quot;כמות משתתפים&quot; של הנרשמים; ריק לא נספר">משתתפים</th><th title="לידים שממתינים למקום באירוע הזה; לחיצה על המספר מציגה אותם">רשימת המתנה</th><th>השתתפו</th><th>לא הגיעו</th><th></th></tr></thead><tbody>`+
     rows.map(r=>{const na=!r.d||r.d>TODAY;return `<tr class="click" data-f="event|${E(r.t)}|${r.d}"><td>${E(r.t)}</td><td>${r.d?fd(r.d):"—"}</td><td>${r.n}</td><td>${r.pax}</td><td>${r.w?`<span data-f="wait|${E(r.t)}|${r.d}" style="text-decoration:underline;cursor:pointer" title="הצגת הממתינים">${r.w}</span>`:0}</td><td>${na?"–":r.came}</td><td>${na?"–":r.noshow}</td><td style="color:var(--muted)">${!r.d?"ללא תאריך":r.d>TODAY?"עתידי":""}</td></tr>`}).join("")+
     `</tbody></table>`;
+}
+
+/* ---------- 24.12 08:26 (אביטל, D-029): a meeting with a professional. Kept in the lead's log, as with the opportunities; the agent's lead_meeting reads the same ---------- */
+const leadMeet=l=>{let m=null;for(const x of String(l.log||"").split("\n")){if(x.includes("– בוטלה הפגישה "))m=null;
+  else if(x.includes("– נקבעה פגישה ")||x.includes("– עודכן מועד הפגישה ")){const a=[...x.slice(x.indexOf("פגישה ")).matchAll(/(\d{2})\/(\d{2})\/(\d{4}) (\d{2}:\d{2})/g)].pop();m=a?{date:`${a[3]}-${a[2]}-${a[1]}`,time:a[4],text:a[0]}:null}}
+  return m};
+const MEET_LABEL={next:"נקבעה פגישה",past:"מועד הפגישה עבר"};
+const meetIs=(l,v)=>{const m=l.type===PRO&&leadMeet(l);return !!m&&(ymdMs(m.date)>=TODAY)===(v==="next")};
+function meetCard(el,list){const n=v=>list.filter(l=>meetIs(l,v)).length,b=(v,big)=>{const c=n(v);return c?`<button class="onum num" type="button" data-f="meet|${v}">${c}</button>`:`<span class="num">${big?0:"—"}</span>`};
+  el.innerHTML=`<div class="obig">${b("next",true)}<span class="lbl">${MEET_LABEL.next}</span></div><div class="oli onone"><span>${MEET_LABEL.past}</span><b>${b("past")}</b></div>`}
+const leadMeetSec=(l,can)=>{if(l.type!==PRO)return "";const m=leadMeet(l);
+  return `<div class="sec"><h4>פגישה</h4><div style="font-size:13px">${m?`<b>${E(m.text)}</b>${ymdMs(m.date)<TODAY?' <span style="color:var(--muted)">(המועד עבר)</span>':""}`:'<span style="color:var(--muted)">טרם נקבעה</span>'}${can?` <button class="btn ghost" type="button" data-meet="${E(l.id)}" style="padding:2px 10px;margin-inline-start:6px">${m?"שינוי מועד":"תיאום פגישה"}</button>`:""}</div></div>`};
+function openMeet(l){const m=leadMeet(l);
+  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${m?"שינוי מועד פגישה":"תיאום פגישה"}: ${E(l.name)}</h3><div style="color:var(--muted);font-size:13px">${E(l.id)}${m?` · קבועה ל-${E(m.text)}`:""}</div>
+  <div class="sec"><div class="form"><label for="mDate">תאריך</label><div><input id="mDate" type="date" value="${m?m.date:""}"></div><label for="mTime">שעה</label><div><input id="mTime" type="time" value="${m?m.time:""}"></div></div></div>
+  <div class="ferr" id="ferr"></div><div class="bar"><button class="btn" id="fsave">שמור</button>${m?`<button class="btn ghost danger" id="mCancel" type="button">ביטול הפגישה</button>`:""}<button class="btn ghost" id="fcancel">חזרה</button></div>`;
+  $("drawer").classList.add("open");$("mDate").focus();$("fcancel").onclick=()=>card(l.id);
+  $("fsave").onclick=()=>{const date=$("mDate").value,time=$("mTime").value;if(!date||!time){$("ferr").textContent="כתבי תאריך ושעה לפגישה";return}
+    if(m&&date===m.date&&time===m.time){$("ferr").textContent="לא שונה כלום";return}
+    send(Object.assign(baseReq("meeting",l.id),{meeting:{date,time}}),`נשמר: פגישה ב-${dmy(date)} ${time}.`,l.id)};
+  if($("mCancel"))$("mCancel").onclick=()=>{if(confirm("לבטל את הפגישה?"))send(Object.assign(baseReq("meeting",l.id),{cancel:true}),"נשמר: הפגישה תבוטל.",l.id)};
 }
 
 /* ---------- KPIs ---------- */
@@ -540,6 +569,7 @@ function focusFilter(l){
   if(key==="wait")return l.waitType===val&&String(l.waitDate)===extra;
   if(key==="stage")return topStage(l)===STAGES.indexOf(val);
   if(key==="cold")return coldKind(l)===+val;
+  if(key==="meet")return meetIs(l,val);
   return ({status:l.status,src:l.src||"לא צוין",type:l.type,project:l.project,projStatus:l.projStatus})[key]===val;
 }
 /* column filters in the "סטטוס" header (אביטל 10.12 11:20) and the "שלב בפרויקט" header (13.12), like Excel's column filter.
@@ -586,6 +616,7 @@ function card(id){
   <div style="margin-top:10px;display:flex;gap:8px">${editBtns(l)}</div>
   <div id="pendBox">${pendingFor(l.id).length?`<div class="sec"><h4>בקשות שממתינות לעדכון</h4><div id="pendList">${pendingFor(l.id).map(p=>`<div class="req" data-req="${E(p.name)}"><b>ממתין</b> · ${fd(p.at)} ${tm(p.at)} · ${E(p.by)}</div>`).join("")}</div></div>`:""}</div>
   <div class="sec"><h4>פרטי קשר</h4>${kv([["טלפון",`<span dir="ltr">${E(l.phone)}</span>`],["דוא\"ל",E(l.email)],["עיר",E(l.city)]])}</div>
+  ${leadMeetSec(l,!lockedOf(l))}
   <div class="sec"><h4>סיווג</h4>${kv([["סוג ליד",E(l.type)],["סוג אירוע",E(l.evType)],["תאריך אירוע",fd(l.evDate)],["רשימת המתנה",l.waitDate?E(l.waitType)+" "+fd(l.waitDate):""],...(PAX_TYPES.includes(l.type)?[["כמות משתתפים",E(l.pax)]]:[]),["סוג פרויקט",E(l.project)],["שלב בפרויקט",E(l.projStatus)],["אשת קשר בחברה",E(l.contact)],["סטטוס ליד",`<span class="st">${E(l.status)}</span>`],["סיבה לא רלוונטי",E(l.reason)]])}</div>
   ${remSec(l)}
   <div class="sec"><h4>הערות</h4>${notesHtml(l)}</div>
@@ -684,6 +715,7 @@ function describe(r){
   if(r.kind==="delete")return "מחיקת ליד · סיבה: "+E(r.reason||"");
   if(r.kind==="delete-cancel")return "ביטול מחיקה";
   if(r.kind==="new")return "ליד חדש: "+E(r.fields["שם ליד"]||"")+(r.note?" · הערה: "+E(r.note):"");
+  if(r.kind==="meeting")return r.cancel?"ביטול הפגישה":`פגישה: ${E(dmy(r.meeting&&r.meeting.date))} ${E(r.meeting&&r.meeting.time||"")}`;
   if(r.kind==="resolve")return "הסרת סימון: "+E((r.flags||[]).join(", "))+(r.note?" · "+E(r.note):"");
   if(r.kind==="merge")return `איחוד: ${E(r.mergeId)} יאוחד לתוך ${E(r.leadId)}`;
   return (r.changes||[]).map(c=>`${E(lbl(c.field))}: ${E(fv(c.old))} ← ${E(fv(c.new))}`).concat(r.contacts?["אנשי קשר נוספים: "+(r.contacts.map(c=>E(c.name||"ללא שם")).join(", ")||"הוסרו")]:[]).join("<br>")+(r.reasonNote?`<br>פירוט: ${E(r.reasonNote)}`:"");
@@ -1151,7 +1183,9 @@ function setFocus(key,val,extra,label){
   if(S.focus)document.querySelector(".tablecard").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function draw(){
+  document.body.classList.toggle("v-pro",!!C.professionalsView&&S.view==="pro");
   const list=base();
+  meetCard($("cMeet"),list);
   remBanner();coldBanner();
   kpis(list);
   weeks($("cWeeks"),list);
@@ -1175,7 +1209,7 @@ document.addEventListener("click",e=>{
   stPopClose();
   if(e.target.closest("#oppsView"))return;   // אביטל 11:10: the opportunities tab has its own data-f / data-id handlers; they must not filter the leads
   const f=e.target.closest("[data-f]"), th=e.target.closest("th[data-sort]"), tr=e.target.closest("tr[data-id]");
-  if(f){const [k,v,x]=f.dataset.f.split("|");const label=k==="kpi"?KP[v][0]:k==="week"?"שבוע מ-"+fd(+v):k==="event"?v+" "+fd(+x):k==="wait"?"רשימת המתנה: "+v+" "+fd(+x):LBL[k]+": "+v;setFocus(k,v,x,label)}
+  if(f){const [k,v,x]=f.dataset.f.split("|");const label=k==="kpi"?KP[v][0]:k==="meet"?MEET_LABEL[v]:k==="week"?"שבוע מ-"+fd(+v):k==="event"?v+" "+fd(+x):k==="wait"?"רשימת המתנה: "+v+" "+fd(+x):LBL[k]+": "+v;setFocus(k,v,x,label)}
   else if(th){const k=th.dataset.sort;S.dir=S.sort===k?-S.dir:1;S.sort=k;table(base())}
   else if(tr)card(tr.dataset.id);
   else if(e.target.id==="dx")$("drawer").classList.remove("open");
@@ -1184,6 +1218,7 @@ document.addEventListener("click",e=>{
   else if(e.target.dataset.resolve){const [id,mode]=e.target.dataset.resolve.split("|");const l=LEADS.find(x=>x.id===id);if(l)openResolve(l,mode)}
   else if(e.target.dataset.merge){const [a,b]=e.target.dataset.merge.split("|");openMerge(a,b)}
   else if(e.target.dataset.note){const l=byId(e.target.dataset.note);if(l)openNote(l)}   // byId: a lead or an opportunity (D-024)
+  else if(e.target.dataset.meet){const l=LEADS.find(x=>x.id===e.target.dataset.meet);if(l)openMeet(l)}
   else if(e.target.dataset.remind){const l=byId(e.target.dataset.remind);if(l)openRemind(l)}
   else if(e.target.dataset.remsnooze){const [id,rid]=e.target.dataset.remsnooze.split("|");const l=byId(id);if(l)openSnooze(l,rid)}
   else if(e.target.dataset.remedit){const [id,rid]=e.target.dataset.remedit.split("|");const l=byId(id),r=REMS.find(x=>x.id===rid);if(l&&r)openRemind(l,r)}
