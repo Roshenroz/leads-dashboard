@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261224-082850"></script>
-<script src="config.js?v=20261224-082850"></script>
+<script src="version.js?v=20261224-084047"></script>
+<script src="config.js?v=20261224-084047"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -544,12 +544,12 @@ const KP={
   active:["לידים פעילים",isActive],
   review:["דורשים בדיקה",l=>l.flags.length>0&&l.status!=="לא רלוונטי"],   // 15.12 (אביטל 09:21): not "לא רלוונטי"
   quanto:["רכשו קוואנטו",l=>l.cuanto===true],                              // 15.12 (אביטל 09:16), D-019: instead of "חדשים ב-7 ימים"
-  odoo:["הועברו לאודו",l=>l.toOdoo==="כן"],
+  odoo:["הועברו להזדמנויות",l=>!!oppOf(l)],   // 24.12 08:39 (אביטל): was "הועברו לאודו", by "העברה לאודו" = כן, which missed leads linked to an opportunity
   rem:["תזכורות להיום / באיחור",l=>{const r=nextRem(l);return !!r&&r.date<=TODAY}],
 };
 function kpis(list){
   const v=k=>list.filter(KP[k][1]).length;
-  const tiles=[["all",""],["quanto","סומן \"רכש קוואנטו\""],["active","לא כולל \"לא רלוונטי\""],["review","⚠ לטיפול · לא כולל \"לא רלוונטי\"","warn"],["rem","⏰ לטיפול היום","warn"],["odoo","\"העברה לאודו\" = כן","good"]];
+  const tiles=[["all",""],["quanto","סומן \"רכש קוואנטו\""],["active","לא כולל \"לא רלוונטי\""],["review","⚠ לטיפול · לא כולל \"לא רלוונטי\"","warn"],["rem","⏰ לטיפול היום","warn"],["odoo","נפתחה להם הזדמנות","good"]];
   $("kpis").innerHTML=tiles.map(([k,s,c])=>`<button class="kpi ${c||""}" data-f="kpi|${k}"><div class="v">${v(k)}</div><div class="l">${KP[k][0]}</div><div class="s">${s||"&nbsp;"}</div></button>`).join("");
 }
 
