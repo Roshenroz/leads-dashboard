@@ -60,6 +60,7 @@ window.LEADS_CONFIG = {
       { name: "דלית מילברג", sha: "1ce6de52d64fdc445441c4c5a08b2f0e4394461106333f6f76cc587be0e93454" },
       { name: "מוטי שושן", sha: "5d38628b7a810f0c1e9c3bf3d60ed03aad97b1a638e0468c63dbbafb832ed79f" },   // אביטל 08.12
       { name: "מיקה בר", sha: "7de30a9532a50a2838d722a4c8da47417f76d9aa34e8f4ffb1fd3c615e0d15ee" },   // אביטל 10.12
+      { name: "גילי גורדון", sha: "e8892fca2591581fbecde714b8bd3d5312d991b180ee9c2f0ba72bb5c2b8e74a" },   // אביטל 24.12: edits the leads
     ],
   },
   // D-011 (אביטל 06.12 11:00): "אנשי מקצוע" leads hidden by default, with a view selector for them.
