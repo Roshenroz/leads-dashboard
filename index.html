@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261227-124434"></script>
-<script src="config.js?v=20261227-124434"></script>
+<script src="version.js?v=20261227-131447"></script>
+<script src="config.js?v=20261227-131447"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -698,6 +698,8 @@ function editState(){const b=$("newLead");b.disabled=!canLeads();b.title=canLead
 const stageGroups=(cls,one,extra="")=>OPP_FUNNELS.map(f=>`<div class="sgrp" role="group" aria-label="${E(f.name)}"><div class="sgh">${E(f.name)}</div><div class="${cls}">${f.stages.map(st=>one(st,STAGES.indexOf(st))).join("")}</div></div>`).join("")+(extra?`<div class="sgrp">${extra}</div>`:"");
 const QUANTO_LABEL="רכש קוואנטו";   // 21.12 10:10: the lead card keeps the file's name (the opportunity box is "קוואנטו")
 const movedOut=l=>l.toOdoo==="כן"||!!oppOf(l);   // 21.12: a קוואנטו move does not mark Odoo; its log line is the mark
+// 27.12 13:06 (אביטל, odoo-opportunities D-027): a lost opportunity opens its lead (the agent's keepOpen mark and one of these lines); back in the process, it is locked again
+const LOST_OPEN="נפתח לעריכה: ההזדמנות", LOST_LOCK="ננעל שוב לעריכה: ההזדמנות", lostOpen=l=>{const t=String(l.log||"");return openMoved(l)&&t.lastIndexOf(LOST_OPEN)>t.lastIndexOf(LOST_LOCK)};
 const KAMUT="הכנת הצעת מחיר", openMoved=l=>movedOut(l)&&(l.keepOpen===true||l.keepOpen===false?l.keepOpen:topStage(l)===STAGES.indexOf(KAMUT));
 function editBtns(l){
   const why=!canLeads()?leadsErr():delState(l).s==="pending"?"ממתין למחיקה":movedOut(l)&&!openMoved(l)?(oppOf(l)?`הליד הועבר להזדמנויות (${oppOf(l)}), והעבודה עליו נמשכת שם`:"הליד הועבר לאודו, והעבודה עליו נמשכת באודו"):odooState(l).s==="pending"?"ממתין להעברה להזדמנויות":"";
@@ -1026,7 +1028,7 @@ const COLD_FROM=new Date(2026,11,10).getTime();
 const coldDue=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()+(d.getDay()===4?4:3)).getTime()};
 const personActs=l=>{const out=l.notes.map(n=>n.d);
   String(l.log||"").split("\n").forEach(s=>{const m=s.trim().match(/^\[?(\d\d)\/(\d\d)\/(\d{4}) \d\d:\d\d\]? – (.*)$/);
-    if(m&&m[4].includes('בדשבורד ע"י')&&!m[4].startsWith("נוצר בדשבורד"))out.push(new Date(+m[3],+m[2]-1,+m[1]).getTime())});
+    if(m&&(m[4].includes('בדשבורד ע"י')&&!m[4].startsWith("נוצר בדשבורד")||m[4].startsWith(LOST_OPEN)))out.push(new Date(+m[3],+m[2]-1,+m[1]).getTime())});
   if(pendingFor(l.id).length)out.push(TODAY);
   return out};
 const hadPax=l=>{const v=String(l.pax??"").trim();return v!==""&&v!=="0"};   // 21.12 08:08: only leads that came to the event
@@ -1132,8 +1134,9 @@ const oppOf=l=>{const t=String(l.log||""),mv=[...t.matchAll(/הועבר להזד
 const oppLink=id=>CAN_OPPS?`<a href="#${E(id)}" data-openany="${E(id)}">${E(id)}</a>`:E(id);
 function odooSec(l){
   const st=odooState(l),grace=(C.odooMove&&C.odooMove.graceMinutes)||5,oid=oppOf(l);
-  if(oid&&l.toOdoo!=="כן")return `<div class="hint" style="margin-top:6px">הועבר להזדמנויות · ${oppLink(oid)}${/לא עובר לאודו/.test(l.log)?" (קוואנטו, לא עובר לאודו)":""}. ${openMoved(l)?"הליד נשאר פתוח לעריכה כאן. השלב מתקדם רק בכרטיס ההזדמנות.":"הליד נעול לעריכה, והעבודה נמשכת בכרטיס ההזדמנות."}</div>`;   // D-014
-  if(oid)return `<div class="hint" style="margin-top:6px">הועבר להזדמנויות · ${oppLink(oid)}${st.s==="moved"?` · באודו${odooNum(l)?` #${E(odooNum(l))}`:""}`:" · ממתין לפתיחה באודו"}. הליד נעול לעריכה, והעבודה נמשכת בכרטיס ההזדמנות.</div>`;
+  const how=lostOpen(l)?"ההזדמנות בהפסד, ולכן הליד פתוח לעריכה. אם היא תוחזר לתהליך, הוא יינעל שוב.":openMoved(l)?"הליד נשאר פתוח לעריכה כאן. השלב מתקדם רק בכרטיס ההזדמנות.":"הליד נעול לעריכה, והעבודה נמשכת בכרטיס ההזדמנות.";
+  if(oid&&l.toOdoo!=="כן")return `<div class="hint" style="margin-top:6px">הועבר להזדמנויות · ${oppLink(oid)}${/לא עובר לאודו/.test(l.log)?" (קוואנטו, לא עובר לאודו)":""}. ${how}</div>`;   // D-014
+  if(oid)return `<div class="hint" style="margin-top:6px">הועבר להזדמנויות · ${oppLink(oid)}${st.s==="moved"?` · באודו${odooNum(l)?` #${E(odooNum(l))}`:""}`:" · ממתין לפתיחה באודו"}. ${how}</div>`;
   if(st.s==="moved")return `<div class="hint" style="margin-top:6px">בטיפול באודו${odooNum(l)?` · הזדמנות #${E(odooNum(l))}`:""}. ${openMoved(l)?"הליד נשאר פתוח לעריכה כאן. השלב מתקדם רק באודו, ושינויים כאן לא עוברים לאודו.":"העבודה על הליד נמשכת באודו."}</div>`;
   if(st.s==="marked")return `<div class="hint" style="margin-top:6px">סומן להעברה. ממתין לפתיחה באודו.${openMoved(l)?" הליד נשאר פתוח לעריכה כאן.":""}</div>`;
   if(st.s==="pending"){const until=new Date(st.at+grace*60000);
