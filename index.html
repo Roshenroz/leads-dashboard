@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261227-104200"></script>
-<script src="config.js?v=20261227-104200"></script>
+<script src="version.js?v=20261227-121805"></script>
+<script src="config.js?v=20261227-121805"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -1292,12 +1292,12 @@ async function loadOpps(){
   const at=h=>{const i=H.indexOf(h);if(i<0)throw new Error(`עמודה חסרה בלשונית ההזדמנויות: ${h}`);return i};
   const c={id:at("מזהה הזדמנות"),lead:at("מזהה ליד"),name:at("שם ההזדמנות"),town:at("יישוב"),f:at("פאנל"),st:at("שלב"),who:at("אחראי/ת"),since:at("תאריך כניסה לשלב"),
     opened:at("תאריך פתיחה"),src:at("מקור"),odoo:at("מזהה אודו"),notes:at("הערות"),log:at("לוג פעילות"),
-    phone:H.indexOf("טלפון"),email:H.indexOf('דוא"ל'),contact:H.indexOf("איש קשר"),odooLog:H.indexOf("הערות מאודו"),reason:H.indexOf("סיבה/איפה עומד")>=0?H.indexOf("סיבה/איפה עומד"):H.indexOf("סיבה"),lostWhy:H.indexOf("סיבת הפסד"),tz:H.indexOf("ת.ז."),more:H.indexOf("אנשי קשר נוספים")};
+    phone:H.indexOf("טלפון"),email:H.indexOf('דוא"ל'),contact:H.indexOf("איש קשר"),odooLog:H.indexOf("הערות מאודו"),reason:H.indexOf("סיבה/איפה עומד")>=0?H.indexOf("סיבה/איפה עומד"):H.indexOf("סיבה"),lostWhy:H.indexOf("סיבת הפסד"),tz:H.indexOf("ת.ז."),more:H.indexOf("אנשי קשר נוספים"),proj:H.indexOf("מספר פרויקט")};
   OPP_MORE=c.more>=0;   // 20.12 12:46: its own column   // 12:11: the label; the file header may be either   // added 17.12 11:20 (odoo-opportunities D-009); optional so an older tab still loads
   const opt=(r,i)=>i<0?"":str(r[i]);
   return v.slice(1).filter(r=>str(r[c.id])).map(r=>({id:str(r[c.id]),lead:str(r[c.lead]),name:str(r[c.name]),town:str(r[c.town]),funnel:str(r[c.f]),stage:str(r[c.st]),
     who:str(r[c.who]),since:serial(r[c.since]),opened:serial(r[c.opened]),src:str(r[c.src]),odoo:str(r[c.odoo]),notes:str(r[c.notes]),log:str(r[c.log]),
-    phone:opt(r,c.phone),email:opt(r,c.email),contact:opt(r,c.contact),odooLog:opt(r,c.odooLog),reason:opt(r,c.reason),lostWhy:opt(r,c.lostWhy),tz:opt(r,c.tz),more:parseMore(opt(r,c.more))}));
+    phone:opt(r,c.phone),email:opt(r,c.email),contact:opt(r,c.contact),odooLog:opt(r,c.odooLog),reason:opt(r,c.reason),lostWhy:opt(r,c.lostWhy),tz:opt(r,c.tz),more:parseMore(opt(r,c.more)),proj:opt(r,c.proj)}));
 }
 // 12:19: a tile per stage that needs watching. "משא ומתן": its reasons/where it stands, every option shown even at 0
 // ("—"), plus the ones with no reason yet. "הכנת הצעת מחיר": how many, and how many have a meeting set – read from the
@@ -1327,7 +1327,7 @@ let OFILT={};
 // 22.12 10:04 (אביטל): the search narrows the funnels, the tiles and the table together, as in the leads tab. Phone: digits only too
 let OQ="";
 const oHit=o=>{if(!OQ)return true;const q=OQ.toLowerCase(),d=/^[\d\s+()-]+$/.test(OQ)?digits(OQ):"";
-  return [o.name,o.phone,o.id,o.email,o.contact,o.town,...(o.more||[]).flatMap(c=>[c.name,c.phone,c.email])].some(v=>String(v||"").toLowerCase().includes(q))||(d.length>=3&&[o.phone,...(o.more||[]).map(c=>c.phone)].some(p=>String(p||"").replace(/\D/g,"").includes(d)))};
+  return [o.name,o.phone,o.id,o.email,o.contact,o.town,o.proj,...(o.more||[]).flatMap(c=>[c.name,c.phone,c.email])].some(v=>String(v||"").toLowerCase().includes(q))||(d.length>=3&&[o.phone,...(o.more||[]).map(c=>c.phone)].some(p=>String(p||"").replace(/\D/g,"").includes(d)))};
 // 22.12 10:04: a new opportunity shows at the top of the table as "ממתין" from the save until its row is in the file.
 // ONEW: {name (request file), p, req, gone: checks since the request left the folder, fail}. Added = its phone is in the tab (the agent
 // refuses a second open one). The page checks every 20 s for 5 minutes, so it turns into the real row without "רענן עכשיו".
@@ -1437,7 +1437,7 @@ function oppCard(id){   // 11:08 her order; 11:28: the stage is one drop-down, "
   ${oppOdooLine(o)}
   ${pend.length?`<div class="sec"><h4>בקשות שממתינות לעדכון</h4>${pend.map(q=>`<div class="req" data-req="${E(q.name)}"><b>ממתין</b> · ${fd(q.at)} ${tm(q.at)} · ${E(q.by)}</div>`).join("")}</div>`:""}
   <div class="sec"><h4>פרטי קשר</h4>${kv([["טלפון",o.phone?`<span dir="ltr">${E(o.phone)}</span>`:""],["ת.ז.",o.tz?`<span dir="ltr">${E(o.tz)}</span>`:""],['דוא"ל',E(o.email)],["איש קשר",E(o.contact)],["יישוב",E(o.town)]])}</div>
-  <div class="sec"><h4>שלב</h4>${kv([["שלב",E(o.stage)],...mtRow,...(o.stage===OPP_LOST?[["סיבת הפסד",(E(o.lostWhy)||"—")+(why?"":` <button class="btn ghost" id="oWhy" style="padding:2px 10px;margin-inline-start:6px">${OPP_LOST_REASONS.includes(o.lostWhy)?"שינוי סיבה":"בחירת סיבה"}</button>`)],...(lostNote(o)?[["פירוט",E(lostNote(o))]]:[])]:[]),...(o.reason||OPP_REASONS[o.stage]?[["סיבה/איפה עומד",E(o.reason)]]:[]),["פאנל",E(o.funnel)],["אחראי/ת",E(o.who)],["תאריך כניסה לשלב",o.since?fd(o.since):""],["ימים בשלב",o.days!=null?String(o.days):""]])}</div>
+  <div class="sec"><h4>שלב</h4>${kv([["שלב",E(o.stage)],...(o.funnel===OPP_QUANTO.name||o.proj?[["מספר פרויקט",o.proj?`<b dir="ltr">${E(o.proj)}</b>`:`<span style="color:var(--muted)">עוד לא נפתחה תיקייה</span>`]]:[]),...mtRow,...(o.stage===OPP_LOST?[["סיבת הפסד",(E(o.lostWhy)||"—")+(why?"":` <button class="btn ghost" id="oWhy" style="padding:2px 10px;margin-inline-start:6px">${OPP_LOST_REASONS.includes(o.lostWhy)?"שינוי סיבה":"בחירת סיבה"}</button>`)],...(lostNote(o)?[["פירוט",E(lostNote(o))]]:[])]:[]),...(o.reason||OPP_REASONS[o.stage]?[["סיבה/איפה עומד",E(o.reason)]]:[]),["פאנל",E(o.funnel)],["אחראי/ת",E(o.who)],["תאריך כניסה לשלב",o.since?fd(o.since):""],["ימים בשלב",o.days!=null?String(o.days):""]])}</div>
   <div class="sec"><h4>הערות</h4>${notesHtml(oNotes(o))}</div>
   ${o.more&&o.more.length?`<div class="sec"><h4>אנשי קשר נוספים</h4>${o.more.map(c=>`<details class="more"><summary>${E(c.name||"ללא שם")}</summary>${kv([["נייד",c.phone?`<span dir="ltr">${E(c.phone)}</span>`:""],["ת.ז.",c.tz?`<span dir="ltr">${E(c.tz)}</span>`:""],['דוא"ל',E(c.email)]])}</details>`).join("")}</div>`:""}
   ${remSec(o)}
