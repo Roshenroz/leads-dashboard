@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261224-112601"></script>
-<script src="config.js?v=20261224-112601"></script>
+<script src="version.js?v=20261227-084734"></script>
+<script src="config.js?v=20261227-084734"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -62,12 +62,11 @@ h1{font-size:22px;margin:0;letter-spacing:.2px}
 .kpi:hover{background:var(--hover)}
 .kpi .v{font-size:30px;font-weight:700;line-height:1.1}
 .kpi .l{color:var(--ink2);font-size:13px}
-.kpi .s{color:var(--muted);font-size:12px}
 .kpi.warn .v{color:var(--warn)}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
 .stack{display:flex;flex-direction:column;gap:12px;min-width:0} .stack>.card{flex:1}   /* 13.12 11:01: two cards in one column */
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
-.card h2{font-size:15px;margin:0 0 2px}
+.card h2{font-size:15px;margin:0 0 2px} #lgrids .card h2{margin-bottom:8px} #lgrids .evhead{margin-bottom:8px} #lgrids .evhead h2{margin:0}
 #cEvents{overflow-x:auto}   /* on a phone the table is wider than the screen: it scrolls inside the card, not the page */
 .evhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap} .evsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .card .sub{color:var(--muted);font-size:12px;margin-bottom:8px}
@@ -328,16 +327,16 @@ table.opps tr.onew{background:var(--warn-bg);cursor:default} table.opps tr.onew 
 <section class="grid lv">
   <!-- 13.12 (אביטל 10:54): "סוג פרויקט" and the new "שלב בפרויקט" in the first row next to the weekly chart.
        11:01: below, as before: "סטטוס ליד" over "מקור הגעה" in one column, next to "אירועים" (two columns wide) -->
-  <div class="card"><h2>לידים חדשים לפי שבוע</h2><div class="sub">12 השבועות האחרונים · לחיצה על עמודה מסננת את הרשימה</div><div id="cWeeks"></div></div>
-  <div class="card nopro"><h2>סוג פרויקט</h2><div class="sub">מהגבוה לנמוך</div><div id="cProject"></div></div>
-  <div class="card nopro"><h2>שלב בפרויקט</h2><div class="sub">לפי סדר הרשימה בקובץ · לידים בלי שלב לא נספרים</div><div id="cProjStatus"></div></div>
+  <div class="card"><h2 title="12 השבועות האחרונים · לחיצה על עמודה מסננת את הרשימה">לידים חדשים לפי שבוע</h2><div id="cWeeks"></div></div>
+  <div class="card nopro"><h2 title="מהגבוה לנמוך">סוג פרויקט</h2><div id="cProject"></div></div>
+  <div class="card nopro"><h2 title="לפי סדר הרשימה בקובץ · לידים בלי שלב לא נספרים">שלב בפרויקט</h2><div id="cProjStatus"></div></div>
   <!-- 10.12 (אביטל 11:45): the "סוג ליד" and "התקדמות בשלבי המכירה" cards were taken off the main view -->
 </section>
 <!-- 17.12 12:38 (אביטל): "לכווץ" now that the events list is shorter; 12:41: "סטטוס ליד" taken off. "מקור הגעה" next to "אירועים" -->
 <section class="grid lv">
-  <div class="card"><h2>מקור הגעה</h2><div class="sub">מהגבוה לנמוך</div><div id="cSource"></div></div>
-  <div class="card wide"><div class="evhead"><h2>אירועים</h2><label class="evsel">הצג<select id="evMonth" aria-label="סינון אירועים לפי חודש"></select></label></div><div class="sub">לפי "סוג אירוע" ו"תאריך אירוע" · לחיצה על שורה מציגה את הנרשמים</div><div id="cEvents"></div></div>
-  <div class="card onlypro"><h2>פגישות</h2><div class="sub">שנקבעו עם אנשי מקצוע · לחיצה על מספר מציגה אותם</div><div id="cMeet"></div></div>
+  <div class="card"><h2 title="מהגבוה לנמוך">מקור הגעה</h2><div id="cSource"></div></div>
+  <div class="card wide"><div class="evhead"><h2 title="לחיצה על שורה מציגה את הנרשמים">אירועים</h2><label class="evsel">הצג<select id="evMonth" aria-label="סינון אירועים לפי חודש"></select></label></div><div id="cEvents"></div></div>
+  <div class="card onlypro"><h2 title="שנקבעו עם אנשי מקצוע · לחיצה על מספר מציגה אותם">פגישות</h2><div id="cMeet"></div></div>
 </section>
 </div>
 
@@ -346,7 +345,6 @@ table.opps tr.onew{background:var(--warn-bg);cursor:default} table.opps tr.onew 
     <h2 style="font-size:15px;margin:0"><span id="listTitle">רשימת לידים</span> <span id="cnt" style="color:var(--muted);font-weight:400"></span> <span id="newPend" class="pend" style="display:none"></span></h2>
   </div>
   <div class="tw"><table class="leads" id="tbl"></table></div>
-  <div class="hint">לחיצה על כותרת ממיינת · סימן המשפך ליד "סטטוס" או "שלב בפרויקט" פותח סינון · לחיצה על שורה פותחת את כרטיס הליד · שם או הערה ארוכים: מעבר עם העכבר מציג את כל הטקסט · <span class="pend" style="margin:0">ממתין</span> = נשמרה בקשת עדכון שהסוכן עוד לא הכניס לקובץ</div>
 </section>
 
 <section id="oppsView" aria-label="הזדמנויות">   <!-- D-022: class "modern" = her "חד ומודרני" look; taken off 21.12 10:10 (D-026): "שיראה כמו זה של הלידים" -->
@@ -549,8 +547,9 @@ const KP={
 };
 function kpis(list){
   const v=k=>list.filter(KP[k][1]).length;
-  const tiles=[["all",""],["quanto","סומן \"רכש קוואנטו\""],["active","לא כולל \"לא רלוונטי\""],["review","⚠ לטיפול · לא כולל \"לא רלוונטי\"","warn"],["rem","⏰ לטיפול היום","warn"],["odoo","נפתחה להם הזדמנות","good"]];
-  $("kpis").innerHTML=tiles.map(([k,s,c])=>`<button class="kpi ${c||""}" data-f="kpi|${k}"><div class="v">${v(k)}</div><div class="l">${KP[k][0]}</div><div class="s">${s||"&nbsp;"}</div></button>`).join("");
+  const tiles=[["all",""],["quanto","סומן \"רכש קוואנטו\""],["active","לא כולל \"לא רלוונטי\""],["review","לא כולל \"לא רלוונטי\"","warn"],["rem","","warn"],["odoo","נפתחה להם הזדמנות","good"]];
+  // 27.12 08:44 (אביטל): no small text in the tiles, the cards and the tables of the leads tab; what it said is the hover text
+  $("kpis").innerHTML=tiles.map(([k,s,c])=>`<button class="kpi ${c||""}" data-f="kpi|${k}"${s?` title="${E(s)}"`:""}><div class="v">${v(k)}</div><div class="l">${KP[k][0]}</div></button>`).join("");
 }
 
 /* ---------- table ---------- */
@@ -1029,9 +1028,8 @@ function coldBanner(){
   const b=$("coldBanner");if(!CAN_COLD){b.style.display="none";return}
   const n={1:0,2:0};LEADS.forEach(l=>{const k=coldKind(l);if(k)n[k]++});
   b.style.display="";
-  b.innerHTML=`🧊 <b>לידים קרים:</b> <button class="btn ghost" data-cold="1" style="padding:2px 10px">${n[1]} נכנסו ולא טופלו</button>
-    <button class="btn ghost" data-cold="2" style="padding:2px 10px">${n[2]} אחרי אירוע ולא טופלו</button>
-    <span style="color:var(--muted);font-size:12px">מ-10.12 · 3 ימים בלי שינוי של אחד מהצוות</span>`;
+  b.innerHTML=`🧊 <b title="מ-10.12 · 3 ימים בלי שינוי של אחד מהצוות">לידים קרים:</b> <button class="btn ghost" data-cold="1" style="padding:2px 10px">${n[1]} נכנסו ולא טופלו</button>
+    <button class="btn ghost" data-cold="2" style="padding:2px 10px">${n[2]} אחרי אירוע ולא טופלו</button>`;   // 27.12 08:45 (אביטל): the small text beside them is the hover text
   b.querySelectorAll("[data-cold]").forEach(x=>x.onclick=()=>{const k=x.dataset.cold;
     if(C.professionalsView&&S.view!=="all"){S.view="all";$("fView").value="all"}   // the count is over every lead
     S.focus=S.focus&&S.focus.key==="cold"&&S.focus.val===k?null:{key:"cold",val:k,extra:"",label:COLD_LABEL[k]};S.sel=S.psel=null;draw();
