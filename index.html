@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261227-084734"></script>
-<script src="config.js?v=20261227-084734"></script>
+<script src="version.js?v=20261227-085208"></script>
+<script src="config.js?v=20261227-085208"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -178,7 +178,7 @@ body:not(.v-opps) #newOpp{display:none!important}
 :root{--seg:#e3edf9;--seg-on:#c9dcf3}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--seg:#263447;--seg-on:#34496a}}
 :root[data-theme="dark"]{--seg:#263447;--seg-on:#34496a}
-.osub{color:var(--muted);font-size:13px;margin:0 0 4px}
+.osub{color:var(--muted);font-size:13px;margin:0 0 4px} .osub:empty{display:none}
 .fcard{margin-top:12px}
 .fcard.fsmall{max-width:640px;padding:12px 14px} .fcard.fsmall .fh{margin-bottom:6px} .fcard.fsmall .fh h2{font-size:14px}   /* 11:57: "יותר קטן" */
 @media (min-width:641px){.fcard.fsmall .seg{min-height:50px;font-size:13px;padding:6px 20px 6px 18px} .fcard.fsmall .seg.first{padding-right:12px}}   /* the phone keeps the stacked funnel's own sizes */
@@ -1382,10 +1382,9 @@ function drawOpps(){
   $("oTbl").innerHTML=`<thead><tr><th>שם ההזדמנות</th><th>יישוב</th><th>פאנל</th><th class="ost">שלב בפאנל</th><th class="ctr">פגישה</th><th class="ctr">ימים בשלב</th></tr></thead><tbody>`+newRows()+
     placed.map(o=>`<tr data-f="${E(o.f)}" data-id="${E(o.id)}" title="${E(o.id)}" tabindex="0"><td class="nm" style="max-width:260px">${E(o.name)}${pendingFor(o.id).length?' <span class="pill" title="יש בקשה שממתינה לעדכון בקובץ">ממתין</span>':""}</td><td>${E(o.town)||"—"}</td><td><span class="fpill">${E(o.funnel)}</span></td><td class="ost"><span class="pill">${E(o.stage)}</span></td><td class="ctr">${meetMark(meetingOf(o))}</td><td class="ctr">${o.days??"—"}</td></tr>`).join("")+
     lost.map(o=>`<tr class="olost" data-f="lost|" data-id="${E(o.id)}" title="${E(o.id)}" tabindex="0"><td class="nm" style="max-width:260px">${E(o.name)}${pendingFor(o.id).length?' <span class="pill" title="יש בקשה שממתינה לעדכון בקובץ">ממתין</span>':""}</td><td>${E(o.town)||"—"}</td><td><span class="fpill">${E(o.funnel)}</span></td><td class="ost"><span class="pill">${E(OPP_LOST)}</span></td><td class="ctr">${meetMark(meetingOf(o))}</td><td class="ctr">${o.days??"—"}</td></tr>`).join("")+"</tbody>";
-  const now=new Date(), hm=`${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
   const wait=ONEW.filter(x=>!x.fail), npo=wait.length;   // 21.12 12:26 (D-017), like "ליד חדש ממתין להוספה"; 22.12: with the name
   $("oFound").textContent=OQ?`${placed.length+out.length?"נמצאו "+(placed.length+out.length):"לא נמצאו הזדמנויות פתוחות"}`+(lost.length?` · בהפסד: ${lost.map(o=>o.id).join(", ")}`:""):"";
-  $("oSub").innerHTML=(npo?`<span class="pend">${npo===1?`הזדמנות חדשה ממתינה להוספה: ${E(newAsOpp(wait[0]).name)}`:npo+" הזדמנויות חדשות ממתינות להוספה"}</span> `:"")+`<span class="mk live" aria-hidden="true"></span>${placed.length} הזדמנויות פתוחות בפאנלים · מלשונית "הזדמנויות" בקובץ · נטען ב-${hm} · לחיצה על שם פאנל או על שלב מציגה את ההזדמנויות שבו.`;
+  $("oSub").innerHTML=(npo?`<span class="pend">${npo===1?`הזדמנות חדשה ממתינה להוספה: ${E(newAsOpp(wait[0]).name)}`:npo+" הזדמנויות חדשות ממתינות להוספה"}</span>`:"");   // 27.12 08:50 (אביטל): without "24 הזדמנויות פתוחות בפאנלים…"; the line is only for what waits, loading and errors
   $("oNote").textContent=`"ימים בשלב" נספר מ"תאריך כניסה לשלב" עד היום.`+(out.length?` לא בפאנלים (פאנל או שלב לא מוכרים): ${out.length} – ${out.map(o=>o.id).join(", ")}.`:"")+(lost.length?` בהפסד (בקובייה "${OPP_LOST}"): ${lost.length}.`:"");
   const sel=OSEL;OSEL=null;oShow(sel&&document.querySelector(`#oppsView [data-f="${CSS.escape(sel)}"]`)?sel:null);
   document.querySelectorAll("#oppsView button.seg,#oppsView button.fbtn").forEach(b=>b.onclick=()=>oShow(b.dataset.f));
