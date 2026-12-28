@@ -8,67 +8,55 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261228-142730"></script>
-<script src="config.js?v=20261228-142730"></script>
+<script src="version.js?v=20261228-143237"></script>
+<script src="config.js?v=20261228-143237"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
-:root{
-  --bg:#f2f6f8; --surface:#ffffff; --ink:#1d2b36; --ink2:#4a5b68; --muted:#6f808c;
-  --line:#e1e8ed; --axis:#c3ced6; --bar:#5b8ab4; --bar-sel:#2e6390; --bar-dim:#cfdce7; --hover:#eef4f7;
-  --mint:#2c8a74; --mint-ink:#ffffff; --mint-soft:#dcf2eb; --blue-soft:#e3eef7;
-  --warn:#9a5800; --warn-bg:#fff4df; --chip:#e9eff3; --focus:#2e6390;
-  --late:#b3261e; --late-bg:#fde7e5; --late-ink:#ffffff; --back:#c2500a; --back-ink:#ffffff;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#121a20; --surface:#1a242c; --ink:#e6edf2; --ink2:#c2ced7; --muted:#8fa0ad;
-    --line:#26333d; --axis:#3a4a56; --bar:#7fb0d6; --bar-sel:#b5d5ee; --bar-dim:#34495a; --hover:#22303a;
-    --mint:#5cc8a8; --mint-ink:#10201b; --mint-soft:#1d3a33; --blue-soft:#1e3242;
-    --warn:#f2b250; --warn-bg:#3a2c12; --chip:#24323c; --focus:#b5d5ee;
-    --late:#ff8a80; --late-bg:#3d1d1b; --late-ink:#2a0f0d; --back:#ffa94d; --back-ink:#2a1804;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#121a20; --surface:#1a242c; --ink:#e6edf2; --ink2:#c2ced7; --muted:#8fa0ad;
-  --line:#26333d; --axis:#3a4a56; --bar:#7fb0d6; --bar-sel:#b5d5ee; --bar-dim:#34495a; --hover:#22303a;
-  --mint:#5cc8a8; --mint-ink:#10201b; --mint-soft:#1d3a33; --blue-soft:#1e3242;
-  --warn:#f2b250; --warn-bg:#3a2c12; --chip:#24323c; --focus:#b5d5ee;
-  --late:#ff8a80; --late-bg:#3d1d1b; --late-ink:#2a0f0d; --back:#ffa94d; --back-ink:#2a1804;
+/* D-031 (28.12): the look of the planning and fleet dashboards: the brand colours, one light theme (they have no dark one), a dark header bar.
+   red = the action, sand = headings and labels, blues = data. Green, amber and --late only where they mean done, attention, late. */
+:root{color-scheme:light;
+  --bg:#F0F1F4; --surface:#FFFFFF; --ink:#262E40; --ink2:#45516B; --muted:#5C6B89; --red:#9C4E3F; --sand:#F1ECE5; --steel:#7086A8;
+  --line:rgba(92,107,137,.28); --axis:rgba(92,107,137,.55); --bar:#5C6B89; --bar-sel:#262E40; --bar-dim:#D5DAE4; --hover:#F0F1F4;
+  --mint:#2F7A4E; --mint-ink:#FFFFFF; --mint-soft:#F1ECE5; --blue-soft:#F1ECE5;
+  --warn:#8A5500; --warn-bg:#FBF1DC; --chip:#E6E9F0; --focus:#7086A8;
+  --late:#B5392A; --late-bg:#F8E5E1; --late-ink:#FFFFFF; --back:#A96800; --back-ink:#FFFFFF;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",Arial,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Ezer Alchemist",Assistant,"Segoe UI",Arial,sans-serif}
 button,select,input{font:inherit;color:inherit}
 .wrap{max-width:1320px;margin:0 auto;padding:16px}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;margin-bottom:12px}
+header{background:var(--ink);color:#FFFFFF;border-bottom:4px solid var(--red)} header .in{max-width:1320px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;justify-content:space-between}
+header .meta,header .who{color:var(--sand)} header .btn{background:none;color:#FFFFFF;border-color:var(--steel);font-weight:400} header .btn:hover:not([disabled]){background:var(--bar)}
+header #newLead,header #newOpp{background:var(--red);border-color:var(--red);color:#FFFFFF;font-weight:700} header .btn.ghost:hover:not([disabled]){filter:brightness(1.12)} header select{background:var(--ink);color:#FFFFFF;border:1px solid var(--steel);border-radius:8px;padding:5px 8px}
 h1{font-size:22px;margin:0;letter-spacing:.2px}
 .demo{display:inline-block;margin-inline-start:10px;font-size:12px;font-weight:600;padding:2px 9px;background:var(--blue-soft);color:var(--bar-sel);border-radius:999px}
 .meta{display:flex;align-items:center;gap:10px;color:var(--ink2);font-size:13px;flex-wrap:wrap}
-.btn{border:1px solid var(--mint);background:var(--mint);color:var(--mint-ink);border-radius:8px;padding:6px 14px;cursor:pointer;font-weight:600}
-.btn.ghost{background:transparent;color:var(--ink);border-color:var(--axis)}
+.btn{border:1px solid var(--red);background:var(--red);color:#FFFFFF;border-radius:8px;padding:6px 14px;cursor:pointer;font-weight:600}
+.btn.ghost{background:var(--surface);color:var(--ink);border-color:var(--axis)}
 .btn.reset{background:var(--surface);color:var(--ink);border-color:var(--axis);font-weight:500;align-self:flex-end}
 .btn.reset:hover{background:var(--hover)}
 .fend{margin-inline-start:auto;display:flex;align-items:flex-end;gap:8px}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 .btn.back{background:var(--back);border-color:var(--back);color:var(--back-ink)}   /* 22.12 11:02: "החזרה לתהליך" stands out */
 .btn.danger{background:var(--late);border-color:var(--late);color:var(--late-ink)} .btn.ghost.danger{background:transparent;color:var(--late);border-color:var(--late)}
-.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:14px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:14px}
 .filters label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
 .filters select,.filters input{border:1px solid var(--axis);background:var(--surface);border-radius:8px;padding:5px 8px;min-width:120px}   /* 13.12: 120 (was 130) keeps one row with "סוג פרויקט" */
 .active-filter{display:none;align-items:center;gap:6px;background:var(--mint-soft);border-radius:999px;padding:4px 10px;font-size:13px}
 .active-filter button{border:0;background:none;cursor:pointer;font-size:15px;line-height:1}
 .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:14px}
-.kpi{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--bar);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:start}
-.kpi.warn{border-top-color:var(--warn)} .kpi.good{border-top-color:var(--mint)}
+.kpi{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--bar);border-radius:10px;padding:12px 14px;cursor:pointer;text-align:start}
+.kpi.warn{border-top-color:var(--red)} .kpi.good{border-top-color:var(--steel)}
 .kpi:hover{background:var(--hover)}
-.kpi .v{font-size:30px;font-weight:700;line-height:1.1}
+.kpi .v{font-size:30px;font-weight:700;line-height:1.1;color:var(--bar)}
 .kpi .l{color:var(--ink2);font-size:13px}
-.kpi.warn .v{color:var(--warn)}
+.kpi.warn .v{color:var(--red)}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
 .stack{display:flex;flex-direction:column;gap:12px;min-width:0} .stack>.card{flex:1}   /* 13.12 11:01: two cards in one column */
-.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
-.card h2{font-size:15px;margin:0 0 2px} #lgrids .card h2{margin-bottom:8px} #lgrids .evhead{margin-bottom:8px} #lgrids .evhead h2{margin:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.card h2{font-size:17px;margin:0 0 2px} #lgrids .card h2{margin-bottom:8px} #lgrids .evhead{margin-bottom:8px} #lgrids .evhead h2{margin:0}
 #cEvents{overflow-x:auto}   /* on a phone the table is wider than the screen: it scrolls inside the card, not the page */
-.evhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap} .evsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.evhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap} .evsel{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)} .evsel select{border:1px solid var(--axis);background:var(--surface);color:var(--ink);border-radius:8px;padding:5px 8px;max-width:100%}
 .card .sub{color:var(--muted);font-size:12px;margin-bottom:8px}
 .card.wide{grid-column:span 2}
 .onlypro{display:none} body.v-pro .onlypro{display:block} body.v-pro .nopro{display:none}
@@ -87,18 +75,18 @@ svg text{fill:var(--ink2);font-size:11px}
 .events{width:100%;border-collapse:collapse;font-size:13px}
 .events td,.events th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:start}
 .events tr.click{cursor:pointer} .events tr.click:hover{background:var(--hover)}
-.tablecard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tablecard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .tablehead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--axis);background:transparent;border-radius:999px;padding:3px 10px;cursor:pointer;font-size:12px}
-.chip.on{background:var(--mint-soft);color:var(--ink);border-color:var(--mint);font-weight:600}
+.chip.on{background:var(--ink);color:#FFFFFF;border-color:var(--ink);font-weight:600}
 .fbtn{border:1px solid transparent;background:transparent;border-radius:4px;padding:1px 3px;margin-inline-start:4px;cursor:pointer;color:var(--muted);vertical-align:middle;line-height:0}
 .fbtn:hover{border-color:var(--axis)}
-.fbtn.on{color:var(--ink);background:var(--mint-soft);border-color:var(--mint)}
+.fbtn.on{color:var(--red);background:var(--sand);border-color:var(--red)}
 .stpop{position:absolute;z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.16);padding:8px 10px;min-width:180px;max-height:320px;overflow:auto;font-size:13px}
 .stpop label{display:flex;align-items:center;gap:8px;padding:4px 2px;cursor:pointer;white-space:nowrap}
 .stpop label.all{font-weight:600;border-bottom:1px solid var(--line);margin-bottom:4px;padding-bottom:6px}
-.stpop input{width:13px;height:13px;margin:0;flex:none;accent-color:var(--mint);cursor:pointer}
+.stpop input{width:13px;height:13px;margin:0;flex:none;accent-color:var(--ink);cursor:pointer}
 .tw{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:8px}
 table.leads{width:100%;border-collapse:collapse;font-size:13px}
 table.leads th{position:sticky;top:0;background:var(--blue-soft);text-align:start;padding:8px 6px;border-bottom:1px solid var(--axis);cursor:pointer;white-space:nowrap;font-weight:600}
@@ -127,7 +115,7 @@ table.leads td.rm{max-width:200px;overflow:hidden;text-overflow:ellipsis;color:v
 .sgrp+.sgrp{margin-top:8px} .sgh{font-size:12px;font-weight:600;color:var(--ink2);margin:0 0 3px}   /* 21.12: the stages by funnel */
 .stages .sq{font-size:12px;font-weight:600;color:var(--ink2)}   /* 21.12 10:00: "קוואנטו", bold like the funnel headings */
 .stages span.on::before{content:"☑ "} .stages span.off{color:var(--muted)} .stages span.off::before{content:"☐ "}
-.note{font-size:13px;border-inline-start:2px solid var(--mint);padding-inline-start:8px;margin-bottom:6px}
+.note{font-size:13px;border-inline-start:3px solid var(--steel);padding-inline-start:8px;margin-bottom:6px}
 .note .d{color:var(--muted);font-size:12px}
 .ofun{margin-bottom:8px} .ofn{font-size:12px;color:var(--muted);margin-bottom:3px}
 .ostgs{display:flex;flex-wrap:wrap;gap:4px} .ostgs span{padding:2px 9px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--muted)}
@@ -142,10 +130,10 @@ body.busy #refresh{opacity:.6;pointer-events:none}
 footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
 .rem{display:inline-block;font-size:12px;padding:0 7px;border-radius:999px;font-weight:600;white-space:nowrap;background:var(--chip)}
 .rem.today{background:var(--warn-bg);color:var(--warn)} .rem.late{background:var(--late-bg);color:var(--late)}
-.banner{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-inline-start:4px solid var(--warn);border-radius:12px;padding:8px 12px;margin-bottom:14px;font-size:14px}
+.banner{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-inline-start:4px solid var(--red);border-radius:10px;padding:8px 12px;margin-bottom:14px;font-size:14px}
 .remitem{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0}
 .remitem .meta{color:var(--muted);font-size:12px}
-.mail{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface)}
+.mail{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--surface)}
 .mail h5{margin:12px 0 4px;font-size:14px}
 .pend{display:inline-block;font-size:11px;padding:0 7px;border-radius:999px;background:var(--warn-bg);color:var(--warn);font-weight:600;margin-inline-start:6px}
 .req{font-size:12px;background:var(--warn-bg);color:var(--ink);border-radius:8px;padding:7px 9px;margin-bottom:6px}
@@ -168,16 +156,14 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
 @media (max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.card.wide{grid-column:auto}}
 /* D-021 (אביטל 17.12 10:46): the "הזדמנויות" tab (odoo-opportunities D-008), for her only while it is built.
    The funnels look as in her funnels file (D-005/D-007): pipes read right to left; a title or a stage filters the table. */
-.vtabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 12px}
+.vtabs{display:flex;gap:4px;border-bottom:1px solid var(--axis);margin:0 0 12px}
 .vtabs[hidden]{display:none}
-.vtabs button{font:inherit;font-weight:600;font-size:14px;background:none;border:0;border-bottom:3px solid transparent;padding:6px 14px;color:var(--muted);cursor:pointer}
-.vtabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--focus)}
+.vtabs button{font:inherit;font-weight:400;font-size:16px;background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;color:var(--ink);cursor:pointer}
+.vtabs button[aria-selected="true"]{font-weight:700;border-bottom-color:var(--red)}
 .vtabs button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 body:not(.v-opps) #newOpp{display:none!important}
 #oppsView{display:none} body.v-opps #oppsView{display:block} body.v-opps .lv,body.v-opps #newLead{display:none!important}
-:root{--seg:#e3edf9;--seg-on:#c9dcf3}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--seg:#263447;--seg-on:#34496a}}
-:root[data-theme="dark"]{--seg:#263447;--seg-on:#34496a}
+:root{--seg:#E1E5ED;--seg-on:#C3CCDC}
 .osub{color:var(--muted);font-size:13px;margin:0 0 4px} .osub:empty{display:none}
 .fcard{margin-top:12px}
 .fcard.fsmall{max-width:640px;padding:12px 14px} .fcard.fsmall .fh{margin-bottom:6px} .fcard.fsmall .fh h2{font-size:14px}   /* 11:57: "יותר קטן" */
@@ -207,7 +193,7 @@ body.v-opps .vtabs{position:sticky;top:0;z-index:21;background:var(--bg)} body.v
 table.opps [data-ff]{margin-inline-start:12px}
 #oTableCard,#oTitle{scroll-margin-top:calc(var(--otop,44px) + 8px)}
 @media (min-width:900px) and (min-height:600px){
-  body.v-opps header{position:sticky;top:0;z-index:22;background:var(--bg);margin:-16px 0 0;padding:12px 0 8px}
+  body.v-opps header{position:sticky;top:0;z-index:22}
   body.v-opps .vtabs{top:var(--o2,50px)}
   body.v-opps #oppsView .filters{position:sticky;top:var(--o4,100px);z-index:20;padding:7px 12px;box-shadow:0 -14px 0 var(--bg),0 8px 10px -8px rgba(0,0,0,.18)}
   body.v-opps #oppsView .filters label{flex-direction:row;align-items:center;gap:8px}}
@@ -269,13 +255,13 @@ table.opps tr.onew{background:var(--warn-bg);cursor:default} table.opps tr.onew 
 #oppsView.modern .hint{color:var(--m-faint);font-size:11.5px;margin-top:12px;padding-top:12px;border-top:1px solid var(--m-div)}
 .otiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}   /* 12:25: narrower, room for a third tile on the left */
 @media (max-width:900px){.otiles{grid-template-columns:repeat(2,minmax(0,1fr))}} @media (max-width:560px){.otiles{grid-template-columns:1fr}}
-.otile{border-top:3px solid var(--bar)} .ostack{display:flex;flex-direction:column;gap:16px;min-width:0} .ostack .otile{flex:1}
+.otile{border-top:4px solid var(--bar)} .ostack{display:flex;flex-direction:column;gap:16px;min-width:0} .ostack .otile{flex:1}
 .oli.ohas{border-bottom:0;padding-bottom:2px} .odets{border-bottom:1px solid var(--line);padding:0 2px 6px}
 .odet{font-size:12px;color:var(--muted);line-height:1.45;padding:1px 0} .olink{font:inherit;color:var(--ink2);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .onum{font:inherit;font-weight:700;color:inherit;background:none;border:0;border-radius:6px;padding:0 6px;margin:0 -6px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
 .oli .onum{font-weight:600} .onum:hover,.onum[aria-pressed="true"]{background:var(--seg-on);text-decoration:none} .onum:focus-visible{outline:3px solid var(--focus);outline-offset:2px}   /* 21.12 10:20 (אביטל "א"): the stripe of the leads tiles (.kpi) on top of each tile */
 .otile h3{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--muted)}
-.obig{display:flex;align-items:baseline;gap:8px;margin-bottom:10px} .obig .num{font-size:30px;font-weight:700;line-height:1}
+.obig{display:flex;align-items:baseline;gap:8px;margin-bottom:10px} .obig .num{font-size:30px;font-weight:700;line-height:1;color:var(--bar)}
 .obig .lbl{font-size:13px;color:var(--muted)}
 .olist{display:flex;flex-direction:column;border-top:1px solid var(--line)}
 .oli{display:flex;justify-content:space-between;align-items:center;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13.5px}
@@ -292,12 +278,11 @@ table.opps tr.onew{background:var(--warn-bg);cursor:default} table.opps tr.onew 
   .seg.first{clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),50% 100%,0 calc(100% - 12px));border-radius:10px 10px 0 0;padding-top:8px}
 }
 /* back to the main screen of all the dashboards (dashboards-home D-004) */
-.tohome{display:inline-flex;align-items:center;gap:6px;align-self:center;color:var(--ink);text-decoration:none;border:1px solid rgba(92,107,137,.55);border-radius:8px;padding:5px 11px;font-size:15px;white-space:nowrap}.tohome:hover{text-decoration:underline}.tohome svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}@media print{.tohome{display:none}}
+.tohome{display:inline-flex;align-items:center;gap:6px;align-self:center;color:var(--sand);text-decoration:none;border:1px solid rgba(241,236,229,.45);border-radius:8px;padding:5px 11px;font-size:15px;white-space:nowrap}.tohome:hover{text-decoration:underline}.tohome svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}@media print{.tohome{display:none}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header>
+<header><div class="in">
   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px"><a class="tohome" href="/" title="חזרה למסך הראשי של כל הדשבורדים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>כל הדשבורדים</a><h1 id="ttl">דשבורד לידים</h1></div>
   <div class="meta">
     <span class="who" id="who"></span>
@@ -309,7 +294,8 @@ table.opps tr.onew{background:var(--warn-bg);cursor:default} table.opps tr.onew 
     <button class="btn ghost" id="newLead" disabled title="בודק הרשאה…">+ ליד חדש</button>
     <button class="btn ghost" id="newOpp" disabled title="בודק הרשאה…">+ הזדמנות חדשה</button>   <!-- 21.12 12:26 (odoo-opportunities D-017) -->
   </div>
-</header>
+</div></header>
+<div class="wrap">
 <nav class="vtabs" id="vtabs" role="tablist" aria-label="תצוגה" hidden>   <!-- D-021: only for those in opportunities.usersSha256 -->
   <button type="button" role="tab" data-v="leads" aria-selected="true">לידים</button>
   <button type="button" role="tab" data-v="opps" aria-selected="false">הזדמנויות<span class="pend" id="oTabN" style="display:none"></span></button>
@@ -354,7 +340,7 @@ table.opps tr.onew{background:var(--warn-bg);cursor:default} table.opps tr.onew 
 
 <section class="tablecard lv">
   <div class="tablehead">
-    <h2 style="font-size:15px;margin:0"><span id="listTitle">רשימת לידים</span> <span id="cnt" style="color:var(--muted);font-weight:400"></span> <span id="newPend" class="pend" style="display:none"></span></h2>
+    <h2 style="font-size:17px;margin:0"><span id="listTitle">רשימת לידים</span> <span id="cnt" style="color:var(--muted);font-weight:400"></span> <span id="newPend" class="pend" style="display:none"></span></h2>
   </div>
   <div class="tw"><table class="leads" id="tbl"></table></div>
 </section>
@@ -368,7 +354,7 @@ table.opps tr.onew{background:var(--warn-bg);cursor:default} table.opps tr.onew 
   <div id="oFunnels"></div>
   <div id="oTiles" class="otiles" aria-label="מידע חשוב"></div>   <!-- 12:19: tiles under the funnels -->
   <section class="tablecard" id="oTableCard">
-    <div class="tablehead"><h2 style="font-size:15px;margin:0" id="oTitle">כל ההזדמנויות</h2><button class="btn ghost" type="button" id="oClear">הצג את כל השלבים</button></div>
+    <div class="tablehead"><h2 style="font-size:17px;margin:0" id="oTitle">כל ההזדמנויות</h2><button class="btn ghost" type="button" id="oClear">הצג את כל השלבים</button></div>
     <div class="tw"><table class="leads opps" id="oTbl"></table></div>
     <div class="hint" id="oNote"></div>
   </section>
