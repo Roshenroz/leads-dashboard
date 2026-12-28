@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261228-082459"></script>
-<script src="config.js?v=20261228-082459"></script>
+<script src="version.js?v=20261228-142730"></script>
+<script src="config.js?v=20261228-142730"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -291,12 +291,14 @@ table.opps tr.onew{background:var(--warn-bg);cursor:default} table.opps tr.onew 
     clip-path:polygon(0 0,50% 12px,100% 0,100% calc(100% - 12px),50% 100%,0 calc(100% - 12px))}
   .seg.first{clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),50% 100%,0 calc(100% - 12px));border-radius:10px 10px 0 0;padding-top:8px}
 }
+/* back to the main screen of all the dashboards (dashboards-home D-004) */
+.tohome{display:inline-flex;align-items:center;gap:6px;align-self:center;color:var(--ink);text-decoration:none;border:1px solid rgba(92,107,137,.55);border-radius:8px;padding:5px 11px;font-size:15px;white-space:nowrap}.tohome:hover{text-decoration:underline}.tohome svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}@media print{.tohome{display:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-  <div><h1 id="ttl">דשבורד לידים</h1></div>
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px"><a class="tohome" href="/" title="חזרה למסך הראשי של כל הדשבורדים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>כל הדשבורדים</a><h1 id="ttl">דשבורד לידים</h1></div>
   <div class="meta">
     <span class="who" id="who"></span>
     <span id="upd"></span>
@@ -375,7 +377,7 @@ table.opps tr.onew{background:var(--warn-bg);cursor:default} table.opps tr.onew 
 </div>
 
 <div class="gate" id="gate"><div class="box"><h2>דשבורד לידים</h2><p id="gateMsg">כדי לראות את הלידים צריך להתחבר עם חשבון ה-Microsoft של החברה.</p>
-<button class="btn" id="login">התחברות עם Microsoft</button><div class="err" id="gateErr"></div></div></div>
+<button class="btn" id="login">התחברות עם Microsoft</button><div class="err" id="gateErr"></div><p style="margin:16px 0 0"><a href="/" style="color:inherit">חזרה לכל הדשבורדים</a></p></div></div>
 <aside class="drawer" id="drawer" aria-label="כרטיס ליד"></aside>
 <div class="tip" id="tip"></div>
 <div class="toast" id="toast" role="status"></div>
