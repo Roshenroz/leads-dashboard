@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261227-131447"></script>
-<script src="config.js?v=20261227-131447"></script>
+<script src="version.js?v=20261228-082459"></script>
+<script src="config.js?v=20261228-082459"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 :root{
@@ -296,7 +296,7 @@ table.opps tr.onew{background:var(--warn-bg);cursor:default} table.opps tr.onew 
 <body>
 <div class="wrap">
 <header>
-  <div><h1>דשבורד לידים</h1></div>
+  <div><h1 id="ttl">דשבורד לידים</h1></div>
   <div class="meta">
     <span class="who" id="who"></span>
     <span id="upd"></span>
@@ -1672,7 +1672,8 @@ $("oSearch").oninput=e=>{OQ=e.target.value.trim();if(OQ){OSEL=null;oFree()}drawO
 $("oSearch").onkeydown=e=>{if(e.key==="Enter")$("oTableCard").scrollIntoView({behavior:"smooth",block:"start"})};
 // 22.12 10:19 (אביטל): a refresh stays in the tab that was open. Kept per browser tab, so a new window opens in "לידים"
 function setView(on){document.body.classList.toggle("v-opps",on);
-  document.querySelectorAll("#vtabs button").forEach(b=>b.setAttribute("aria-selected",String((b.dataset.v==="opps")===on)));oTop()}
+  document.querySelectorAll("#vtabs button").forEach(b=>b.setAttribute("aria-selected",String((b.dataset.v==="opps")===on)));
+  document.title=$("ttl").textContent=on?"דשבורד הזדמנויות":"דשבורד לידים";oTop()}   // 28.12 08:23 (אביטל)
 const savedOpps=()=>{try{return sessionStorage.getItem("leads.view")==="opps"}catch(_){return false}};
 async function showOpps(on){
   if(on&&!$("mFonts")&&$("oppsView").classList.contains("modern")){   // D-022: her sample's fonts, loaded only when the tab opens
