@@ -8,8 +8,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261229-105558"></script>
-<script src="config.js?v=20261229-105558"></script>
+<script src="version.js?v=20261229-105657"></script>
+<script src="config.js?v=20261229-105657"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 /* D-031 (28.12): the look of the planning and fleet dashboards: the brand colours, one light theme (they have no dark one), a dark header bar.
@@ -188,13 +188,15 @@ table.opps th{cursor:default} table.opps tbody tr{cursor:pointer}   /* 11:00: a 
 /* 22.12 12:39 (אביטל): "פגישה" sits in the middle, between the stage and the days; the stage column took the room before */
 @media (min-width:900px){table.opps th:nth-child(1){width:10%} table.opps th:nth-child(2){width:27%} table.opps th:nth-child(3){width:12%} table.opps th:nth-child(4){width:12%} table.opps th:nth-child(5){width:17%} table.opps th:nth-child(6){width:11%} table.opps th:nth-child(7){width:11%}}
 /* 27.12 10:35 (אביטל): "תקפיא חלק עליון כשגוללים למטה" – in the opportunities the title row, the tabs and the search stay on the screen.
-   The heights come from oTop(). On a phone or a low window only the tabs stay, so there is room for the content. */
-body.v-opps .vtabs{position:sticky;top:0;z-index:21;background:var(--bg)} body.v-opps .pendbar{top:var(--o3,44px)}
+   The heights come from oTop(). On a phone or a low window only the tabs stay, so there is room for the content.
+   29.12 (יעל): the same in the leads tab. Its filters stay only when what is frozen is less than 40% of the window (class "fz", oTop) */
+body .vtabs{position:sticky;top:0;z-index:21;background:var(--bg)} body .pendbar{top:var(--o3,44px)}
 table.opps [data-ff]{margin-inline-start:12px}
-#oTableCard,#oTitle{scroll-margin-top:calc(var(--otop,44px) + 8px)}
+#oTableCard,#oTitle,.tablecard{scroll-margin-top:calc(var(--otop,44px) + 8px)}
 @media (min-width:900px) and (min-height:600px){
-  body.v-opps header{position:sticky;top:0;z-index:22}
-  body.v-opps .vtabs{top:var(--o2,50px)}
+  header{position:sticky;top:0;z-index:22}
+  body .vtabs{top:var(--o2,50px)}
+  body.fz .filters.lv{position:sticky;top:var(--o4,100px);z-index:20;box-shadow:0 -14px 0 var(--bg),0 8px 10px -8px rgba(0,0,0,.18)}
   body.v-opps #oppsView .filters{position:sticky;top:var(--o4,100px);z-index:20;padding:7px 12px;box-shadow:0 -14px 0 var(--bg),0 8px 10px -8px rgba(0,0,0,.18)}
   body.v-opps #oppsView .filters label{flex-direction:row;align-items:center;gap:8px}}
 .vm{color:var(--mint);font-weight:700;font-size:17px;line-height:1} .fnd{margin:6px 0} .fnd .olink{font-weight:600} .fh4{font-size:12px;font-weight:600;color:var(--warn);margin-top:8px} .fok{font-size:13px;color:var(--mint);font-weight:600;margin-top:6px}
@@ -1046,7 +1048,7 @@ function coldBanner(){
   b.querySelectorAll("[data-cold]").forEach(x=>x.onclick=()=>{const k=x.dataset.cold;
     if(C.professionalsView&&S.view!=="all"){S.view="all";$("fView").value="all"}   // the count is over every lead
     S.focus=S.focus&&S.focus.key==="cold"&&S.focus.val===k?null:{key:"cold",val:k,extra:"",label:COLD_LABEL[k]};S.sel=S.psel=null;draw();
-    if(S.focus)document.querySelector(".tablecard").scrollIntoView({behavior:"smooth",block:"start"})});
+    if(S.focus){oTop();document.querySelector(".tablecard").scrollIntoView({behavior:"smooth",block:"start"})}});
 }
 function remBanner(){
   const b=$("remBanner");if(!ME){b.style.display="none";return}
@@ -1192,7 +1194,7 @@ function openMerge(aId,bId){
 /* ---------- render ---------- */
 function setFocus(key,val,extra,label){
   S.focus=S.focus&&S.focus.key===key&&S.focus.val===val&&S.focus.extra===extra?null:{key,val,extra,label};S.sel=S.psel=null;draw();
-  if(S.focus)document.querySelector(".tablecard").scrollIntoView({behavior:"smooth",block:"start"});
+  if(S.focus){oTop();document.querySelector(".tablecard").scrollIntoView({behavior:"smooth",block:"start"})};
 }
 function draw(){
   document.body.classList.toggle("v-pro",!!C.professionalsView&&S.view==="pro");
@@ -1659,11 +1661,11 @@ function oApply(){   // which rows show: the chosen stage or tile, then the colu
   $("oTitle").textContent=OSEL?`${tile?tile.label:b&&b.dataset.l||OSEL.split("|")[1]} (${num})`:`כל ההזדמנויות בפאנלים (${num})`;
 }
 // 27.12 10:35: the heights of the rows that stay on the screen, measured (they wrap on a narrow window)
-function oTop(){if(!document.body.classList.contains("v-opps"))return;
+function oTop(){const opps=document.body.classList.contains("v-opps"),bar=document.querySelector(opps?"#oppsView .filters":".filters.lv");
   const wide=matchMedia("(min-width:900px) and (min-height:600px)").matches,h=e=>e&&!e.hidden?e.offsetHeight:0,set=(k,v)=>document.documentElement.style.setProperty(k,v+"px");
-  const o2=wide?h(document.querySelector("header")):0,o3=o2+h($("vtabs")),pend=h($("pendBar")),o4=o3+(pend?pend+8:0)+(wide?8:0);
-  set("--o2",o2);set("--o3",o3+4);set("--o4",o4);set("--otop",wide?o4+h(document.querySelector("#oppsView .filters")):o4)}
-if(window.ResizeObserver){const ro=new ResizeObserver(oTop);[document.querySelector("header"),$("vtabs"),$("pendBar"),document.querySelector("#oppsView .filters")].forEach(e=>ro.observe(e))}
+  const o2=wide?h(document.querySelector("header")):0,o3=o2+h($("vtabs")),pend=h($("pendBar")),o4=o3+(pend?pend+8:0)+(wide?8:0),fz=wide&&(opps||o4+h(bar)<innerHeight*.4);
+  document.body.classList.toggle("fz",fz);set("--o2",o2);set("--o3",o3+4);set("--o4",o4);set("--otop",fz?o4+h(bar):o4)}
+if(window.ResizeObserver){const ro=new ResizeObserver(oTop);[document.querySelector("header"),$("vtabs"),$("pendBar"),...document.querySelectorAll(".filters")].forEach(e=>ro.observe(e))}
 window.addEventListener("resize",oTop);
 $("oClear").onclick=()=>{oFree();if(OSEL)oShow(OSEL);else oApply()};
 $("oSearch").oninput=e=>{OQ=e.target.value.trim();if(OQ){OSEL=null;oFree()}drawOpps()};   // a search looks in every stage
