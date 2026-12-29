@@ -8,10 +8,10 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261229-114211"></script>
-<script src="config.js?v=20261229-114211"></script>
-<script src="export.js?v=20261229-114211"></script>
-<script src="export-sets.js?v=20261229-114211"></script>
+<script src="version.js?v=20261229-121452"></script>
+<script src="config.js?v=20261229-121452"></script>
+<script src="export.js?v=20261229-121452"></script>
+<script src="export-sets.js?v=20261229-121452"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 /* D-031 (28.12): the look of the planning and fleet dashboards: the brand colours, one light theme (they have no dark one), a dark header bar.
@@ -29,7 +29,7 @@ button,select,input{font:inherit;color:inherit}
 .wrap{max-width:1320px;margin:0 auto;padding:16px}
 header{background:var(--ink);color:#FFFFFF;border-bottom:4px solid var(--red)} header .in{max-width:1320px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;justify-content:space-between}
 header .meta,header .who{color:var(--sand)} header .btn{background:none;color:#FFFFFF;border-color:var(--steel);font-weight:400} header .btn:hover:not([disabled]){background:var(--bar)}
-header #newLead,header #newOpp{background:var(--red);border-color:var(--red);color:#FFFFFF;font-weight:700} header .btn.ghost:hover:not([disabled]){filter:brightness(1.12)} header select{background:var(--ink);color:#FFFFFF;border:1px solid var(--steel);border-radius:8px;padding:5px 8px}
+#newLead,#newOpp{background:var(--red);border-color:var(--red);color:#FFFFFF;font-weight:700} header .btn.ghost:hover:not([disabled]){filter:brightness(1.12)} header select{background:var(--ink);color:#FFFFFF;border:1px solid var(--steel);border-radius:8px;padding:5px 8px}
 h1{font-size:22px;margin:0;letter-spacing:.2px}
 .demo{display:inline-block;margin-inline-start:10px;font-size:12px;font-weight:600;padding:2px 9px;background:var(--blue-soft);color:var(--bar-sel);border-radius:999px}
 .meta{display:flex;align-items:center;gap:10px;color:var(--ink2);font-size:13px;flex-wrap:wrap}
@@ -158,13 +158,6 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
 @media (max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.card.wide{grid-column:auto}}
 /* D-021 (אביטל 17.12 10:46): the "הזדמנויות" tab (odoo-opportunities D-008), for her only while it is built.
    The funnels look as in her funnels file (D-005/D-007): pipes read right to left; a title or a stage filters the table. */
-.vtabs{display:flex;gap:6px;margin-inline-start:auto} .vtabs [hidden]{display:none}
-.vtabs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.vtabs button{display:flex;align-items:center;gap:7px;font:inherit;font-size:15px;background:none;color:#FFFFFF;border:1px solid var(--steel);border-radius:8px;padding:6px 13px;cursor:pointer;white-space:nowrap}
-.vtabs button:hover:not(:disabled):not([aria-current]){background:var(--bar)} .vtabs button:disabled{opacity:.45;cursor:default} .vtabs button[aria-current]{background:#FFFFFF;color:var(--ink);border-color:#FFFFFF;font-weight:700}
-.vtabs button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
-/* 29.12 (יעל: "עמוס מדי"): back, refresh and export are icons only, without a frame; the name shows on hover */
-.vtabs button.ico{border-color:transparent;padding:6px 8px} .vtabs button.ico span{display:none} .vtabs button.ico svg{width:20px;height:20px} .vtabs #vback{margin-inline-start:8px}
 body:not(.v-opps) #newOpp{display:none!important}
 #homeView{display:none} body.v-home #homeView{display:block} body.v-home .lv{display:none!important} body.no-opps #homeView .op{display:none}
 .hgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px;grid-auto-flow:row dense} .hgrid .hwide{grid-column:span 2} .hgrid .hfull{grid-column:1/-1} body.no-opps .hgrid .hfull{grid-column:span 2} .hstack{display:flex;flex-direction:column;gap:12px;min-width:0} .hstack .card:last-child{flex:1} .hgrid .card h2{margin-bottom:10px}
@@ -177,7 +170,6 @@ body:not(.v-opps) #newOpp{display:none!important}
 .hbl .t{height:14px;display:block} .hbl .t i{display:block;height:100%;border-radius:4px 0 0 4px;background:var(--bar);min-width:2px} .hbl b{text-align:end;font-variant-numeric:tabular-nums} .hbl.narrow button{grid-template-columns:minmax(110px,1fr) 1fr 30px}
 .foot{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;align-items:center;font-size:12px;color:var(--muted);margin:18px 0 0} .foot a{color:inherit} .foot select{font-size:12px;border:1px solid var(--line);border-radius:6px;background:none;color:inherit;padding:2px 4px}
 @media (max-width:1100px){.hgrid{grid-template-columns:repeat(2,minmax(0,1fr))}} @media (max-width:760px){.hgrid{grid-template-columns:minmax(0,1fr)} .hgrid .hwide,.hgrid .hfull,body.no-opps .hgrid .hfull{grid-column:auto} .hbl button{grid-template-columns:minmax(110px,150px) 1fr 30px;min-height:36px} .leg button{min-height:36px}}
-@media (max-width:900px){.vtabs{order:9;width:100%;margin:0} .vtabs button{flex:1 1 auto;justify-content:center;padding:6px 9px;min-height:40px} .vtabs button.ico span{display:none} .vtabs button.ico{flex:0 0 44px;padding:6px 4px} .vtabs [data-v=home] svg{display:none}} @media (max-width:420px){.vtabs{gap:5px;flex-wrap:wrap} .vtabs button{padding:6px 7px;font-size:14px} .vtabs button.ico{flex-basis:40px}}
 #oppsView{display:none} body.v-opps #oppsView{display:block} body.v-opps .lv,body.v-opps #newLead{display:none!important}
 :root{--seg:#E1E5ED;--seg-on:#C3CCDC}
 .osub{color:var(--muted);font-size:13px;margin:0 0 4px} .osub:empty{display:none}
@@ -295,24 +287,34 @@ table.opps tr.onew{background:var(--warn-bg);cursor:default} table.opps tr.onew 
 }
 /* back to the main screen of all the dashboards (dashboards-home D-004) */
 .tohome{display:inline-flex;align-items:center;gap:6px;align-self:center;color:var(--sand);text-decoration:none;border:1px solid rgba(241,236,229,.45);border-radius:8px;padding:5px 11px;font-size:15px;white-space:nowrap}.tohome:hover{text-decoration:underline}.tohome svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}@media print{.tohome{display:none}}
+/* HEAD START. The top row is the same in every dashboard (יעל 29/12/2026): the main screen and the name, the sections (the first is always "בית"), refresh and export as
+   icons. Under it a light row: back, and the actions of the screen. At the bottom: who is signed in and the update time. This block is copied as is; change it in all. */
+header .in{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-block:14px}header h1{font-size:22px;margin:0}
+header .hn{display:flex;flex-wrap:wrap;gap:6px;width:auto;margin:0;margin-inline-start:auto}header .hi{display:flex;gap:2px}
+header .hn button,header .hi button{display:inline-flex;align-items:center;justify-content:center;flex:none;flex-direction:row;gap:7px;min-height:0;font:inherit;font-size:15px;color:#FFFFFF;background:none;border:1px solid #7086A8;border-radius:8px;padding:6px 12px;white-space:nowrap;cursor:pointer}
+header .hi button{border-color:transparent;padding:6px 8px}header .hn button:hover:not(:disabled):not([aria-current]),header .hi button:hover:not(:disabled){background:#5C6B89}header .hn button:disabled,header .hi button:disabled{opacity:.45;cursor:default}
+header .hn button[aria-current]{background:#FFFFFF;color:#262E40;border-color:#FFFFFF;font-weight:700}header .hn [hidden],header .hi [hidden]{display:none}
+header .hn svg{width:18px;height:18px}header .hi svg{width:20px;height:20px}header .hn svg,header .hi svg,#sub svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#net{color:#F1ECE5}#net:empty{display:none}
+#sub{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding-top:10px;min-height:32px}#sub[hidden]{display:none}#sub+main.in{padding-top:10px}#sub[hidden]+main.in{padding-top:20px}#sub .end{display:flex;gap:8px;margin-inline-start:auto}
+#sub .q{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:14px;color:#262E40;background:none;border:0;border-radius:6px;padding:4px 6px;min-height:30px;cursor:pointer}#sub .q:hover{background:#E1E5ED}#sub .q:disabled,#sub .q[hidden]{display:none}#sub svg{width:16px;height:16px}
+#ft{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:4px 14px;padding-bottom:24px;font-size:13px;color:#5C6B89}#ft button{font:inherit;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+@media(max-width:800px){header .in{padding-block:10px;gap:8px 10px}header h1{font-size:18px}.tohome{font-size:13px!important;padding:5px 8px!important}header .hn{order:9;width:100%}header .hn button{flex:1 1 auto;font-size:14px;padding:6px 8px;min-height:38px}header .hn svg{display:none}header .hi{margin-inline-start:auto}header .hi button{min-width:40px;min-height:40px}}
+@media print{#sub,#ft{display:none}}
+/* HEAD END */
+#sub.in{max-width:1320px;margin:0 auto;padding:10px 16px 0}#sub .btn{font-size:14px;padding:5px 12px}
 </style>
 </head>
 <body>
 <header><div class="in">
-  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px"><a class="tohome" href="/" title="חזרה למסך הראשי של כל הדשבורדים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>כל הדשבורדים</a><h1 id="ttl">דשבורד לידים</h1></div>
-  <nav class="vtabs" id="vtabs" aria-label="תצוגה">   <!-- 29.12 (יעל): the tabs are in the header, like the buttons of "תכנון ביצוע" -->
+  <a class="tohome" href="/" title="חזרה למסך הראשי של כל הדשבורדים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>כל הדשבורדים</a><h1 id="ttl">דשבורד לידים</h1>
+  <nav class="hn" id="vtabs" aria-label="ניווט">   <!-- opportunities: D-021, only for those in opportunities.usersSha256 -->
     <button type="button" data-v="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></svg>בית</button>
     <button type="button" data-v="leads">לידים</button>
-    <button type="button" data-v="opps" id="tabOpps" hidden>הזדמנויות<span class="pend" id="oTabN" style="display:none"></span></button>   <!-- D-021: only for those in opportunities.usersSha256 -->
-    <button type="button" id="vback" class="ico" aria-label="חזרה" disabled title="חזרה למסך הקודם"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>חזרה</span></button>
-    <button type="button" id="refresh" class="ico" aria-label="רענון" title="קריאת הנתונים מחדש"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg><span>רענון</span></button>
-    <button type="button" id="export" class="ico" aria-label="ייצוא" disabled title="ייצוא לאקסל או ל-PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg><span>ייצוא</span></button>
+    <button type="button" data-v="opps" id="tabOpps" hidden>הזדמנויות<span class="pend" id="oTabN" style="display:none"></span></button>
   </nav>
-  <div class="meta">
-    <button class="btn ghost" id="newLead" disabled title="בודק הרשאה…">+ ליד חדש</button>
-    <button class="btn ghost" id="newOpp" disabled title="בודק הרשאה…">+ הזדמנות חדשה</button>   <!-- 21.12 12:26 (odoo-opportunities D-017) -->
-  </div>
+  <div class="hi"><button type="button" id="refresh" class="ico" aria-label="רענון" title="קריאת הנתונים מחדש"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button><button type="button" id="export" class="ico" aria-label="ייצוא" disabled title="ייצוא לאקסל או ל-PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg></button></div>
 </div></header>
+<div class="in" id="sub"><button type="button" id="vback" class="q" disabled title="חזרה למסך הקודם"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>חזרה</button><span class="end"><button class="btn ghost" id="newLead" disabled title="בודק הרשאה…">+ ליד חדש</button><button class="btn ghost" id="newOpp" disabled title="בודק הרשאה…">+ הזדמנות חדשה</button></span></div>   <!-- new opportunity: 21.12 12:26 (odoo-opportunities D-017) -->
 <div class="wrap">
 <div class="pendbar" id="pendBar" role="status" hidden></div>   <!-- 22.12 12:29 (אביטל): what was saved and still waits for the agent -->
 
