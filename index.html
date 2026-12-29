@@ -8,10 +8,10 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261229-113514"></script>
-<script src="config.js?v=20261229-113514"></script>
-<script src="export.js?v=20261229-113514"></script>
-<script src="export-sets.js?v=20261229-113514"></script>
+<script src="version.js?v=20261229-114211"></script>
+<script src="config.js?v=20261229-114211"></script>
+<script src="export.js?v=20261229-114211"></script>
+<script src="export-sets.js?v=20261229-114211"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 /* D-031 (28.12): the look of the planning and fleet dashboards: the brand colours, one light theme (they have no dark one), a dark header bar.
@@ -163,6 +163,8 @@ footer{color:var(--muted);font-size:12px;margin:16px 0 8px;text-align:center}
 .vtabs button{display:flex;align-items:center;gap:7px;font:inherit;font-size:15px;background:none;color:#FFFFFF;border:1px solid var(--steel);border-radius:8px;padding:6px 13px;cursor:pointer;white-space:nowrap}
 .vtabs button:hover:not(:disabled):not([aria-current]){background:var(--bar)} .vtabs button:disabled{opacity:.45;cursor:default} .vtabs button[aria-current]{background:#FFFFFF;color:var(--ink);border-color:#FFFFFF;font-weight:700}
 .vtabs button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+/* 29.12 (יעל: "עמוס מדי"): back, refresh and export are icons only, without a frame; the name shows on hover */
+.vtabs button.ico{border-color:transparent;padding:6px 8px} .vtabs button.ico span{display:none} .vtabs button.ico svg{width:20px;height:20px} .vtabs #vback{margin-inline-start:8px}
 body:not(.v-opps) #newOpp{display:none!important}
 #homeView{display:none} body.v-home #homeView{display:block} body.v-home .lv{display:none!important} body.no-opps #homeView .op{display:none}
 .hgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px;grid-auto-flow:row dense} .hgrid .hwide{grid-column:span 2} .hgrid .hfull{grid-column:1/-1} body.no-opps .hgrid .hfull{grid-column:span 2} .hstack{display:flex;flex-direction:column;gap:12px;min-width:0} .hstack .card:last-child{flex:1} .hgrid .card h2{margin-bottom:10px}
@@ -302,9 +304,9 @@ table.opps tr.onew{background:var(--warn-bg);cursor:default} table.opps tr.onew 
     <button type="button" data-v="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></svg>בית</button>
     <button type="button" data-v="leads">לידים</button>
     <button type="button" data-v="opps" id="tabOpps" hidden>הזדמנויות<span class="pend" id="oTabN" style="display:none"></span></button>   <!-- D-021: only for those in opportunities.usersSha256 -->
-    <button type="button" id="vback" class="ico" disabled title="חזרה למסך הקודם"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>חזרה</span></button>
-    <button type="button" id="refresh" class="ico" title="קריאת הנתונים מחדש"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg><span>רענון</span></button>
-    <button type="button" id="export" class="ico" disabled title="ייצוא לאקסל או ל-PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg><span>ייצוא</span></button>
+    <button type="button" id="vback" class="ico" aria-label="חזרה" disabled title="חזרה למסך הקודם"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>חזרה</span></button>
+    <button type="button" id="refresh" class="ico" aria-label="רענון" title="קריאת הנתונים מחדש"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg><span>רענון</span></button>
+    <button type="button" id="export" class="ico" aria-label="ייצוא" disabled title="ייצוא לאקסל או ל-PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg><span>ייצוא</span></button>
   </nav>
   <div class="meta">
     <button class="btn ghost" id="newLead" disabled title="בודק הרשאה…">+ ליד חדש</button>
