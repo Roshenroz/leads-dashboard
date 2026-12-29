@@ -8,8 +8,10 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261229-105657"></script>
-<script src="config.js?v=20261229-105657"></script>
+<script src="version.js?v=20261229-111852"></script>
+<script src="config.js?v=20261229-111852"></script>
+<script src="export.js?v=20261229-111852"></script>
+<script src="export-sets.js?v=20261229-111852"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 /* D-031 (28.12): the look of the planning and fleet dashboards: the brand colours, one light theme (they have no dark one), a dark header bar.
@@ -293,6 +295,7 @@ table.opps tr.onew{background:var(--warn-bg);cursor:default} table.opps tr.onew 
       <select id="auto"><option value="0">כבוי</option><option value="5">כל 5 דקות</option><option value="15" selected>כל 15 דקות</option><option value="60">כל שעה</option></select>
     </label>
     <button class="btn" id="refresh">רענן עכשיו</button>
+    <button class="btn" id="export" disabled>ייצוא</button>
     <button class="btn ghost" id="newLead" disabled title="בודק הרשאה…">+ ליד חדש</button>
     <button class="btn ghost" id="newOpp" disabled title="בודק הרשאה…">+ הזדמנות חדשה</button>   <!-- 21.12 12:26 (odoo-opportunities D-017) -->
   </div>
@@ -1686,11 +1689,15 @@ async function showOpps(on){
 document.querySelectorAll("#vtabs button").forEach(b=>b.onclick=()=>showOpps(b.dataset.v==="opps"));
 async function reloadOpps(){if(!CAN_OPPS||!document.body.classList.contains("v-opps"))return;try{OPPS=await loadOpps();drawOpps()}catch(e){$("oSub").textContent="רענון ההזדמנויות נכשל: "+(e.message||e)}}
 function gate(msg,err){$("gateMsg").textContent=msg||"כדי לראות את הלידים צריך להתחבר עם חשבון ה-Microsoft של החברה.";$("gateErr").textContent=err||"";$("login").style.display=msalApp?"":"none";$("gate").classList.add("show")}
+/* 29/12/2026 (יעל): export to Excel or PDF. Reads only what is already on the page; opportunities only for who sees that tab */
+$("export").onclick=async()=>{await needOpps();const opps=document.body.classList.contains("v-opps");
+  XP.open({title:"לידים והזדמנויות",first:opps?"opps":"shown",asof:$("upd").textContent||fd(TODAY),warn:"יש בקובץ שמות וטלפונים של לקוחות.",
+    sets:exportSets({leads:LEADS,shown:base().filter(focusFilter).filter(cfOk),opps:CAN_OPPS?OPPS:null,rem:nextRem,ymd:msYmd})})};
 async function reload(){
   document.body.classList.add("busy");
   if(!reload.view){reload.view=true;if(CAN_OPPS&&savedOpps()){$("vtabs").hidden=false;setView(true)}}   // reloadOpps below fills it
   try{TODAY=(()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime()})();
-      [LEADS,REMS_FILE]=await Promise.all([loadLeads(),loadReminders(),loadPending()]);await mergeRems();fillSources();stamp();editState();$("gate").classList.remove("show");draw();pendBar();watchPending();
+      [LEADS,REMS_FILE]=await Promise.all([loadLeads(),loadReminders(),loadPending()]);await mergeRems();fillSources();stamp();editState();$("export").disabled=false;$("gate").classList.remove("show");draw();pendBar();watchPending();
       const h=location.hash.match(/^#(L-\d{4})$/);if(h&&!reload.opened){reload.opened=true;if(!document.body.classList.contains("v-opps"))card(h[1])}
       if(CAN_OPPS){$("vtabs").hidden=false;if(OPPS)OPPS=null;await reloadOpps();pendBar()}
       const ho=location.hash.match(/^#(O-\d{4})$/);if(ho&&CAN_OPPS&&!reload.openedO){reload.openedO=true;await showOpps(true);oppCard(ho[1])}}   // the reminder mail's link
