@@ -8,10 +8,10 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261229-121755"></script>
-<script src="config.js?v=20261229-121755"></script>
-<script src="export.js?v=20261229-121755"></script>
-<script src="export-sets.js?v=20261229-121755"></script>
+<script src="version.js?v=20261229-123333"></script>
+<script src="config.js?v=20261229-123333"></script>
+<script src="export.js?v=20261229-123333"></script>
+<script src="export-sets.js?v=20261229-123333"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 /* D-031 (28.12): the look of the planning and fleet dashboards: the brand colours, one light theme (they have no dark one), a dark header bar.
@@ -1737,13 +1737,13 @@ window.addEventListener("resize",oTop);
 $("oClear").onclick=()=>{oFree();if(OSEL)oShow(OSEL);else oApply()};
 $("oSearch").oninput=e=>{OQ=e.target.value.trim();if(OQ){OSEL=null;oFree()}drawOpps()};   // a search looks in every stage
 $("oSearch").onkeydown=e=>{if(e.key==="Enter")$("oTableCard").scrollIntoView({behavior:"smooth",block:"start"})};
-// 22.12 10:19 (אביטל): a refresh stays in the tab that was open. Kept per browser tab, so a new window opens in "לידים"
+// 22.12 10:19 (אביטל): a refresh stays in the tab that was open. Kept per browser tab
 let VIEW="home"; const HIST=[];
 function setView(v){VIEW=v;document.body.classList.toggle("v-opps",v==="opps");document.body.classList.toggle("v-home",v==="home");
   document.querySelectorAll("#vtabs [data-v]").forEach(b=>b.dataset.v===v?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
   $("vback").disabled=!HIST.length;document.title=$("ttl").textContent=v==="opps"?"דשבורד הזדמנויות":"דשבורד לידים";oTop()}   // 28.12 08:23 (אביטל)
-// 29.12 (יעל): a new window opens in "בית"; a refresh stays where it was
-const savedView=()=>{try{return sessionStorage.getItem("leads.view")||"home"}catch(_){return "home"}};
+// coming in, from the main screen or a link, always opens "בית" (יעל 29.12). Only a refresh of the page, or the browser's back, stays in its tab
+const savedView=()=>{try{const n=performance.getEntriesByType("navigation")[0]?.type;return (n==="reload"||n==="back_forward")&&sessionStorage.getItem("leads.view")||"home"}catch(_){return "home"}};
 const showOpps=on=>show(on?"opps":"leads");
 async function show(v,back){const on=v==="opps";
   if(on&&!$("mFonts")&&$("oppsView").classList.contains("modern")){   // D-022: her sample's fonts, loaded only when the tab opens
