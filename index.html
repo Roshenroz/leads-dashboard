@@ -8,10 +8,10 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261230-122323"></script>
-<script src="config.js?v=20261230-122323"></script>
-<script src="export.js?v=20261230-122323"></script>
-<script src="export-sets.js?v=20261230-122323"></script>
+<script src="version.js?v=20261230-131200"></script>
+<script src="config.js?v=20261230-131200"></script>
+<script src="export.js?v=20261230-131200"></script>
+<script src="export-sets.js?v=20261230-131200"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 /* D-031 (28.12): the look of the planning and fleet dashboards: the brand colours, one light theme (they have no dark one), a dark header bar.
@@ -182,6 +182,14 @@ body:not(.v-opps) #newOpp{display:none!important}
 .fbtn{font:inherit;color:inherit;background:none;border:0;padding:2px 8px;margin:-2px -8px;border-radius:6px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:5px}
 .fbtn:hover,.fbtn[aria-pressed="true"]{background:var(--seg-on);text-decoration:none}
 .fbtn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+/* 30.12 (יעל, for איתי): the funnels as a numbered process, in the shades of the planning dashboard (D-034) */
+.oview{margin-inline-start:auto;align-self:flex-end;display:flex;border:1px solid var(--axis);border-radius:8px;overflow:hidden} .oview button{font:inherit;font-size:14px;font-weight:600;border:0;background:var(--surface);color:var(--ink);padding:6px 16px;cursor:pointer;min-height:34px} .oview button+button{border-inline-start:1px solid var(--axis)} .oview button[aria-pressed="true"]{background:var(--ink);color:#fff} .oview button:focus-visible{outline:3px solid var(--focus);outline-offset:-4px}
+.oprocs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px} .oprocs .card{padding:14px 16px;min-width:0} .oprocs .fh span{color:var(--muted);font-size:13px}
+.opr{list-style:none;margin:0;padding:0} .opr li{position:relative} .opr li:not(:last-child)::after{content:"";position:absolute;top:42px;bottom:-10px;inset-inline-start:17px;width:2px;background:var(--axis)}
+.opr li>*{display:grid;grid-template-columns:28px 1fr 26px;gap:2px 10px;align-items:center;width:100%;text-align:start;font:inherit;font-size:14px;line-height:1.3;color:var(--ink);background:none;border:0;border-radius:8px;padding:7px 4px;min-height:52px} .opr li>div{color:var(--muted)}
+.opr i{grid-row:1/3;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700} .opr b{grid-row:1/3;grid-column:3;text-align:end;font-size:18px} .opr .t{grid-column:2;grid-row:2;height:9px;border-radius:5px;background:#ECEEF3;overflow:hidden} .opr .t u{display:block;height:100%;border-radius:5px}
+.opr button{cursor:pointer} .opr button:hover,.opr button.on{background:var(--hover)} .opr button:focus-visible{outline:3px solid var(--focus);outline-offset:-2px} .osel .opr button.osl:not(.on),.osel .opr li>div{opacity:.45}
+@media (max-width:1000px){.oprocs{grid-template-columns:minmax(0,1fr)}} @media (max-width:760px){.oview{margin-inline-start:0}}
 .pipe{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:stretch}
 .seg{grid-column:var(--c);grid-row:1;min-height:74px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:4px;
   padding:8px 24px 8px 22px;background:var(--seg);color:var(--ink);clip-path:polygon(0 50%,14px 0,100% 0,calc(100% - 14px) 50%,100% 100%,14px 100%);margin-right:-12px;border:0;font:inherit}
@@ -265,6 +273,7 @@ table.opps tr.ojust td{background:var(--blue-soft)}   /* the opportunity that wa
 .otiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}   /* 12:25: narrower, room for a third tile on the left */
 @media (max-width:900px){.otiles{grid-template-columns:repeat(2,minmax(0,1fr))}} @media (max-width:560px){.otiles{grid-template-columns:1fr}}
 .otile{border-top:4px solid var(--bar)} .ostack{display:flex;flex-direction:column;gap:16px;min-width:0} .ostack .otile{flex:1}
+.oli.omy,#oppsView.modern .oli.omy{color:var(--mint);font-weight:600} .oli.omn,#oppsView.modern .oli.omn{color:var(--late);font-weight:600}   /* 30.12 (יעל): a set meeting in green, a missing one in red */
 .oli.ohas{border-bottom:0;padding-bottom:2px} .odets{border-bottom:1px solid var(--line);padding:0 2px 6px}
 .odet{font-size:12px;color:var(--muted);line-height:1.45;padding:1px 0} .olink{font:inherit;color:var(--ink2);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .onum{font:inherit;font-weight:700;color:inherit;background:none;border:0;border-radius:6px;padding:0 6px;margin:0 -6px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
@@ -380,6 +389,7 @@ header .hn svg{width:18px;height:18px}header .hi svg{width:20px;height:20px}head
   <p class="osub" id="oSub">טוען…</p>
   <div class="filters" role="search" aria-label="חיפוש בהזדמנויות">   <!-- 22.12 10:04 (אביטל): a search like the one in the leads tab -->
     <label>חיפוש<input id="oSearch" type="search" placeholder="שם, טלפון, יישוב, מזהה…"></label><span class="hint" id="oFound" role="status"></span>
+    <div class="oview" id="oView" role="group" aria-label="תצוגת הפאנלים"><button type="button" data-ov="steps">חצים</button><button type="button" data-ov="list">תהליך</button></div>
   </div>
   <div class="banner" id="oWait" style="display:none"></div>   <!-- 27.12 12:41 (אביטל, D-030): paid for קוואנטו, no files yet -->
   <div id="oFunnels"></div>
@@ -1519,6 +1529,18 @@ let OFILT={};
 let OQ="";
 const oHit=o=>{if(!OQ)return true;const q=OQ.toLowerCase(),d=/^[\d\s+()-]+$/.test(OQ)?digits(OQ):"";
   return [o.name,o.phone,o.id,o.email,o.contact,o.town,o.proj,...(o.more||[]).flatMap(c=>[c.name,c.phone,c.email])].some(v=>String(v||"").toLowerCase().includes(q))||(d.length>=3&&[o.phone,...(o.more||[]).map(c=>c.phone)].some(p=>String(p||"").replace(/\D/g,"").includes(d)))};
+/* 30.12 (יעל): איתי does not like the arrows. "תהליך" shows each funnel as numbered steps from the top down, with a bar for how many; everyone keeps the view they chose, in this browser.
+   Light to dark as the stage moves on, as in the planning dashboard; sand = back to the leads. */
+const OSHADE=["#D3DAE6","#B4BFD2","#94A3BD","#7086A8","#566A8C","#3D4C69","#262E40"], OSAND="#E0D3C1";
+let OVIEW=(()=>{try{return localStorage.getItem("opps.funnels")==="list"?"list":"steps"}catch(_){return "steps"}})();
+const oViewBtns=()=>document.querySelectorAll("#oView button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.ov===OVIEW)));
+document.querySelectorAll("#oView button").forEach(b=>b.onclick=()=>{OVIEW=b.dataset.ov;try{localStorage.setItem("opps.funnels",OVIEW)}catch(_){}oViewBtns();drawOpps()});oViewBtns();
+function procCard(f,rows,max){   // rows: the open opportunities of this funnel; the bars of the three funnels share one scale
+  const go=f.stages.filter(s=>s!==OPP_RETURN);
+  const li=f.stages.map((s,i)=>{const k=s===OPP_RETURN?-1:Math.round(go.indexOf(s)*6/Math.max(1,go.length-1)),l=rows.filter(o=>o.stage===s),n=l.length,c=k<0?OSAND:OSHADE[k],
+    d=`data-f="${E(f.key+"|"+s)}" data-tip="${E(`${s} (${n}): ${l.slice(0,12).map(o=>o.name).join(", ")}${n>12?` ועוד ${n-12}`:""}`)}"`;
+    return `<li><${n?`button type="button" class="osl" aria-pressed="false" ${d}`:"div"}><i style="background:${c};color:${k>2?"#FFFFFF":"#262E40"}">${k<0?"↩":i+1}</i><span>${E(s)}</span><b>${n}</b><span class="t">${n?`<u style="width:${(n/max*100).toFixed(1)}%;background:${c==="#D3DAE6"?"#C3CDDD":c}"></u>`:""}</span></${n?"button":"div"}></li>`}).join("");
+  return `<section class="card" aria-label="פאנל ${E(f.name)}"><div class="fh"><h2>${rows.length?`<button class="fbtn" type="button" data-f="${f.key}|" data-l="פאנל ${E(f.name)}" aria-pressed="false">${E(f.name)}</button>`:E(f.name)}</h2><span>${rows.length} פתוחות</span></div><ol class="opr">${li}</ol></section>`}
 function drawTiles(){
   OFILT={};
   const inSt=st=>OPPS.filter(oHit).filter(o=>o.stage===st&&st!==OPP_LOST);
@@ -1532,7 +1554,7 @@ function drawTiles(){
       <div class="oli onone"><span>לא נבחר/ה</span><b>${num("rs0|"+st,st+" · לא נבחר/ה",os.filter(o=>!rs.includes(o.reason)))}</b></div></div></section>`}).join("");
   const quote=OPP_MEET_TILES.map(st=>{const q=inSt(st),met=q.filter(meetingSet);
     return `<section class="card otile" aria-label="${E(st)}"><h3>${E(st)}</h3><div class="obig">${num("st|"+st,st,q,true)}<span class="lbl">הזדמנויות</span></div>
-    <div class="olist"><div class="oli"><span>נקבעה פגישה</span><b>${num("mt1|"+st,st+" · נקבעה פגישה",met)}</b></div><div class="oli onone"><span>טרם נקבעה פגישה</span><b>${num("mt0|"+st,st+" · טרם נקבעה פגישה",q.filter(o=>!met.includes(o)))}</b></div></div></section>`}).join("");
+    <div class="olist"><div class="oli omy"><span>נקבעה פגישה</span><b>${num("mt1|"+st,st+" · נקבעה פגישה",met)}</b></div><div class="oli omn"><span>טרם נקבעה פגישה</span><b>${num("mt0|"+st,st+" · טרם נקבעה פגישה",q.filter(o=>!met.includes(o)))}</b></div></div></section>`}).join("");
   // 22.12 10:53 (אביטל): the lost ones have a tile, by reason. 12:32: numbers only – a number shows them in the table, and a row opens the card
   const gone=OPPS.filter(oHit).filter(o=>o.stage===OPP_LOST).sort((a,b)=>(b.since||0)-(a.since||0));
   const lostTile=`<section class="card otile" aria-label="${E(OPP_LOST)}"><h3>${E(OPP_LOST)}</h3><div class="obig">${num("lost",OPP_LOST,gone,true)}<span class="lbl">הזדמנויות</span></div>
@@ -1567,6 +1589,7 @@ function drawOpps(){
               :`<div class="seg${i?"":" first"}" style="--c:${i+1}"><span class="sn">${E(st)}</span><span class="sc">0</span></div>`}).join("");
     const title=total?`<button class="fbtn" type="button" data-f="${f.key}|" data-l="פאנל ${E(f.name)}" aria-pressed="false">${E(f.name)}</button>`:E(f.name);
     return `<section class="card fcard${f.key===OPP_QUANTO.key?" fsmall":""}" aria-label="פאנל ${E(f.name)}"><div class="fh"><div><h2 title="${f.stages.length} שלבים · ${total} הזדמנויות פתוחות">${title}</h2><div class="mk fbig"><span class="num">${total}</span><span class="lbl">הזדמנויות פתוחות</span><span class="badge">${f.stages.length} שלבים</span></div></div></div><div class="pipe" style="--n:${f.stages.length}">${segs}</div></section>`}).join("");
+  if(OVIEW==="list")$("oFunnels").innerHTML=`<div class="oprocs">${OPP_BOXES.map(f=>procCard(f,placed.filter(o=>o.f.startsWith(f.key+"|")),Math.max(1,...Object.values(cnt)))).join("")}</div>`;
   placed.sort((a,b)=>{const x=ord[a.f],y=ord[b.f];return x[0]-y[0]||x[1]-y[1]||(b.days??-1)-(a.days??-1)});
   $("oTbl").innerHTML=`<thead><tr><th>תאריך פתיחה</th><th>שם ההזדמנות</th><th>יישוב</th><th>פאנל<span data-ff="oFunnel"></span></th><th class="ost">שלב בפאנל<span data-ff="oStage"></span></th><th class="ctr">פגישה</th><th class="ctr">ימים בשלב</th></tr></thead><tbody>`+
     placed.map(o=>`<tr data-f="${E(o.f)}" data-fn="${E(o.funnel)}" data-st="${E(o.stage)}" data-id="${E(o.id)}" title="${E(idT(o))}" tabindex="0"><td>${fd(o.opened)||"—"}</td><td class="nm" style="max-width:260px">${E(o.name)}</td><td>${E(o.town)||"—"}</td><td><span class="fpill">${E(o.funnel)}</span></td><td class="ost"><span class="pill">${E(o.stage)}</span></td><td class="ctr">${meetMark(meetingOf(o))}</td><td class="ctr">${o.days??"—"}${qWaits(o)?' <span role="img" aria-label="שילם ועוד לא שלח קבצים" title="שילם ועוד לא שלח קבצים">🔔</span>':""}</td></tr>`).join("")+
@@ -1576,7 +1599,7 @@ function drawOpps(){
   $("oNote").textContent=`"ימים בשלב" נספר מ"תאריך כניסה לשלב" עד היום.`+(out.length?` לא בפאנלים (פאנל או שלב לא מוכרים): ${out.length} – ${out.map(o=>o.id).join(", ")}.`:"")+(lost.length?` בהפסד (בקובייה "${OPP_LOST}"): ${lost.length}.`:"");
   drawHome();
   const sel=OSEL;OSEL=null;oShow(sel&&document.querySelector(`#oppsView [data-f="${CSS.escape(sel)}"]`)?sel:null);
-  document.querySelectorAll("#oppsView button.seg,#oppsView button.fbtn[data-f]").forEach(b=>b.onclick=()=>{oFree();oShow(b.dataset.f)});
+  document.querySelectorAll("#oppsView button.seg,#oppsView .osl,#oppsView button.fbtn[data-f]").forEach(b=>b.onclick=()=>{oFree();oShow(b.dataset.f)});
   document.querySelectorAll("#oTiles button.olink").forEach(b=>b.onclick=()=>oppCard(b.dataset.oc));   // a name under a reason opens its card
   document.querySelectorAll("#oTiles button.onum").forEach(b=>b.onclick=()=>{oFree();oShow("o:"+b.dataset.o);$("oTitle").scrollIntoView({behavior:"smooth",block:"start"})});
   $("oTbl").querySelectorAll("tbody tr").forEach(r=>{r.onclick=()=>oppCard(r.dataset.id);r.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();oppCard(r.dataset.id)}}});
@@ -1801,7 +1824,7 @@ function oShow(f){   // a stage or a whole funnel ("build|"); the same again, or
   const hit=(v,s)=>s.endsWith("|")?v.startsWith(s):v===s, v=$("oppsView");
   v.classList.toggle("osel",!!OSEL);v.classList.toggle("ostage",!!OSEL&&!OSEL.endsWith("|"));
   const tile=OSEL&&OSEL.startsWith("o:")?OFILT[OSEL.slice(2)]:null;   // 10:54: a number in a tile
-  v.querySelectorAll("button.seg,button.fbtn[data-f]").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.f===OSEL));b.classList.toggle("on",!tile&&!!OSEL&&hit(b.dataset.f,OSEL))});
+  v.querySelectorAll("button.seg,.osl,button.fbtn[data-f]").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.f===OSEL));b.classList.toggle("on",!tile&&!!OSEL&&hit(b.dataset.f,OSEL))});
   v.querySelectorAll("button.onum,#oWait button").forEach(b=>b.setAttribute("aria-pressed",String("o:"+b.dataset.o===OSEL)));
   oApply();
 }
