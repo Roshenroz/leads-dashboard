@@ -8,10 +8,10 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="לידים">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="version.js?v=20261230-121021"></script>
-<script src="config.js?v=20261230-121021"></script>
-<script src="export.js?v=20261230-121021"></script>
-<script src="export-sets.js?v=20261230-121021"></script>
+<script src="version.js?v=20261230-122323"></script>
+<script src="config.js?v=20261230-122323"></script>
+<script src="export.js?v=20261230-122323"></script>
+<script src="export-sets.js?v=20261230-122323"></script>
 <script src="vendor/msal-browser.min.js"></script>
 <style>
 /* D-031 (28.12): the look of the planning and fleet dashboards: the brand colours, one light theme (they have no dark one), a dark header bar.
@@ -211,7 +211,7 @@ table.opps [data-ff]{margin-inline-start:12px}
 .pendbar .olink{color:var(--ink);font-weight:600} .pendbar .no{color:var(--late)} .pendbar button.px{border:0;background:none;color:inherit;cursor:pointer;font-size:15px;padding:0 4px}
 .more{margin:4px 0} .more summary{cursor:pointer;font-weight:600} .more .kv{margin:4px 14px 8px}
 .morebox{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:10px} .morebox .mh{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:13px;margin-bottom:6px}
-table.opps tr.onew{background:var(--warn-bg);cursor:default} table.opps tr.onew td{border-bottom:1px solid var(--axis)}   /* 22.12: a new opportunity waiting for the agent */
+table.opps tr.ojust td{background:var(--blue-soft)}   /* the opportunity that was just added, for a few seconds */
 /* D-022 (אביטל 17.12 10:57): the "חד ומודרני" look from her sample, for the opportunities part only, in plain CSS
    (no Tailwind: its script resets the whole page). To go back: take "modern" off #oppsView. */
 #oppsView:not(.modern) .mk{display:none}
@@ -317,7 +317,7 @@ header .hn svg{width:18px;height:18px}header .hi svg{width:20px;height:20px}head
 </div></header>
 <div class="in" id="sub"><button type="button" id="vback" class="q" disabled title="חזרה למסך הקודם"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>חזרה</button><span class="end"><button class="btn ghost" id="newLead" disabled title="בודק הרשאה…">+ ליד חדש</button><button class="btn ghost" id="newOpp" disabled title="בודק הרשאה…">+ הזדמנות חדשה</button></span></div>   <!-- new opportunity: 21.12 12:26 (odoo-opportunities D-017) -->
 <div class="wrap">
-<div class="pendbar" id="pendBar" role="status" hidden></div>   <!-- 22.12 12:29 (אביטל): what was saved and still waits for the agent -->
+<div class="pendbar" id="pendBar" role="status" hidden></div>   <!-- only problems: a refused change, or one that is late to reach the file (D-033) -->
 
 <section id="homeView" aria-label="תמונת מצב">
   <div class="kpis" id="hKpis"></div>
@@ -371,7 +371,7 @@ header .hn svg{width:18px;height:18px}header .hi svg{width:20px;height:20px}head
 
 <section class="tablecard lv">
   <div class="tablehead">
-    <h2 style="font-size:17px;margin:0"><span id="listTitle">רשימת לידים</span> <span id="cnt" style="color:var(--muted);font-weight:400"></span> <span id="newPend" class="pend" style="display:none"></span></h2>
+    <h2 style="font-size:17px;margin:0"><span id="listTitle">רשימת לידים</span> <span id="cnt" style="color:var(--muted);font-weight:400"></span></h2>
   </div>
   <div class="tw"><table class="leads" id="tbl"></table></div>
 </section>
@@ -394,7 +394,7 @@ header .hn svg{width:18px;height:18px}header .hi svg{width:20px;height:20px}head
   <span class="who" id="who"></span><span id="upd"></span>
   <label>רענון אוטומטי <select id="auto"><option value="0">כבוי</option><option value="5">כל 5 דקות</option><option value="15" selected>כל 15 דקות</option><option value="60">כל שעה</option></select></label>
 </div>
-<footer>הנתונים נטענים ישירות מקובץ "מעקב לידים" ב-Microsoft 365, לפי ההרשאות של המשתמש המחובר. יש בהם פרטים אישיים של לידים. עריכה בדשבורד נשמרת כבקשה בתיקייה "בקשות עדכון", ורק הסוכן מעדכן את הקובץ.</footer>
+<footer>הנתונים נטענים ישירות מקובץ "מעקב לידים" ב-Microsoft 365, לפי ההרשאות של המשתמש המחובר. יש בהם פרטים אישיים של לידים. שינוי שנשמר בדשבורד מופיע בו מיד. הסוכן כותב אותו לקובץ ברקע, בימים א'–ה' בין 07:30 ל-20:00.</footer>
 </div>
 
 <div class="gate" id="gate"><div class="box"><h2>דשבורד לידים</h2><p id="gateMsg">כדי לראות את הלידים צריך להתחבר עם חשבון ה-Microsoft של החברה.</p>
@@ -446,15 +446,15 @@ async function loadLeads(){
   const iWT=H.indexOf(WAIT_T), iWD=H.indexOf(WAIT_D);   // 15.12 (אביטל, D-020): the event a lead waits for; optional too
   const iKeep=H.indexOf("פתוח לעריכה אחרי העברה");   // 14.12 (אביטל, D-017): the answer at the move; empty → the 13.12 rule
   const byLead={};
-  for(const r of notes.slice(1)){const id=str(r[1]);if(id)(byLead[id]=byLead[id]||[]).push({d:serial(r[0]),a:str(r[3]),x:str(r[4])})}
-  NOTE_MAP=byLead;   // D-024 (11:30, option 1): opportunity notes are rows of the same "יומן הערות", with the O- id
+  for(const r of notes.slice(1)){const id=str(r[1]);if(id)(byLead[id]=byLead[id]||[]).push({d:serial(r[0]),t:parseFloat(r[0])||0,a:str(r[3]),x:str(r[4])})}
+  NOTE_FILE=byLead;   // D-024 (11:30, option 1): opportunity notes are rows of the same "יומן הערות", with the O- id
   const out=[];
   for(const r of main.slice(1)){
     const g=h=>str(r[at(h)]), id=g("מזהה ליד"); if(!id)continue;
     out.push({id,created:serial(r[at("תאריך כניסה")]),name:g("שם ליד"),phone:g("טלפון"),email:g('דוא"ל'),city:g("עיר"),
       type:g("סוג ליד"),evType:g("סוג אירוע"),evDate:serial(r[at("תאריך אירוע")]),pax:iPax<0?"":str(r[iPax]),project:g("סוג פרויקט"),projStatus:g("סטטוס פרויקט"),
       status:g("סטטוס ליד"),contact:g("אשת קשר בחברה"),reason:g("סיבה לא רלוונטי"),stages:STAGES.map(c=>String(r[at(c)]).toUpperCase()==="TRUE"),src:g("מקור הגעה"),medium:g("אמצעי תקשורת"),
-      campaign:g("קמפיין"),remarks:g("הערות"),notes:(byLead[id]||[]).sort((a,b)=>b.d-a.d),flags:g("דורש בדיקה").split("; ").filter(Boolean),
+      campaign:g("קמפיין"),remarks:g("הערות"),notes:(byLead[id]||[]).sort((a,b)=>b.t-a.t),flags:g("דורש בדיקה").split("; ").filter(Boolean),
       toOdoo:g("העברה לאודו"),odooId:g("Odoo ID"),odooLog:iOlog<0?"":str(r[iOlog]),cuanto:iCuanto>=0&&String(r[iCuanto]).toUpperCase()==="TRUE",keepOpen:iKeep<0||String(r[iKeep]).trim()===""?null:String(r[iKeep]).toUpperCase()==="TRUE",waitType:iWT<0?"":str(r[iWT]),waitDate:iWD<0?0:serial(r[iWD]),log:g("לוג פעילות"),manual:g("לוג פעילות").includes(MANUAL_MARK)});
   }
   return out;
@@ -576,7 +576,7 @@ function openMeet(l){const m=leadMeet(l);
   $("fsave").onclick=()=>{const date=$("mDate").value,time=$("mTime").value;if(!date||!time){$("ferr").textContent="כתבי תאריך ושעה לפגישה";return}
     if(m&&date===m.date&&time===m.time){$("ferr").textContent="לא שונה כלום";return}
     send(Object.assign(baseReq("meeting",l.id),{meeting:{date,time}}),`נשמר: פגישה ב-${dmy(date)} ${time}.`,l.id)};
-  if($("mCancel"))$("mCancel").onclick=()=>{if(confirm("לבטל את הפגישה?"))send(Object.assign(baseReq("meeting",l.id),{cancel:true}),"נשמר: הפגישה תבוטל.",l.id)};
+  if($("mCancel"))$("mCancel").onclick=()=>{if(confirm("לבטל את הפגישה?"))send(Object.assign(baseReq("meeting",l.id),{cancel:true}),"הפגישה בוטלה.",l.id)};
 }
 
 /* ---------- KPIs ---------- */
@@ -599,7 +599,7 @@ function kpis(list){
 /* ---------- table ---------- */
 // 13.12 (אביטל): status after the phone; "שלב בפרויקט" after "סוג פרויקט"; reminder after the notes; source and lead type after it
 const COLS=[["id","מזהה"],["created","תאריך כניסה"],["name","שם"],["phone","טלפון"],["status","סטטוס"],["evType","סוג אירוע"],["pax","משתתפים"],["city","עיר"],["project","סוג פרויקט"],["projStatus","שלב בפרויקט"],["remarks","הערות"],["rem","תזכורת"],["src","מקור"],["type","סוג ליד"],["flags","דורש בדיקה"]];
-const CELL={id:l=>`<td>${E(l.id)}${pendingFor(l.id).length?`<span class="pend" data-tip="יש בקשת עדכון שממתינה לסוכן">ממתין</span>`:""}</td>`,created:l=>`<td>${fd(l.created)}</td>`,
+const CELL={id:l=>`<td>${E(idT(l))}${graceMark(l)}</td>`,created:l=>`<td>${fd(l.created)}</td>`,
   name:l=>`<td class="nm" title="${E(l.name)}"><b>${E(l.name)}</b></td>`,phone:l=>`<td dir="ltr" style="text-align:end">${E(l.phone)}</td>`,status:l=>`<td><span class="st">${E(l.status)}</span></td>`,
   evType:l=>`<td class="ctr">${E(l.evType)}</td>`,pax:l=>`<td class="ctr">${E(l.pax)}</td>`,city:l=>`<td>${E(l.city)}</td>`,project:l=>`<td>${E(l.project)}</td>`,projStatus:l=>`<td>${E(l.projStatus)}</td>`,
   remarks:l=>`<td class="rm" title="${E(latestNote(l))}">${E(latestNote(l))}</td>`,rem:l=>`<td>${remBadge(nextRem(l))}</td>`,src:l=>`<td>${E(l.src)}</td>`,type:l=>`<td>${E(l.type)}</td>`,
@@ -646,7 +646,6 @@ function table(list){
   // 14.12 (אביטל): a click on an event names the list after it, e.g. "אירוע מתעניינים 18.12"
   $("listTitle").textContent=S.focus&&S.focus.key==="event"?S.focus.val+(+S.focus.extra?" "+fd(+S.focus.extra):""):"רשימת לידים";
   $("cnt").textContent=`(${rows.length})`+(other?` · מתוכם ${other} ב${S.view==="pro"?"לידים לעבודה":"אנשי מקצוע"}`:"");
-  const np=pendingFor("new").length;$("newPend").style.display=np?"":"none";$("newPend").textContent=np===1?"ליד חדש אחד ממתין להוספה":`${np} לידים חדשים ממתינים להוספה`;
   for(const [k,c] of Object.entries(CF))CF_OPTS[k]=count(list.filter(focusFilter),c.get,[...c.order(),...(c.sel==="psel"?[NOPS]:[])]).filter(x=>x[1]||(S[c.sel]&&S[c.sel].has(x[0])));
   if($("stPop"))stPopFill();
   $("tbl").innerHTML=`<thead><tr>${COLS.map(([k,h])=>`<th data-sort="${k}"${k==="evType"||k==="pax"?' class="ctr"':""}>${h}${S.sort===k?(S.dir>0?" ▲":" ▼"):""}${CF[k]?FUNNEL(k):""}</th>`).join("")}</tr></thead><tbody>`+
@@ -657,9 +656,8 @@ function table(list){
 function card(id){
   const l=LEADS.find(x=>x.id===id); if(!l)return; CUR=id;
   const kv=a=>`<div class="kv">${a.map(([k,v])=>`<div>${k}</div><div>${v||"<span style='color:var(--muted)'>—</span>"}</div>`).join("")}</div>`;
-  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${E(l.name)}</h3><div style="color:var(--muted);font-size:13px">${l.id} · נכנס ${fd(l.created)}</div>
+  $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${E(l.name)}</h3><div style="color:var(--muted);font-size:13px">${l.prov?"ליד חדש":E(l.id)} · נכנס ${fd(l.created)}</div>
   <div style="margin-top:10px;display:flex;gap:8px">${editBtns(l)}</div>
-  <div id="pendBox">${pendingFor(l.id).length?`<div class="sec"><h4>בקשות שממתינות לעדכון</h4><div id="pendList">${pendingFor(l.id).map(p=>`<div class="req" data-req="${E(p.name)}"><b>ממתין</b> · ${fd(p.at)} ${tm(p.at)} · ${E(p.by)}</div>`).join("")}</div></div>`:""}</div>
   <div class="sec"><h4>פרטי קשר</h4>${kv([["טלפון",`<span dir="ltr">${E(l.phone)}</span>`],["דוא\"ל",E(l.email)],["עיר",E(l.city)]])}</div>
   ${leadMeetSec(l,!lockedOf(l))}
   <div class="sec"><h4>סיווג</h4>${kv([["סוג ליד",E(l.type)],["סוג אירוע",E(l.evType)],["תאריך אירוע",fd(l.evDate)],["רשימת המתנה",l.waitDate?E(l.waitType)+" "+fd(l.waitDate):""],...(PAX_TYPES.includes(l.type)?[["כמות משתתפים",E(l.pax)]]:[]),["סוג פרויקט",E(l.project)],["שלב בפרויקט",E(l.projStatus)],["אשת קשר בחברה",E(l.contact)],["סטטוס ליד",`<span class="st">${E(l.status)}</span>`],["סיבה לא רלוונטי",E(l.reason)]])}</div>
@@ -673,7 +671,6 @@ function card(id){
   <div class="sec"><h4>לוג פעילות</h4><div style="font-size:13px;white-space:pre-wrap">${E(l.log)}</div></div>
   ${delSec(l)}`;
   $("drawer").classList.add("open"); $("dx").focus();
-  pendingFor(l.id).forEach(async p=>{const r=await reqDetails(p),el=document.querySelector(`[data-req="${CSS.escape(p.name)}"]`);if(r&&el)el.innerHTML+=`<div>${describe(r)}</div>`});
 }
 
 /* ---------- editing (D-003, D-007): requests only, the agent is the only writer to the workbook ---------- */
@@ -704,16 +701,22 @@ const REQUIRED=["name","phone","type","src"];   // a lead added in the dashboard
 let PENDING=[], CAN_EDIT=false, EDIT_ERR="";
 const REQ_CACHE={};
 const pendingFor=id=>PENDING.filter(p=>p.lead.split("+").includes(id));
-const mergePending=(a,b)=>PENDING.some(p=>p.kind==="merge"&&p.lead.split("+").includes(a)&&p.lead.split("+").includes(b));   // 14.12 (אביטל): one merge request per pair
 const PERSON={};
 async function personOf(email){const e=String(email||"").toLowerCase();if(!e)return "";
   if(!(e in PERSON)){try{const h=await sha256(e);PERSON[e]=((RC().people||[]).find(x=>x.sha===h)||{}).name||""}catch(_){PERSON[e]=""}}return PERSON[e]}
+const IN_WORK="בטיפול", REFUSED_IN="נדחה", FOLDER={};   // the queue's own folders: the agent claims a request, then files it (D-009)
+const listReqs=async id=>(await graph(`/drives/${C.driveId}/items/${id}/children?$select=id,name,file,folder,createdDateTime,createdBy&$top=999`)).value;
 async function loadPending(){
   try{
-    const r=await graph(`/drives/${C.driveId}/items/${C.requestsFolderId}/children?$select=id,name,file,createdDateTime,createdBy&$top=999`);
-    PENDING=r.value.filter(x=>x.file&&/\.json$/.test(x.name)).map(x=>{const [,lead,kind]=x.name.replace(/\.json$/,"").split("_");
-      return {id:x.id,name:x.name,lead,kind,at:Date.parse(x.createdDateTime),by:((x.createdBy||{}).user||{}).displayName||"",email:((x.createdBy||{}).user||{}).email||""}}).sort((a,b)=>a.at-b.at);
-    for(const p of PENDING)p.by=await personOf(p.email)||p.by;   // 22.12 13:05: the name as in the file, not the Microsoft one
+    const root=await listReqs(C.requestsFolderId);root.forEach(x=>{if(x.folder)FOLDER[x.name]=x.id});
+    const w=root.find(x=>x.folder&&x.name===IN_WORK),work=w&&w.folder.childCount?await listReqs(w.id).catch(()=>[]):[];   // taken by the agent, not in the file yet
+    const seen=new Set(),out=[];
+    for(const [where,l] of [["work",work],["root",root]])for(const x of l){if(!x.file||!/\.json$/.test(x.name)||seen.has(x.name))continue;seen.add(x.name);
+      const [,lead,kind]=x.name.replace(/\.json$/,"").split("_"),u=(x.createdBy||{}).user||{};
+      if(lead.startsWith("O-")&&!CAN_OPPS)continue;
+      out.push({id:x.id,name:x.name,lead,kind,where,at:Date.parse(x.createdDateTime),by:u.displayName||"",email:u.email||""})}
+    for(const p of out)p.by=await personOf(p.email)||p.by;   // 22.12 13:05: the name as in the file, not the Microsoft one
+    PENDING=out;await hold();
     CAN_EDIT=true;EDIT_ERR="";
   }catch(e){PENDING=[];CAN_EDIT=false;EDIT_ERR=/40[134]/.test(String(e.message))?"אין לך גישה לתיקיית בקשות העדכון. אפשר לצפות, אבל לא לערוך.":"לא הצלחתי לבדוק את תיקיית בקשות העדכון: "+(e.message||e)}
 }
@@ -721,8 +724,8 @@ async function loadPending(){
 let LEADS_RO=false, OPP_CAN=false, OPP_ODOO=false;   // 09:40: OPP_CAN = in opportunities.editSha256
 const canOpps=()=>CAN_EDIT&&OPP_CAN, oppsErr=()=>OPP_CAN?EDIT_ERR:"יש לך הרשאת צפייה בלבד בהזדמנויות.";
 const canLeads=()=>CAN_EDIT&&!LEADS_RO, leadsErr=()=>LEADS_RO?"יש לך הרשאת צפייה בלבד בלידים.":EDIT_ERR;
-function editState(){const b=$("newLead");b.disabled=!canLeads();b.title=canLeads()?"הוספת ליד חדש (נשמר כבקשה)":leadsErr();
-  const o=$("newOpp");o.disabled=!canOpps();o.title=canOpps()?"הוספת הזדמנות חדשה (נשמרת כבקשה)":oppsErr()}
+function editState(){const b=$("newLead");b.disabled=!canLeads();b.title=canLeads()?"הוספת ליד חדש":leadsErr();
+  const o=$("newOpp");o.disabled=!canOpps();o.title=canOpps()?"הוספת הזדמנות חדשה":oppsErr()}
 // 13.12 (אביטל, D-004 amended): moved at "כמאות - עריכת הצעה" (the most advanced ticked stage) → stays open; stages only in Odoo
 // 14.12 (אביטל, D-017): the move asks "להשאיר גם כליד לעריכה?"; its answer decides. Moved before that → the 13.12 rule.
 // 21.12 09:35: in the lead card the stages are grouped by funnel, with its name as a small heading (as OPP_FUNNELS);
@@ -735,37 +738,13 @@ const movedOut=l=>l.toOdoo==="כן"||!!oppOf(l);   // 21.12: a קוואנטו mo
 const LOST_OPEN="נפתח לעריכה: ההזדמנות", LOST_LOCK="ננעל שוב לעריכה: ההזדמנות", lostOpen=l=>{const t=String(l.log||"");return openMoved(l)&&t.lastIndexOf(LOST_OPEN)>t.lastIndexOf(LOST_LOCK)};
 const KAMUT="הכנת הצעת מחיר", openMoved=l=>movedOut(l)&&(l.keepOpen===true||l.keepOpen===false?l.keepOpen:topStage(l)===STAGES.indexOf(KAMUT));
 function editBtns(l){
-  const why=!canLeads()?leadsErr():delState(l).s==="pending"?"ממתין למחיקה":movedOut(l)&&!openMoved(l)?(oppOf(l)?`הליד הועבר להזדמנויות (${oppOf(l)}), והעבודה עליו נמשכת שם`:"הליד הועבר לאודו, והעבודה עליו נמשכת באודו"):odooState(l).s==="pending"?"ממתין להעברה להזדמנויות":"";
+  const why=!canLeads()?leadsErr():l.prov?provWhy():delState(l).s==="pending"?"ממתין למחיקה":movedOut(l)&&!openMoved(l)?(oppOf(l)?`הליד הועבר להזדמנויות (${oppOf(l)}), והעבודה עליו נמשכת שם`:"הליד הועבר לאודו, והעבודה עליו נמשכת באודו"):odooState(l).s==="pending"?"ממתין להעברה להזדמנויות":"";
   return `<button class="btn" data-edit="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>עריכה</button><button class="btn ghost" data-note="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>הוספת הערה</button><button class="btn ghost" data-remind="${E(l.id)}" ${why?`disabled title="${E(why)}"`:""}>הכנס תזכורת</button>`;
 }
 async function reqDetails(p){
   if(REQ_CACHE[p.name])return REQ_CACHE[p.name];
   try{const r=await fetch(`https://graph.microsoft.com/v1.0/drives/${C.driveId}/items/${p.id}/content`,{headers:{Authorization:"Bearer "+await token()}});
       if(!r.ok)return null;return REQ_CACHE[p.name]=await r.json()}catch(_){return null}
-}
-const fv=v=>v===true?"☑":v===false?"☐":v===""||v==null?"(ריק)":String(v);
-function describe(r){
-  if(r.kind==="note")return "הערה: "+E(r.note);
-  if(r.kind==="odoo")return "העברה להזדמנויות";
-  if(r.kind==="reminder")return `תזכורת ל-${E(dmy(r.date))}${r.time?" "+E(r.time):""}: ${E(r.text)}`;
-  if(r.kind==="reminder-snooze")return `דחיית תזכורת ל-${E(dmy(r.date))}${r.time?" "+E(r.time):""}`;
-  if(r.kind==="reminder-done")return "תזכורת בוצעה";
-  if(r.kind==="reminder-cancel")return "ביטול תזכורת";
-  if(r.kind==="reminder-edit")return `עריכת תזכורת: ${E(dmy(r.date))}${r.time?" "+E(r.time):""} · ${E(r.text)}`;
-  if(r.kind==="odoo-cancel")return "ביטול העברה להזדמנויות";
-  if(r.kind==="opp-meeting")return `נקבעה פגישה: ${E(dmy(r.meeting&&r.meeting.date))} ${E(r.meeting&&r.meeting.time||"")}`;
-  if(r.kind==="opp-odoo")return "העברה לאודו";
-  if(r.kind==="opp-odoo-cancel")return "ביטול העברה לאודו";
-  if(r.kind==="opp-lost")return "הפסד · סיבה: "+E(r.reason)+(r.reasonNote?" · פירוט: "+E(r.reasonNote):"");
-  if(r.kind==="opp-new")return "הזדמנות חדשה: "+E((r.fields||{})["שם ההזדמנות"]||"")+" · "+E(r.stage||"");
-  if(r.kind==="opp-stage")return "מעבר לשלב: "+E(r.stage)+(r.reason?" · סיבה/איפה עומד: "+E(r.reason):"")+(r.reasonNote?" · פירוט: "+E(r.reasonNote):"")+(r.tz?" · ת.ז. עודכן":"")+(r.reminder?` · תזכורת לליד ל-${E(dmy(r.reminder.date))}`:"")+(r.meeting?` · נקבעה פגישה: ${E(dmy(r.meeting.date))} ${E(r.meeting.time)}`:"");
-  if(r.kind==="delete")return "מחיקת ליד · סיבה: "+E(r.reason||"");
-  if(r.kind==="delete-cancel")return "ביטול מחיקה";
-  if(r.kind==="new")return "ליד חדש: "+E(r.fields["שם ליד"]||"")+(r.note?" · הערה: "+E(r.note):"");
-  if(r.kind==="meeting")return r.cancel?"ביטול הפגישה":`פגישה: ${E(dmy(r.meeting&&r.meeting.date))} ${E(r.meeting&&r.meeting.time||"")}`;
-  if(r.kind==="resolve")return "הסרת סימון: "+E((r.flags||[]).join(", "))+(r.note?" · "+E(r.note):"");
-  if(r.kind==="merge")return `איחוד: ${E(r.mergeId)} יאוחד לתוך ${E(r.leadId)}`;
-  return (r.changes||[]).map(c=>`${E(lbl(c.field))}: ${E(fv(c.old))} ← ${E(fv(c.new))}`).concat(r.contacts?["אנשי קשר נוספים: "+(r.contacts.map(c=>E(c.name||"ללא שם")).join(", ")||"הוסרו")]:[]).join("<br>")+(r.reasonNote?`<br>פירוט: ${E(r.reasonNote)}`:"");
 }
 function toast(msg){const t=$("toast");t.textContent=msg;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",6000)}
 function formHtml(l,isNew){
@@ -812,7 +791,7 @@ function syncReason(){ // the reason applies only to "לא רלוונטי"; "א�
 const EMPTY={name:"",phone:"",email:"",city:"",type:"",evType:"",evDate:0,pax:"",project:"",projStatus:"",contact:"",status:"חדש",reason:"",remarks:"",src:"",medium:"",campaign:"",cuanto:false,manual:true};
 function openForm(l,isNew){
   $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${isNew?"ליד חדש":"עריכה: "+E(l.name)}</h3>
-  <div style="color:var(--muted);font-size:13px">${isNew?"תאריך הכניסה והמזהה נקבעים כשהסוכן מוסיף את הליד לקובץ":E(l.id)+(l.manual?" · ליד שנוסף בדשבורד":" · ליד שנכנס אוטומטית: מקור, אמצעי תקשורת וקמפיין נעולים")}</div>
+  <div style="color:var(--muted);font-size:13px">${isNew?"הליד מופיע ברשימה מיד. את המזהה נותן הסוכן כשהוא כותב לקובץ":E(l.id)+(l.manual?" · ליד שנוסף בדשבורד":" · ליד שנכנס אוטומטית: מקור, אמצעי תקשורת וקמפיין נעולים")}</div>
   <div class="sec">${formHtml(l,isNew)}</div><div class="ferr" id="ferr"></div>${isNew||l.manual?'<div class="hint"><span style="color:var(--warn)">*</span> שדה חובה</div>':""}
   <div class="bar"><button class="btn" id="fsave">שמור</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
   $("f_status").onchange=syncReason;$("f_reason").onchange=syncReason;syncReason();
@@ -851,56 +830,189 @@ async function putRequest(req){
   const name=`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_${lead}_${req.kind}_${Math.random().toString(36).slice(2,6)}.json`;
   const it=await graph(`/drives/${C.driveId}/items/${C.requestsFolderId}:/${encodeURIComponent(name)}:/content?@microsoft.graph.conflictBehavior=fail`,{method:"PUT",body:JSON.stringify(req,null,1)});
   REQ_CACHE[name]=req;
-  PENDING.push({id:it&&it.id,name,lead,kind:req.kind,at:Date.now(),by:req.by.name});
+  PENDING.push({id:it&&it.id,name,lead,kind:req.kind,where:"root",at:Date.now(),by:req.by.name});
   MINE.add(name);try{sessionStorage.setItem("leads.mine",JSON.stringify([...MINE].slice(-40)))}catch(_){}
-  pendBar();watchPending();
+  await hold();putLeads();putOpps();pendBar();watchPending();
 }
-/* ---------- 22.12 12:29 (אביטל): "חיווי… שאדע שכבר טיפלתי בהם והעדכון נקלט וממתין" ----------
-   A bar at the top of both tabs lists what waits for the agent. 13:05: "עבור כל הממתינים, לא רק שלי" – the page looks at the folder all the
-   time it is in front (every 20 s while something waits, else every 40 s), so what somebody else saved shows here too, with the name. When a
-   request was taken, the page reads the file again by itself. For one's own requests it also says so, and shows a refusal with its reason. */
-let CUR="", PW_T=null, REFUSED=[];
+/* ---------- 30.12 (יעל, D-033): what is saved shows at once; the agent writes the file behind it ----------
+   Until then a bar said "ממתין לעדכון" and the page kept showing the old value (D-028). Now the file's own rows are kept apart
+   (FILE_LEADS, FILE_OPPS, NOTE_FILE) and the page shows them with every request that is not in the file yet put on top (HELD), whoever
+   saved it, by the agent's own rules and log lines. A request leaves HELD when the file shows it, or when it was refused. The bar is
+   only for problems: a refusal with its reason, and a change that is late to reach the file. Deleting and moving a lead still wait on
+   purpose (the time to cancel), so they are not put on top. The page looks at the folder every 20 s while something is on its way, else every 40. */
+let CUR="", PW_T=null, REFUSED=[], HELD=[], FILE_LEADS=[], FILE_OPPS=null, NOTE_FILE={};
 const MINE=new Set((()=>{try{return JSON.parse(sessionStorage.getItem("leads.mine")||"[]")}catch(_){return []}})());   // request files saved from this browser tab
 const NO_MARK="בקשה מהדשבורד נדחתה: ";   // the agent's line after a refusal (leads_requests / opps_requests.reject_log)
+const LATE_MIN=10;   // minutes of the agent's hours after which a change that is not in the file yet is a problem worth showing
 const agentHours=()=>{const n=new Date(),m=n.getHours()*60+n.getMinutes();return n.getDay()<5&&m>=450&&m<=1200};   // leads-requests.timer: Sun–Thu 07:30–20:00
-const pendName=id=>{const x=byId(id);return id==="new"?"ליד חדש":id==="O-new"?"הזדמנות חדשה":id+(x?" · "+x.name:"")};
-const pendLink=id=>/^[LO]-\d/.test(id)?`<button class="olink" type="button" data-openany="${E(id)}">${E(pendName(id))}</button>`:`<b>${E(pendName(id))}</b>`;
+const isO=h=>h.lead.startsWith("O-"), taken=h=>h.where==="done"||h.where==="no", heldKey=()=>HELD.map(h=>h.name).join("|");
+const idT=x=>x.prov?"חדש":x.id, idOut=x=>x.prov?{...x,id:"חדש"}:x;   // prov: saved here, its id comes with the row in the file
+const provWhy=()=>`כבר נשמר. אפשר לערוך ברגע שהסוכן נותן מזהה, ${agentHours()?"בדרך כלל תוך דקה-שתיים":"בימים א'–ה' בין 07:30 ל-20:00"}`;
+const graceMark=l=>{const t=delState(l).s==="pending"?"ממתין למחיקה":odooState(l).s==="pending"?"ממתין להעברה":"";return t?`<span class="pend" data-tip="אפשר לבטל בכרטיס הליד">${t}</span>`:""};
+const pendName=(id,h)=>{const x=byId(id),f=h&&h.req&&h.req.fields||{};return id==="new"?"ליד חדש"+(f["שם ליד"]?" · "+f["שם ליד"]:""):id==="O-new"?"הזדמנות חדשה"+(f["שם ההזדמנות"]?" · "+f["שם ההזדמנות"]:""):id+(x?" · "+x.name:"")};
+const pendLink=(id,h)=>/^[LO]-\d/.test(id)?`<button class="olink" type="button" data-openany="${E(id)}">${E(pendName(id,h))}</button>`:`<b>${E(pendName(id,h))}</b>`;
+const graceOf=h=>h.kind==="delete"?((C.deleteLead||{}).graceMinutes||5):h.kind==="odoo"||h.kind==="opp-odoo"?((C.odooMove||{}).graceMinutes||5):0;
+const lateMin=h=>{if(!agentHours()||taken(h))return 0;const n=new Date(),open=new Date(n.getFullYear(),n.getMonth(),n.getDate(),7,30).getTime();return Math.floor((Date.now()-Math.max(h.at+graceOf(h)*60000,open))/60000)};
 function pendBar(){
-  const b=$("pendBar"),by=new Map();PENDING.forEach(p=>{const id=p.lead.split("+")[0],x=by.get(id)||{n:0,who:new Set()};x.n++;if(p.by&&p.by!==ME)x.who.add(p.by.split(" ")[0]);by.set(id,x)});
-  const list=[...by].slice(0,8).map(([id,x])=>pendLink(id)+(x.who.size?` <span style="color:var(--muted)">(${E([...x.who].join(", "))})</span>`:"")).join(", ")+(by.size>8?` ועוד ${by.size-8}`:"");
-  b.hidden=!by.size&&!REFUSED.length;
-  b.innerHTML=(by.size?`<div><span class="pend" style="margin-inline-start:0">ממתין לעדכון</span> נשמר ונקלט, והסוכן יעדכן בקובץ ${agentHours()?"תוך דקה-שתיים":"בימים א'–ה' בין 07:30 ל-20:00"}: ${list}</div>`:"")+
-    REFUSED.map((x,i)=>`<div class="no"><b>לא עודכן:</b> ${pendLink(x.id)} – ${E(x.why)} <button class="px" type="button" data-px="${i}" aria-label="סגירת ההודעה">×</button></div>`).join("");
+  const b=$("pendBar"),late=new Map();HELD.forEach(h=>{const m=lateMin(h);if(m>=LATE_MIN){const id=h.lead.split("+")[0],k=/^[LO]-\d/.test(id)?id:h.name,x=late.get(k)||{id,h,m:0};x.m=Math.max(x.m,m);late.set(k,x)}});
+  const l=[...late.values()],worst=Math.max(0,...l.map(x=>x.m));
+  b.hidden=!l.length&&!REFUSED.length;
+  b.innerHTML=(l.length?`<div><b>עוד לא נכתב בקובץ האקסל:</b> ${l.slice(0,8).map(x=>pendLink(x.id,x.h)).join(", ")}${l.length>8?` ועוד ${l.length-8}`:""}. ${l.length===1?"השינוי נשמר ומופיע":"השינויים נשמרו ומופיעים"} כאן, אבל הכתיבה לקובץ מתעכבת כבר ${worst>=120?Math.floor(worst/60)+" שעות":worst+" דקות"}.</div>`:"")+
+    REFUSED.map((x,i)=>`<div class="no"><b>לא עודכן:</b> ${pendLink(x.id,x.h)} – ${E(x.why)} <button class="px" type="button" data-px="${i}" aria-label="סגירת ההודעה">×</button></div>`).join("");
   b.querySelectorAll("[data-px]").forEach(x=>x.onclick=()=>{REFUSED.splice(+x.dataset.px,1);pendBar()});
 }
+async function takeOpps(){FILE_OPPS=await loadOpps();putOpps()}
+async function needOpps(){if(OPPS||!CAN_OPPS)return;try{await takeOpps();drawOpps()}catch(_){}}   // loaded and drawn, so the tab is ready when it opens
 async function pollPending(){if(!CAN_EDIT)return false;   // no access to the folder: view only
   const was=PENDING;await loadPending();if(CAN_EDIT)return true;PENDING=was;CAN_EDIT=true;EDIT_ERR="";return false}   // one failed look does not take the editing away
 function watchPending(){
-  clearTimeout(PW_T);if(!CAN_EDIT||document.visibilityState==="hidden")return;
-  PW_T=setTimeout(lookPending,PENDING.length?20000:40000);
+  clearTimeout(PW_T);if(!CAN_EDIT)return;
+  PW_T=setTimeout(lookPending,HELD.length?20000:40000);
 }
-async function needOpps(){if(OPPS||!CAN_OPPS)return;try{OPPS=await loadOpps();drawOpps()}catch(_){}}   // loaded and drawn, so the tab is ready when it opens
 async function lookPending(){
-  const was=PENDING.slice();
-  if(await pollPending()){if(PENDING.some(p=>p.lead.startsWith("O-")))await needOpps();   // their names
-    const gone=was.filter(b=>!PENDING.some(p=>p.name===b.name));pendBar();
-    if(gone.length)setTimeout(()=>settle(gone.map(g=>({...g,id:g.lead.split("+")[0],log:(byId(g.lead.split("+")[0])||{}).log})),0),8000)}
+  const was=heldKey();
+  if(await pollPending()){
+    if(HELD.some(taken)){await reload();return}   // the agent dealt with it: read the file (reload watches again)
+    if(heldKey()!==was){   // somebody else saved something: show it here too
+      if(HELD.some(isO))await needOpps();
+      putLeads();putOpps();await mergeRems();draw();if(OPPS)drawOpps();cardAgain(HELD.map(h=>h.lead))}
+    pendBar()}
   watchPending();
 }
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&CAN_EDIT&&LEADS.length){clearTimeout(PW_T);lookPending()}});
-async function settle(gone,n){   // the request left the folder: read the file, and see in the log what became of it
-  await reload();if(gone.some(g=>g.id.startsWith("O-")))await needOpps();
-  const later=[],ok=[];
-  for(const g of gone){const x=byId(g.id);if(!x){if(g.id==="new"&&MINE.has(g.name))ok.push(g.id);continue}
-    const last=String(x.log||"").split("\n").pop(),no=last.indexOf(NO_MARK);
-    if(x.log===g.log&&g.kind!=="note"&&n<3)later.push(g);            // taken, not written yet
-    else if(x.log!==g.log&&no>=0){if(MINE.has(g.name)&&!REFUSED.some(q=>q.id===g.id&&q.line===last))REFUSED.push({id:g.id,line:last,why:last.slice(no+NO_MARK.length)})}
-    else if(MINE.has(g.name))ok.push(g.id)}
-  if(ok.length)toast("עודכן בקובץ: "+[...new Set(ok)].map(pendName).join(", "));
-  pendBar();
-  if($("drawer").classList.contains("open")&&!$("fsave")&&gone.some(g=>g.id===CUR)&&!later.some(g=>g.id===CUR))openAny(CUR);   // an open card, never an open form
-  if(later.length)setTimeout(()=>settle(later,n+1),10000);
+/* HELD: what waits in the folder (or in the agent's hands), and what it already dealt with, until the file was read again */
+async function hold(){
+  const names=new Set(PENDING.map(p=>p.name));
+  for(const p of PENDING){const h=HELD.find(x=>x.name===p.name);if(h)Object.assign(h,p);else HELD.push({tries:0,base:(fileRow(p)||{}).log,...p})}
+  await Promise.all(HELD.filter(h=>!names.has(h.name)&&!taken(h)).map(async h=>{   // it left the folder: a moved file keeps its id, so its folder says what became of it
+    try{const f=((await graph(`/drives/${C.driveId}/items/${h.id}?$select=id,parentReference`)).parentReference||{}).id;
+      h.where=f===C.requestsFolderId?"root":f===FOLDER[IN_WORK]?"work":f===FOLDER[REFUSED_IN]?"no":"done"}
+    catch(e){if(/Graph 404/.test(String(e.message)))h.where="done"}}));
+  await Promise.all(HELD.filter(h=>!h.req).map(async h=>{h.req=REQ_CACHE[h.name]||await reqDetails(h)}));
+  HELD.sort((a,b)=>a.name<b.name?-1:1);   // the agent's order
+  PENDING=HELD.filter(h=>!taken(h));
 }
+const fileRow=h=>{const id=h.lead.split("+")[0];return (isO(h)?FILE_OPPS||[]:FILE_LEADS).find(x=>x.id===id)};
+const sameLead=(list,phone,email)=>{const p=np(phone),m=ne(email);return list.find(x=>(p&&np(x.phone)===p)||(m&&ne(x.email)===m))};
+const inFile=h=>{const r=h.req||{},x=fileRow(h);   // does the file show it already?
+  if(h.kind==="note")return (NOTE_FILE[h.lead]||[]).some(n=>n.x===r.note&&n.d===dayOf(h.at));
+  if(h.kind==="new"){const f=r.fields||{},l=sameLead(FILE_LEADS,f["טלפון"],f['דוא"ל']);return !!l&&(l.log.includes(MANUAL_MARK)||l.log.includes("פנייה חוזרת דרך הדשבורד"))}
+  if(h.kind==="opp-new"){const p=digits((r.fields||{})["טלפון"]);return (FILE_OPPS||[]).some(o=>o.stage!==OPP_LOST&&digits(o.phone)===p)}
+  if(h.kind==="merge")return !FILE_LEADS.some(l=>l.id===r.mergeId);
+  if(/^reminder/.test(h.kind)){const m=REMS_FILE.find(y=>y.id===r.reminderId);return !!m&&(h.kind==="reminder"||(h.kind==="reminder-done"?m.status==="בוצעה":h.kind==="reminder-cancel"?m.status==="בוטלה":m.date===ymdMs(r.date)&&(m.time||"")===(r.time||"")))}
+  return !!x&&h.base!==undefined&&x.log!==h.base};
+function settle(mine){   // after the file was read. Returns the ids whose requests are finished
+  const out=[];
+  HELD=HELD.filter(h=>{if(!mine(h))return true;const x=fileRow(h),id=h.lead.split("+")[0];
+    if(!taken(h)){if(x&&(h.base===undefined||h.where==="root"))h.base=x.log;return true}
+    if(h.where==="no"){const why=x&&h.base!==undefined?String(x.log).slice(h.base.length).split("\n").filter(l=>l.includes(NO_MARK)).pop():"";
+      if(x&&!why&&++h.tries<4)return true;   // the reason is written a moment after the refusal
+      if(MINE.has(h.name))REFUSED.push({id,h,why:why?why.slice(why.indexOf(NO_MARK)+NO_MARK.length):"הסוכן לא קיבל את השינוי, ולכן הוא לא נכנס לקובץ"});
+      out.push(id);return false}
+    if(graceOf(h)||/-cancel$/.test(h.kind)&&h.kind!=="reminder-cancel"||inFile(h)||++h.tries>4){   // 4 looks: the file sometimes shows a change a little later
+      if(h.kind==="new"||h.kind==="opp-new"){const f=(h.req||{}).fields||{},r=h.kind==="new"?sameLead(FILE_LEADS,f["טלפון"],f['דוא"ל']):(FILE_OPPS||[]).find(o=>digits(o.phone)===digits(f["טלפון"]));
+        if(CUR===provId(h)&&r)CUR=r.id;if(r)out.push(r.id)}
+      out.push(id);return false}
+    return true});
+  return out;
+}
+function cardAgain(ids){   // an open card, never an open form; it stays where it was scrolled, and the typing elsewhere is not disturbed
+  const d=$("drawer");if(!d.classList.contains("open")||$("fsave")||!ids.some(i=>i.split("+").includes(CUR)))return;
+  const y=d.scrollTop,a=document.activeElement,keep=a&&a!==document.body&&!d.contains(a);openAny(CUR);d.scrollTop=y;if(keep)a.focus({preventScroll:true})}
+
+/* ---------- putting a request on top of the file's row: the same cells and the same log line as leads_requests.plan_request / opps_requests.plan_opp ---------- */
+const dayOf=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
+const hm=t=>{const d=new Date(t),p=n=>String(n).padStart(2,"0");return p(d.getHours())+":"+p(d.getMinutes())};
+const shown=v=>v===true?"מסומן":v===false?"לא מסומן":v===""||v==null?"ריק":`'${v}'`;
+const flat=v=>String(v??"").replace(/\s+/g," ").trim();
+const cleanPhone=v=>{const g=String(v||"").replace(/\p{Cf}/gu,"").trim();let p=g.replace(/[\s\-().]/g,"");if(p.startsWith("+972"))p="0"+p.slice(4);else if(p.startsWith("972"))p="0"+p.slice(3);return /^(05\d{8}|0\d{8})$/.test(p)?p:g};
+const cleanMail=v=>String(v||"").replace(/\p{Cf}/gu,"").replace(/\s+/g,"").toLowerCase();
+const cleanVal=(h,v)=>h==="טלפון"?cleanPhone(v):h==='דוא"ל'?cleanMail(v):flat(v);
+const addLog=(x,h,text)=>{const s=`${fd(h.at)} ${hm(h.at)} – ${text}`;x.log=x.log?x.log+"\n"+s:s};
+const byWho=h=>`בדשבורד ע"י ${h.by}`, provId=h=>(h.kind==="opp-new"?"O-new~":"new~")+h.name;
+const LEAD_KEY={"רשימת המתנה - סוג אירוע":"waitType","רשימת המתנה - תאריך אירוע":"waitDate","רכש קוואנטו":"cuanto"};
+const leadKey=h=>LEAD_KEY[h]||(FIELDS.find(f=>f[1]===h)||[])[0], leadDate=k=>k==="evDate"||k==="waitDate";
+function setLead(l,h,v){const i=STAGES.indexOf(h),k=leadKey(h);   // → the old and the new value as the log shows them, null when nothing changed
+  if(i>=0){const was=!!l.stages[i];if(was===!!v)return null;l.stages[i]=!!v;return [was,!!v]}
+  if(!k)return null;
+  if(k==="cuanto"){const was=!!l.cuanto;if(was===!!v)return null;l.cuanto=!!v;return [was,!!v]}
+  if(leadDate(k)){const was=l[k]||0,n=v?ymdMs(v):0;if(was===n)return null;l[k]=n;return [fd(was),fd(n)]}
+  const was=l[k]||"",n=cleanVal(h,v);if(was===n)return null;l[k]=n;return [was,n]}
+const addNote=(list,h,text)=>{const d=dayOf(h.at);return list.some(n=>n.x===text&&n.d===d)?list:[{d,t:noteT(h.at),a:h.by,x:text},...list].sort((a,b)=>b.t-a.t)};
+const noteT=t=>{const d=new Date(t);return (Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours(),d.getMinutes(),d.getSeconds())-Date.UTC(1899,11,30))/DAY};   // as the serial number in "יומן הערות"
+function putLeads(){
+  const m=new Map(FILE_LEADS.map(l=>[l.id,l])),fresh=[],own=new Set();NOTE_MAP={...NOTE_FILE};
+  const get=id=>{let l=m.get(id);if(l&&!own.has(id)){own.add(id);l={...l,stages:[...l.stages],flags:[...l.flags],notes:[...l.notes]};m.set(id,l)}return l};
+  for(const h of HELD){const r=h.req;if(!r||h.where==="no")continue;
+    if(isO(h)){if(h.kind==="note")NOTE_MAP[h.lead]=addNote(NOTE_MAP[h.lead]||[],h,r.note);continue}
+    if(h.kind==="new"){putNew(h,r,[...fresh,...m.values()],fresh,get);continue}
+    const l=get(h.lead.split("+")[0]);if(!l)continue;
+    if(h.kind==="note")l.notes=addNote(l.notes,h,r.note);
+    else if(h.kind==="update"){
+      const parts=(r.changes||[]).map(c=>[c.field,setLead(l,c.field,c.new)]).filter(x=>x[1]).map(([f,[a,b]])=>`${f}: ${shown(a)} ← ${shown(b)}`);
+      if(parts.length)addLog(l,h,`עודכן ${byWho(h)}: ${parts.join("; ")}${l.reason===OTHER&&r.reasonNote?`; פירוט לסיבה "אחר": ${r.reasonNote}`:""}`)}
+    else if(h.kind==="reminder")remLine(l,h,r);
+    else if(h.kind==="resolve"){const gone=(r.flags||[]).filter(f=>l.flags.includes(f));
+      if(gone.length){l.flags=l.flags.filter(f=>!gone.includes(f));addLog(l,h,`${gone.some(f=>REG_FLAGS.includes(f))?"סומן כטופל":'סומן "לא אותו אדם"'} ${byWho(h)}: ${gone.join(", ")}${r.note?` (${r.note})`:""}`)}}
+    else if(h.kind==="meeting"){const c=leadMeet(l);
+      if(r.cancel){if(c)addLog(l,h,`בוטלה הפגישה ${byWho(h)}: ${c.text}`)}
+      else{const n=`${dmy(r.meeting.date)} ${r.meeting.time}`;if(!c||c.text!==n)addLog(l,h,c?`עודכן מועד הפגישה ${byWho(h)}: ${c.text} ← ${n}`:`נקבעה פגישה ${byWho(h)}: ${n}`)}}
+    else if(h.kind==="merge"&&m.has(r.mergeId)){m.delete(r.mergeId);   // the details of the other card join it when the agent writes the file
+      addLog(l,h,`אוחד ${byWho(h)}: ${r.mergeId} אוחד לכרטיס הזה`)}
+  }
+  LEADS=[...fresh,...m.values()];
+}
+const remLine=(x,h,r)=>{if(!REMS_FILE.some(y=>y.id===r.reminderId))addLog(x,h,`נוספה תזכורת ל-${dmy(r.date)}${r.time?" "+r.time:""} ${byWho(h)}`)};
+function putNew(h,r,all,fresh,get){   // the agent never opens a second row for the same phone or mail (§8ה)
+  const f=r.fields||{},twin=sameLead(all,f["טלפון"],f['דוא"ל']);
+  if(twin){const line=`פנייה חוזרת דרך הדשבורד: נוסף ידנית ב-${fd(h.at)} ע"י ${h.by} (לא נפתחה שורה חדשה)`,t=twin.prov?twin:get(twin.id);
+    if(!t||t.log.includes(line)||(t.log.startsWith(`${fd(h.at)} `)&&t.log.includes(`${MANUAL_MARK} ע"י ${h.by}`)&&t.created===dayOf(h.at)&&!t.prov))return;   // already in the file
+    addLog(t,h,line);t.flags=[...new Set([...t.flags,"נרשם שוב",...(t.status===NOT_REL?["פנייה חוזרת מליד שסומן כלא רלוונטי"]:[])])];
+    if(r.note)t.notes=addNote(t.notes,h,r.note);return}
+  const l={...EMPTY,id:provId(h),prov:true,created:dayOf(h.at),stages:STAGES.map(()=>false),notes:[],flags:[],toOdoo:"לא",odooId:"",odooLog:"",keepOpen:null,waitType:"",waitDate:0,log:"",manual:true};
+  for(const [k,v] of Object.entries(f))setLead(l,k,v);
+  if(!l.status)l.status="חדש";
+  if(all.some(x=>l.name&&x.name.trim()===l.name))l.flags.push("שם זהה לליד אחר");
+  addLog(l,h,`${MANUAL_MARK} ע"י ${h.by}${l.reason===OTHER&&r.reasonNote?`; פירוט לסיבה "אחר": ${r.reasonNote}`:""}`);
+  if(r.note)l.notes=addNote([],h,r.note);
+  fresh.unshift(l);
+}
+const OPP_KEY={"סיבה":"reason","ת.ז.":"tz"}, oppKey=h=>OPP_KEY[h]||(OPP_EDIT.find(e=>e[1]===h)||[])[0], funnelOf=st=>(OPP_BOXES.find(f=>f.stages.includes(st))||{}).name||"";
+function putOpps(){
+  if(!FILE_OPPS){OPPS=null;return}
+  const list=FILE_OPPS.map(o=>({...o}));
+  for(const h of HELD){const r=h.req;if(!r||h.where==="no"||!isO(h))continue;
+    if(h.kind==="opp-new"){const o=newOpp(h,r);if(!list.some(x=>x.stage!==OPP_LOST&&digits(x.phone)===digits(o.phone)))list.push(o);continue}
+    const o=list.find(x=>x.id===h.lead);if(!o)continue;
+    const cur=`${o.funnel} / ${o.stage}`, note=flat(r.reasonNote), meet=r.meeting&&r.meeting.date?`${dmy(r.meeting.date)} ${r.meeting.time}`:"";
+    if(h.kind==="opp-stage"&&!(o.stage===r.stage)){
+      let s=`הועבר שלב ${byWho(h)}: ${cur} ← ${funnelOf(r.stage)} / ${r.stage}`;
+      Object.assign(o,{funnel:funnelOf(r.stage),stage:r.stage,since:dayOf(h.at)});
+      if(OPP_REASONS[r.stage]&&r.reason){o.reason=r.reason;s+=`; ${REASON_LABEL}: ${r.reason}`+(note?`; פירוט: ${note}`:"")}
+      if(meet)s+=`; נקבעה פגישה: ${meet}`;
+      if(r.tz&&r.tz!==o.tz){o.tz=r.tz;s+="; ת.ז. עודכן"}
+      addLog(o,h,s)}
+    else if(h.kind==="reminder")remLine(o,h,r);
+    else if(h.kind==="opp-meeting"&&meet){const c=meetingOf(o);if(!c||c.text!==meet)addLog(o,h,c?`עודכן מועד הפגישה ${byWho(h)}: ${c.text} ← ${meet} (שלב: ${o.stage})`:`נקבעה פגישה ${byWho(h)}: ${meet} (שלב: ${o.stage})`)}
+    else if(h.kind==="opp-lost"){
+      if(o.stage===OPP_LOST){if(r.reason!==o.lostWhy||note!==lostNote(o)){addLog(o,h,`עודכנה סיבת הפסד ${byWho(h)}: ${shown(o.lostWhy)} ← ${shown(r.reason)}`+(note?`; פירוט: ${note}`:""));o.lostWhy=r.reason}}
+      else{addLog(o,h,`הועבר להפסד ${byWho(h)}: ${cur} ← ${OPP_LOST}; סיבת הפסד: ${flat(r.reason)}`+(note?`; פירוט: ${note}`:""));Object.assign(o,{stage:OPP_LOST,since:dayOf(h.at),lostWhy:flat(r.reason)})}}
+    else if(h.kind==="opp-update"){const parts=[];let why=false;
+      for(const c of r.changes||[]){const k=oppKey(c.field),v=k==="reason"?c.new:cleanVal(c.field,c.new);if(!k||(o[k]||"")===v)continue;
+        parts.push(k==="tz"?"ת.ז. עודכן":`${k==="reason"?REASON_LABEL:c.field}: ${shown(o[k])} ← ${shown(v)}`);if(k==="reason")why=true;o[k]=v}
+      if(r.contacts&&JSON.stringify(r.contacts)!==JSON.stringify(o.more)){const gone=o.more.filter(a=>!r.contacts.some(b=>JSON.stringify(a)===JSON.stringify(b))).length,came=r.contacts.filter(a=>!o.more.some(b=>JSON.stringify(a)===JSON.stringify(b))).length,n=Math.min(gone,came);
+        parts.push("אנשי קשר נוספים: "+([["נוסף",came-n],["עודכן",n],["הוסר",gone-n]].filter(x=>x[1]).map(x=>x.join(" ")).join(", ")||"הסדר שונה"));o.more=r.contacts}
+      if(note&&!why&&o.reason&&note!==reasonNote(o))parts.push(`${REASON_LABEL}: ${o.reason} (ללא שינוי)`);
+      if(parts.length)addLog(o,h,`עודכן ${byWho(h)}: ${parts.join("; ")}${note?`; פירוט: ${note}`:""}`)}
+  }
+  OPPS=list;
+}
+function newOpp(h,r){const f=r.fields||{},g=k=>cleanVal(k,f[k]),meet=r.meeting&&r.meeting.date?`${dmy(r.meeting.date)} ${r.meeting.time}`:"",note=flat(r.reasonNote),fu=funnelOf(r.stage);
+  const o={id:provId(h),prov:true,lead:"",name:g("שם ההזדמנות"),town:g("יישוב"),funnel:fu,stage:r.stage,who:g("אחראי/ת"),since:dayOf(h.at),opened:dayOf(h.at),src:"ידני",odoo:"",notes:"",log:"",
+    phone:g("טלפון"),email:g('דוא"ל'),contact:g("איש קשר"),odooLog:"",reason:r.reason||"",lostWhy:"",tz:r.tz||"",more:[],proj:""};
+  addLog(o,h,`נפתחה ידנית ${byWho(h)}; שלב: ${fu} / ${r.stage}`+(r.reason?`; ${REASON_LABEL}: ${r.reason}`+(note?`; פירוט: ${note}`:""):"")+(meet?`; נקבעה פגישה: ${meet}`:"")+(r.tz?"; ת.ז. עודכן":""));
+  if(r.note)NOTE_MAP[o.id]=addNote([],h,r.note);
+  return o}
 async function saveForm(l,isNew){
   const f=readForm(l,isNew),err=check(f,isNew||l.manual);$("ferr").textContent=err;if(err)return;
   let req;
@@ -918,7 +1030,8 @@ async function saveForm(l,isNew){
     if(!changes.length){$("ferr").textContent="לא שונה שום שדה";return}
     req=Object.assign(baseReq("update",l.id),{changes,reasonNote:f.reason===OTHER?f.reasonNote:undefined});
   }
-  await send(req,isNew?"ליד חדש נשמר כבקשה. הוא יופיע ברשימה אחרי שהסוכן יוסיף אותו לקובץ.":"השינוי נשמר כבקשת עדכון ומסומן \"ממתין\" עד שהסוכן יעדכן את הקובץ.",isNew?null:l.id);
+  const twin=isNew&&sameLead(LEADS,f.phone,f.email);   // the agent's rule (§8ה): the same phone or mail never opens a second row
+  await send(req,!isNew?"נשמר.":twin?`נשמר. כבר יש ליד עם ${np(twin.phone)&&np(twin.phone)===np(f.phone)?"אותו טלפון":"אותו מייל"}, ולכן הפנייה נרשמה בכרטיס שלו ולא נפתח ליד נוסף.`:"הליד נשמר ומופיע ברשימה.",isNew?twin&&twin.id:l.id);
 }
 async function send(req,okMsg,backTo){
   const b=$("fsave");if(b){b.disabled=true;b.textContent="שומר…"}
@@ -932,7 +1045,7 @@ function openNote(l){
   <div class="sec"><h4>הערות קיימות (לקריאה בלבד)</h4>${notesHtml(String(l.id).startsWith("O-")?oNotes(l):l)}</div>`;
   $("fcancel").onclick=()=>openAny(l.id);
   $("fsave").onclick=()=>{const x=$("noteText").value.trim();if(!x){$("ferr").textContent="ההערה ריקה";return}
-    send(Object.assign(baseReq("note",l.id),{note:x}),"ההערה נשמרה כבקשה ותיכנס ליומן אחרי שהסוכן יעדכן את הקובץ.",l.id)};
+    send(Object.assign(baseReq("note",l.id),{note:x}),"ההערה נשמרה.",l.id)};
   $("drawer").classList.add("open");$("noteText").focus();
 }
 
@@ -949,7 +1062,7 @@ function related(l){
     if(n&&n!=="ללא שם"&&x.name.trim()===n)why.push("שם");return why.length?{x,why}:null}).filter(Boolean);
 }
 const repeats=l=>l.log.split("\n").filter(s=>s.includes("פנייה חוזרת"));
-const lockedOf=l=>!canLeads()||(l.toOdoo==="כן"&&!openMoved(l));
+const lockedOf=l=>!canLeads()||l.prov||(l.toOdoo==="כן"&&!openMoved(l));
 function flagSec(l){
   const rel=related(l),rp=repeats(l),dup=l.flags.filter(f=>DUP_FLAGS.includes(f)),lock=lockedOf(l);
   const reg=l.flags.some(f=>REG_FLAGS.includes(f)),same=l.flags.some(f=>SAME_FLAGS.includes(f));
@@ -959,9 +1072,9 @@ function flagSec(l){
   if(rel.length||rp.length||dup.length){
     h+=`<div class="sec"><h4>לידים קשורים</h4>`;
     if(rp.length)h+=`<div style="font-size:12px;color:var(--muted);margin-bottom:4px">רישומים חוזרים מהלוג. כשאותו טלפון או מייל נרשם שוב, לא נפתחת שורה חדשה:</div>${rp.map(s=>`<div class="note">${E(s)}</div>`).join("")}`;
-    h+=rel.length?rel.map(({x,why})=>`<div class="req" style="background:var(--blue-soft)"><b style="color:var(--ink)">${E(x.id)}</b> · ${E(x.name)} · נכנס ${fd(x.created)} · <span dir="ltr">${E(x.phone)}</span> · ${E(x.src||"מקור לא צוין")} · <span class="st">${E(x.status)}</span>
+    h+=rel.length?rel.map(({x,why})=>`<div class="req" style="background:var(--blue-soft)"><b style="color:var(--ink)">${E(idT(x))}</b> · ${E(x.name)} · נכנס ${fd(x.created)} · <span dir="ltr">${E(x.phone)}</span> · ${E(x.src||"מקור לא צוין")} · <span class="st">${E(x.status)}</span>
       <div style="color:var(--muted);margin:2px 0 6px">אותו ${why.join(", ")}${x.toOdoo==="כן"?" · הועבר לאודו":""}</div>
-      <button class="btn ghost" data-open="${E(x.id)}" style="padding:2px 10px">פתיחת הכרטיס</button>${mergePending(l.id,x.id)?` <span style="color:var(--muted);font-size:12px">בקשת איחוד ממתינה</span>`:!lock&&x.toOdoo!=="כן"?` <button class="btn ghost" data-merge="${E(l.id)}|${E(x.id)}" style="padding:2px 10px">לאחד</button>`:""}</div>`).join("")
+      <button class="btn ghost" data-open="${E(x.id)}" style="padding:2px 10px">פתיחת הכרטיס</button>${!lock&&!x.prov&&x.toOdoo!=="כן"?` <button class="btn ghost" data-merge="${E(l.id)}|${E(x.id)}" style="padding:2px 10px">לאחד</button>`:""}</div>`).join("")
       :`<div style="font-size:12px;color:var(--muted)">אין בקובץ ליד אחר עם אותו טלפון, מייל או שם.</div>`;
     h+=`</div>`;
   }
@@ -979,21 +1092,20 @@ async function loadReminders(){
   try{const v=await sheet(RC().sheet||"תזכורות");if(!v||v.length<2)return [];
     const H=v[0].map(h=>String(h).trim()),g=(r,h)=>str(r[H.indexOf(h)]);
     return v.slice(1).filter(r=>g(r,"מזהה תזכורת")).map(r=>({id:g(r,"מזהה תזכורת"),lead:g(r,"מזהה ליד"),date:serial(r[H.indexOf("תאריך")]),time:g(r,"שעה"),
-      text:g(r,"תזכורת"),by:g(r,'נוצר ע"י'),to:g(r,"למי").split("; ").filter(Boolean),email:g(r,"מייל")==="כן",status:g(r,"סטטוס"),hist:g(r,"היסטוריה"),pending:false}));
+      text:g(r,"תזכורת"),by:g(r,'נוצר ע"י'),to:g(r,"למי").split("; ").filter(Boolean),email:g(r,"מייל")==="כן",status:g(r,"סטטוס"),hist:g(r,"היסטוריה")}));
   }catch(_){return []}    // the tab does not exist yet, or no access: no reminders
 }
 async function mergeRems(){    // the file's reminders plus what is still waiting in the request folder
-  const ps=PENDING.filter(p=>/^reminder/.test(p.kind)).sort((a,b)=>a.at-b.at);
-  const reqs=await Promise.all(ps.map(reqDetails));
+  const reqs=HELD.filter(h=>/^reminder/.test(h.kind)&&h.where!=="no").map(h=>h.req);
   const out=REMS_FILE.map(r=>({...r}));
   reqs.forEach((q,i)=>{if(!q)return;const r=out.find(x=>x.id===q.reminderId);
     if(q.kind==="reminder"&&!r)out.push({id:q.reminderId,lead:q.leadId,date:ymdMs(q.date),time:q.time||"",text:q.text||"",by:(q.by||{}).name||"",
-      to:[...new Set([(q.by||{}).name||"",...(q.assignees||[])].filter(Boolean))],email:q.email===true,status:"פתוחה",hist:"",pending:true});
-    else if(q.kind==="reminder-snooze"&&r){r.date=ymdMs(q.date);r.time=q.time||"";r.pending=true}
-    else if(q.kind==="reminder-done"&&r){r.status="בוצעה";r.pending=true}
-    else if(q.kind==="reminder-cancel"&&r){r.status="בוטלה";r.pending=true}
+      to:[...new Set([(q.by||{}).name||"",...(q.assignees||[])].filter(Boolean))],email:q.email===true,status:"פתוחה",hist:""});
+    else if(q.kind==="reminder-snooze"&&r){r.date=ymdMs(q.date);r.time=q.time||""}
+    else if(q.kind==="reminder-done"&&r)r.status="בוצעה"
+    else if(q.kind==="reminder-cancel"&&r)r.status="בוטלה"
     else if(q.kind==="reminder-edit"&&r){Object.assign(r,{date:ymdMs(q.date),time:q.time||"",text:q.text||"",email:q.email===true,
-      to:[...new Set([r.by||(r.to[0]||""),...(q.assignees||[])].filter(Boolean))],pending:true})}});
+      to:[...new Set([r.by||(r.to[0]||""),...(q.assignees||[])].filter(Boolean))]})}});
   REMS=out;
 }
 const openRems=l=>REMS.filter(r=>r.lead===l.id&&r.status==="פתוחה").sort((a,b)=>a.date-b.date||String(a.time).localeCompare(String(b.time)));
@@ -1011,7 +1123,7 @@ function remSec(l){
   const os=openRems(l),done=REMS.filter(r=>r.lead===l.id&&r.status!=="פתוחה");
   if(!os.length&&!done.length)return "";
   const can=String(l.id).startsWith("O-")?canOpps():canLeads();
-  return `<div class="sec"><h4>תזכורות</h4>${os.map(r=>`<div class="remitem">${remBadge(r)}${r.pending?'<span class="pend">ממתין</span>':""} ${E(r.text)}
+  return `<div class="sec"><h4>תזכורות</h4>${os.map(r=>`<div class="remitem">${remBadge(r)} ${E(r.text)}
     <div class="meta">למי: ${E(r.to.join(", "))}${r.email?" · מייל":""}${r.by?" · נוצר ע\"י "+E(r.by):""}</div>
     ${can?`<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost" data-remdone="${E(l.id)}|${E(r.id)}" style="padding:2px 10px">בוצע</button><button class="btn ghost" data-remsnooze="${E(l.id)}|${E(r.id)}" style="padding:2px 10px">דחייה</button><button class="btn ghost" data-remedit="${E(l.id)}|${E(r.id)}" style="padding:2px 10px">עריכה</button><button class="btn ghost" data-remcancel="${E(l.id)}|${E(r.id)}" style="padding:2px 10px">ביטול</button></div>`:""}</div>`).join("")}
     ${done.length?`<details><summary class="hint" style="cursor:pointer">היסטוריה (${done.length})</summary>${done.map(r=>`<div class="remitem"><b>${E(r.status)}</b> · ${fd(r.date)} · ${E(r.text)}${r.hist?`<div class="meta" style="white-space:pre-wrap">${E(r.hist)}</div>`:""}</div>`).join("")}</details>`:""}</div>`;
@@ -1126,6 +1238,7 @@ function delState(l){
   return last&&last.kind==="delete"?{s:"pending",at:last.at,by:last.by}:{s:"none"};
 }
 function delSec(l){
+  if(l.prov)return "";
   const st=delState(l),grace=(C.deleteLead&&C.deleteLead.graceMinutes)||5;
   if(st.s==="pending"){const until=new Date(st.at+grace*60000);
     return `<div class="sec"><h4>מחיקה</h4><div class="hint">ממתין למחיקה – אפשר לבטל עד ${tm(until.getTime())}${st.by?` · ${E(st.by)}`:""}</div>`+
@@ -1166,6 +1279,7 @@ const oppOf=l=>{const t=String(l.log||""),mv=[...t.matchAll(/הועבר להזד
   return mv&&!(bk&&bk.index>mv.index)?mv[1]:""};   // 21.12 (odoo-opportunities D-018): a lead that came back after its last move is open again, stage boxes too
 const oppLink=id=>CAN_OPPS?`<a href="#${E(id)}" data-openany="${E(id)}">${E(id)}</a>`:E(id);
 function odooSec(l){
+  if(l.prov)return "";
   const st=odooState(l),grace=(C.odooMove&&C.odooMove.graceMinutes)||5,oid=oppOf(l);
   const how=lostOpen(l)?"ההזדמנות בהפסד, ולכן הליד פתוח לעריכה. אם היא תוחזר לתהליך, הוא יינעל שוב.":openMoved(l)?"הליד נשאר פתוח לעריכה כאן. השלב מתקדם רק בכרטיס ההזדמנות.":"הליד נעול לעריכה, והעבודה נמשכת בכרטיס ההזדמנות.";
   if(oid&&l.toOdoo!=="כן")return `<div class="hint" style="margin-top:6px">הועבר להזדמנויות · ${oppLink(oid)}${/לא עובר לאודו/.test(l.log)?" (קוואנטו, לא עובר לאודו)":""}. ${how}</div>`;   // D-014
@@ -1205,7 +1319,7 @@ function openResolve(l,mode){
   $("fcancel").onclick=()=>card(l.id);
   $("fsave").onclick=()=>{const flags=dup.filter((f,i)=>document.querySelector(`[data-rf="${i}"]`).checked);if(!flags.length){$("ferr").textContent="לא נבחר סימון";return}
     if(reg&&!$("rnote").value.trim()){$("ferr").textContent="כתבי בקצרה מה נעשה";return}
-    send(Object.assign(baseReq("resolve",l.id),{flags,note:$("rnote").value.trim()||undefined}),"נשמר כבקשה. הסימון יוסר כשהסוכן יעדכן את הקובץ.",l.id)};
+    send(Object.assign(baseReq("resolve",l.id),{flags,note:$("rnote").value.trim()||undefined}),"נשמר. הסימון הוסר.",l.id)};
   $("drawer").classList.add("open");
 }
 function openMerge(aId,bId){
@@ -1220,7 +1334,7 @@ function openMerge(aId,bId){
   <div class="bar"><button class="btn" id="fsave">שמור איחוד</button><button class="btn ghost" id="fcancel">ביטול</button></div>`;
   $("fcancel").onclick=()=>card(aId);
   $("fsave").onclick=()=>{const keep=document.querySelector('input[name="keep"]:checked').value,other=keep===a.id?b.id:a.id;
-    send(Object.assign(baseReq("merge",keep),{mergeId:other}),`נשמר כבקשת איחוד: ${other} יאוחד לתוך ${keep} כשהסוכן יעדכן את הקובץ.`,keep)};
+    send(Object.assign(baseReq("merge",keep),{mergeId:other}),`נשמר: ${other} אוחד לתוך ${keep}. הפרטים שלו מצטרפים לכרטיס כשהסוכן כותב לקובץ.`,keep)};
   $("drawer").classList.add("open");
 }
 
@@ -1405,28 +1519,6 @@ let OFILT={};
 let OQ="";
 const oHit=o=>{if(!OQ)return true;const q=OQ.toLowerCase(),d=/^[\d\s+()-]+$/.test(OQ)?digits(OQ):"";
   return [o.name,o.phone,o.id,o.email,o.contact,o.town,o.proj,...(o.more||[]).flatMap(c=>[c.name,c.phone,c.email])].some(v=>String(v||"").toLowerCase().includes(q))||(d.length>=3&&[o.phone,...(o.more||[]).map(c=>c.phone)].some(p=>String(p||"").replace(/\D/g,"").includes(d)))};
-// 22.12 10:04: a new opportunity shows at the top of the table as "ממתין" from the save until its row is in the file.
-// ONEW: {name (request file), p, req, gone: checks since the request left the folder, fail}. Added = its phone is in the tab (the agent
-// refuses a second open one). The page checks every 20 s for 5 minutes, so it turns into the real row without "רענן עכשיו".
-let ONEW=[], ONEW_T=null, ONEW_N=0;
-function syncNew(){
-  pendingFor("O-new").forEach(p=>{if(!ONEW.some(x=>x.name===p.name)){ONEW.push({name:p.name,p,req:REQ_CACHE[p.name]||null,gone:0});ONEW_N=0}});
-  ONEW.forEach(x=>{if(!x.req&&!x.asked){x.asked=true;reqDetails(x.p).then(r=>{if(r){x.req=r;if(OPPS)drawOpps()}})}});
-  const waiting=x=>PENDING.some(p=>p.name===x.name);
-  ONEW=ONEW.filter(x=>{if(waiting(x))return true;const ph=x.req&&digits((x.req.fields||{})["טלפון"]);
-    const o=ph&&OPPS.find(o=>o.stage!==OPP_LOST&&digits(o.phone)===ph);if(o)toast(`ההזדמנות "${o.name}" נוספה (${o.id}).`);return !!x.req&&!o});
-  if(!ONEW_T&&ONEW.some(x=>!x.fail)&&ONEW_N<15)ONEW_T=setTimeout(checkNew,20000);
-}
-async function checkNew(){
-  ONEW_T=null;if(!document.body.classList.contains("v-opps")){ONEW_T=setTimeout(checkNew,20000);return}   // the leads tab is open: later
-  ONEW_N++;
-  try{if(!await pollPending())return syncNew();OPPS=await loadOpps();
-    ONEW.forEach(x=>{if(!PENDING.some(p=>p.name===x.name)&&++x.gone>4)x.fail=true})}catch(_){return}   // it left the folder 80 s ago and has no row
-  drawOpps();
-}
-const newAsOpp=x=>{const f=(x.req||{}).fields||{};return {id:"",name:f["שם ההזדמנות"]||"הזדמנות חדשה",phone:f["טלפון"],email:f['דוא"ל'],contact:f["איש קשר"],town:f["יישוב"],who:f["אחראי/ת"],stage:(x.req||{}).stage||""}};
-function newRows(){return ONEW.map(x=>[x,newAsOpp(x)]).filter(([,o])=>oHit(o)).map(([x,o])=>{const b=OPP_BOXES.find(f=>f.stages.includes(o.stage));
-  return `<tr class="onew" data-f="${b?E(b.key+"|"+o.stage):""}" data-fn="${b?E(b.name):""}" data-st="${E(o.stage)}"><td>${fd(TODAY)}</td><td class="nm" style="max-width:260px">${E(o.name)} <span class="pend">${x.fail?"לא נוספה":"ממתין"}</span><div class="hint" style="margin:0">${x.fail?"הסוכן לא הוסיף אותה לקובץ. כדאי לרענן ולבדוק, ואם היא לא מופיעה להזין שוב.":`בטיפול, נשמרה ב-${tm(x.p.at)}${x.p.by?" ע\"י "+E(x.p.by):""}`}</div></td><td>${E(o.town||"")||"—"}</td><td>${b?`<span class="fpill">${E(b.name)}</span>`:"—"}</td><td class="ost">${o.stage?`<span class="pill">${E(o.stage)}</span>`:"—"}</td><td class="ctr">${meetMark(x.req&&x.req.meeting&&x.req.meeting.date?{text:dmy(x.req.meeting.date)+" "+(x.req.meeting.time||"")}:null)}</td><td class="ctr">—</td></tr>`}).join("")}
 function drawTiles(){
   OFILT={};
   const inSt=st=>OPPS.filter(oHit).filter(o=>o.stage===st&&st!==OPP_LOST);
@@ -1460,7 +1552,6 @@ function drawWaits(){   // counts every opportunity, also during a search; a cli
 }
 function drawOpps(){
   if(!OPPS)return;
-  syncNew();
   drawTiles();
   drawWaits();
   const key=Object.fromEntries(OPP_BOXES.map(f=>[f.name,f.key])), ord={};
@@ -1477,19 +1568,18 @@ function drawOpps(){
     const title=total?`<button class="fbtn" type="button" data-f="${f.key}|" data-l="פאנל ${E(f.name)}" aria-pressed="false">${E(f.name)}</button>`:E(f.name);
     return `<section class="card fcard${f.key===OPP_QUANTO.key?" fsmall":""}" aria-label="פאנל ${E(f.name)}"><div class="fh"><div><h2 title="${f.stages.length} שלבים · ${total} הזדמנויות פתוחות">${title}</h2><div class="mk fbig"><span class="num">${total}</span><span class="lbl">הזדמנויות פתוחות</span><span class="badge">${f.stages.length} שלבים</span></div></div></div><div class="pipe" style="--n:${f.stages.length}">${segs}</div></section>`}).join("");
   placed.sort((a,b)=>{const x=ord[a.f],y=ord[b.f];return x[0]-y[0]||x[1]-y[1]||(b.days??-1)-(a.days??-1)});
-  $("oTbl").innerHTML=`<thead><tr><th>תאריך פתיחה</th><th>שם ההזדמנות</th><th>יישוב</th><th>פאנל<span data-ff="oFunnel"></span></th><th class="ost">שלב בפאנל<span data-ff="oStage"></span></th><th class="ctr">פגישה</th><th class="ctr">ימים בשלב</th></tr></thead><tbody>`+newRows()+
-    placed.map(o=>`<tr data-f="${E(o.f)}" data-fn="${E(o.funnel)}" data-st="${E(o.stage)}" data-id="${E(o.id)}" title="${E(o.id)}" tabindex="0"><td>${fd(o.opened)||"—"}</td><td class="nm" style="max-width:260px">${E(o.name)}${pendingFor(o.id).length?' <span class="pill" title="יש בקשה שממתינה לעדכון בקובץ">ממתין</span>':""}</td><td>${E(o.town)||"—"}</td><td><span class="fpill">${E(o.funnel)}</span></td><td class="ost"><span class="pill">${E(o.stage)}</span></td><td class="ctr">${meetMark(meetingOf(o))}</td><td class="ctr">${o.days??"—"}${qWaits(o)?' <span role="img" aria-label="שילם ועוד לא שלח קבצים" title="שילם ועוד לא שלח קבצים">🔔</span>':""}</td></tr>`).join("")+
-    lost.map(o=>`<tr class="olost" data-f="lost|" data-fn="${E(o.funnel)}" data-st="${E(OPP_LOST)}" data-id="${E(o.id)}" title="${E(o.id)}" tabindex="0"><td>${fd(o.opened)||"—"}</td><td class="nm" style="max-width:260px">${E(o.name)}${pendingFor(o.id).length?' <span class="pill" title="יש בקשה שממתינה לעדכון בקובץ">ממתין</span>':""}</td><td>${E(o.town)||"—"}</td><td><span class="fpill">${E(o.funnel)}</span></td><td class="ost"><span class="pill">${E(OPP_LOST)}</span></td><td class="ctr">${meetMark(meetingOf(o))}</td><td class="ctr">${o.days??"—"}</td></tr>`).join("")+"</tbody>";
-  const wait=ONEW.filter(x=>!x.fail), npo=wait.length;   // 21.12 12:26 (D-017), like "ליד חדש ממתין להוספה"; 22.12: with the name
+  $("oTbl").innerHTML=`<thead><tr><th>תאריך פתיחה</th><th>שם ההזדמנות</th><th>יישוב</th><th>פאנל<span data-ff="oFunnel"></span></th><th class="ost">שלב בפאנל<span data-ff="oStage"></span></th><th class="ctr">פגישה</th><th class="ctr">ימים בשלב</th></tr></thead><tbody>`+
+    placed.map(o=>`<tr data-f="${E(o.f)}" data-fn="${E(o.funnel)}" data-st="${E(o.stage)}" data-id="${E(o.id)}" title="${E(idT(o))}" tabindex="0"><td>${fd(o.opened)||"—"}</td><td class="nm" style="max-width:260px">${E(o.name)}</td><td>${E(o.town)||"—"}</td><td><span class="fpill">${E(o.funnel)}</span></td><td class="ost"><span class="pill">${E(o.stage)}</span></td><td class="ctr">${meetMark(meetingOf(o))}</td><td class="ctr">${o.days??"—"}${qWaits(o)?' <span role="img" aria-label="שילם ועוד לא שלח קבצים" title="שילם ועוד לא שלח קבצים">🔔</span>':""}</td></tr>`).join("")+
+    lost.map(o=>`<tr class="olost" data-f="lost|" data-fn="${E(o.funnel)}" data-st="${E(OPP_LOST)}" data-id="${E(o.id)}" title="${E(idT(o))}" tabindex="0"><td>${fd(o.opened)||"—"}</td><td class="nm" style="max-width:260px">${E(o.name)}</td><td>${E(o.town)||"—"}</td><td><span class="fpill">${E(o.funnel)}</span></td><td class="ost"><span class="pill">${E(OPP_LOST)}</span></td><td class="ctr">${meetMark(meetingOf(o))}</td><td class="ctr">${o.days??"—"}</td></tr>`).join("")+"</tbody>";
   $("oFound").textContent=OQ?`${placed.length+out.length?"נמצאו "+(placed.length+out.length):"לא נמצאו הזדמנויות פתוחות"}`+(lost.length?` · בהפסד: ${lost.map(o=>o.id).join(", ")}`:""):"";
-  $("oSub").innerHTML=(npo?`<span class="pend">${npo===1?`הזדמנות חדשה ממתינה להוספה: ${E(newAsOpp(wait[0]).name)}`:npo+" הזדמנויות חדשות ממתינות להוספה"}</span>`:"");   // 27.12 08:50 (אביטל): without "24 הזדמנויות פתוחות בפאנלים…"; the line is only for what waits, loading and errors
+  $("oSub").textContent="";   // only for loading and errors (27.12 08:50, 30.12)
   $("oNote").textContent=`"ימים בשלב" נספר מ"תאריך כניסה לשלב" עד היום.`+(out.length?` לא בפאנלים (פאנל או שלב לא מוכרים): ${out.length} – ${out.map(o=>o.id).join(", ")}.`:"")+(lost.length?` בהפסד (בקובייה "${OPP_LOST}"): ${lost.length}.`:"");
   drawHome();
   const sel=OSEL;OSEL=null;oShow(sel&&document.querySelector(`#oppsView [data-f="${CSS.escape(sel)}"]`)?sel:null);
   document.querySelectorAll("#oppsView button.seg,#oppsView button.fbtn[data-f]").forEach(b=>b.onclick=()=>{oFree();oShow(b.dataset.f)});
   document.querySelectorAll("#oTiles button.olink").forEach(b=>b.onclick=()=>oppCard(b.dataset.oc));   // a name under a reason opens its card
   document.querySelectorAll("#oTiles button.onum").forEach(b=>b.onclick=()=>{oFree();oShow("o:"+b.dataset.o);$("oTitle").scrollIntoView({behavior:"smooth",block:"start"})});
-  $("oTbl").querySelectorAll("tbody tr:not(.onew)").forEach(r=>{r.onclick=()=>oppCard(r.dataset.id);r.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();oppCard(r.dataset.id)}}});
+  $("oTbl").querySelectorAll("tbody tr").forEach(r=>{r.onclick=()=>oppCard(r.dataset.id);r.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();oppCard(r.dataset.id)}}});
 }
 // 22.12 11:47 / 11:58 (אביטל, odoo-opportunities D-022): "העברה לאודו" from the card – once per opportunity ("מזהה אודו" is the mark),
 // from the stages of the two funnels, for the people in odooSha256. As with the leads: 5 minutes to cancel, then the agent does it.
@@ -1513,16 +1603,15 @@ function oppCard(id){   // 11:08 her order; 11:28: the stage is one drop-down, "
   const dash="<span style='color:var(--muted)'>—</span>";
   const kv=a=>`<div class="kv">${a.map(([k,v])=>`<div>${k}</div><div>${v||dash}</div>`).join("")}</div>`;
   const lead=o.lead?(LEADS||[]).find(x=>x.id===o.lead):null;   // סוג ליד / סוג אירוע / תאריך אירוע come from the lead it came from
-  const why=!canOpps()?oppsErr():"";
-  const pend=pendingFor(o.id),{cur:mt,past:mtPast}=meetings(o);
+  const why=!canOpps()?oppsErr():o.prov?provWhy():"";
+  const {cur:mt,past:mtPast}=meetings(o);
   const mtRow=OPP_MEETINGS.includes(o.stage)?[["פגישה",(mt?`<b>${E(mt.text)}</b>${ymdMs(mt.date)<TODAY?' <span style="color:var(--muted)">(המועד עבר)</span>':""}`:`<span style="color:var(--muted)">טרם נקבעה</span>`)+
     (why?"":` <button class="btn ghost" id="oMeet" style="padding:2px 10px;margin-inline-start:6px">${mt?"שינוי מועד":"קביעת מועד"}</button>`)]]:[];
   if(mtPast.length)mtRow.push(["תיעוד פגישות",mtPast.map(m=>`<div>${E(m.text)} <span style="color:var(--muted)">· ${E(m.stage)}</span></div>`).join("")]);   // of earlier stages, or before "הפסד"
   $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${E(o.name)}</h3>
-  <div style="color:var(--muted);font-size:13px">${E(o.id)} · ${E(o.funnel)} · ${E(o.stage)}</div>
+  <div style="color:var(--muted);font-size:13px">${o.prov?"הזדמנות חדשה":E(o.id)} · ${E(o.funnel)} · ${E(o.stage)}</div>
   <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="oEdit" ${why?`disabled title="${E(why)}"`:""}>עריכה</button><button class="btn ghost" data-note="${E(o.id)}" ${why?`disabled title="${E(why)}"`:""}>הוספת הערה</button><button class="btn ghost" data-remind="${E(o.id)}" ${why?`disabled title="${E(why)}"`:""}>הכנס תזכורת</button>${o.stage===OPP_LOST?`<button class="btn back" id="oBack" ${why?`disabled title="${E(why)}"`:""}>החזרה לתהליך</button>`:`<button class="btn danger" id="oLost" ${why?`disabled title="${E(why)}"`:""}>הפסד</button>`}${OPP_ODOO&&!why&&oppOdooState(o).s==="none"&&OPP_FUNNELS.some(f=>f.stages.includes(o.stage))?`<button class="btn ghost" id="oOdoo">העברה לאודו</button>`:""}</div>
   ${oppOdooLine(o)}
-  ${pend.length?`<div class="sec"><h4>בקשות שממתינות לעדכון</h4>${pend.map(q=>`<div class="req" data-req="${E(q.name)}"><b>ממתין</b> · ${fd(q.at)} ${tm(q.at)} · ${E(q.by)}</div>`).join("")}</div>`:""}
   <div class="sec"><h4>פרטי קשר</h4>${kv([["טלפון",o.phone?`<span dir="ltr">${E(o.phone)}</span>`:""],["ת.ז.",o.tz?`<span dir="ltr">${E(o.tz)}</span>`:""],['דוא"ל',E(o.email)],["איש קשר",E(o.contact)],["יישוב",E(o.town)]])}</div>
   <div class="sec"><h4>שלב</h4>${kv([["שלב",E(o.stage)],...(o.funnel===OPP_QUANTO.name||o.proj?[["מספר פרויקט",o.proj?`<b dir="ltr">${E(o.proj)}</b>`:`<span style="color:var(--muted)">עוד לא נפתחה תיקייה</span>`]]:[]),...mtRow,...(o.stage===OPP_LOST?[["סיבת הפסד",(E(o.lostWhy)||"—")+(why?"":` <button class="btn ghost" id="oWhy" style="padding:2px 10px;margin-inline-start:6px">${OPP_LOST_REASONS.includes(o.lostWhy)?"שינוי סיבה":"בחירת סיבה"}</button>`)],...(lostNote(o)?[["פירוט",E(lostNote(o))]]:[])]:[]),...(o.reason||OPP_REASONS[o.stage]?[["סיבה/איפה עומד",E(o.reason)]]:[]),["פאנל",E(o.funnel)],["אחראי/ת",E(o.who)],["תאריך כניסה לשלב",o.since?fd(o.since):""],["ימים בשלב",o.days!=null?String(o.days)+(qWaits(o)?' <span class="pend">🔔 שילם ועוד לא שלח קבצים</span>':""):""]])}</div>
   <div class="sec"><h4>הערות</h4>${notesHtml(oNotes(o))}</div>
@@ -1541,9 +1630,8 @@ function oppCard(id){   // 11:08 her order; 11:28: the stage is one drop-down, "
     $("ferr").insertAdjacentHTML("beforebegin",`<div class="hint">${st?`נבחר השלב שבו הייתה לפני ההפסד: ${E(st)}. אפשר לבחור שלב אחר.`:"בחרי את השלב שאליו היא חוזרת."} "שמור" מחזיר אותה לתהליך.</div>`);$("of_stage").focus()};
   if($("oMeet"))$("oMeet").onclick=()=>{oppForm(o);if(!mt){$("of_meet").checked=true;$("of_meet").onchange()}$("of_mdate").focus()};
   $("oEdit").onclick=()=>oppForm(o);   // 11:38: the stage changes only through "עריכה", as in the leads card
-  pend.forEach(async q=>{const r=await reqDetails(q),el=document.querySelector(`[data-req="${CSS.escape(q.name)}"]`);if(r&&el)el.innerHTML+=`<div>${describe(r)}</div>`});
 }
-const oNotes=o=>({notes:[...(NOTE_MAP[o.id]||[])].sort((a,b)=>b.d-a.d),remarks:o.notes});   // the journal, newest first; then the tab's "הערות"
+const oNotes=o=>({notes:[...(NOTE_MAP[o.id]||[])].sort((a,b)=>b.t-a.t),remarks:o.notes});   // the journal, newest first; then the tab's "הערות"
 const OPP_EDIT=[["name","שם ההזדמנות","text"],["phone","טלפון","tel"],["email",'דוא"ל',"email"],["contact","איש קשר","text"],["town","יישוב","text"],["stage","שלב","stage"],["who","אחראי/ת","select"]];   // 11:28 א; 11:38: שלב in the form
 const OPP_RETURN="חוזר למעקב לידים";   // 21.12 12:25 / 12:33 (D-018): a move here sends the lead back to the leads (the agent's RETURN_STAGE)
 // 22.12 (אביטל): the form names the lead that will come back, found as the agent does (plan_back): the opportunity's own, else
@@ -1573,7 +1661,7 @@ function showFound(){
   if(!phone&&!email&&!name){box.innerHTML='<div class="hint">כתבי טלפון ואז לחצי "בדוק"</div>';return}
   if(phone&&!np(phone)){box.innerHTML='<div class="hint">מספר הטלפון לא תקין</div>';return}
   const {opps,leads}=findCustomer(phone,email,name),open=opps.some(a=>a.x.stage!==OPP_LOST&&a.why.includes("טלפון"));
-  const line=(x,txt,why)=>`<div class="fnd"><button class="olink" type="button" data-openany="${E(x.id)}">${E(x.id)} · ${E(x.name)}</button><div class="hint" style="margin:0">${txt} · אותו ${E(why.join(", "))}</div></div>`;
+  const line=(x,txt,why)=>`<div class="fnd"><button class="olink" type="button" data-openany="${E(x.id)}">${E(idT(x))} · ${E(x.name)}</button><div class="hint" style="margin:0">${txt} · אותו ${E(why.join(", "))}</div></div>`;
   box.innerHTML=!opps.length&&!leads.length?'<div class="fok">לא נמצא בלידים ולא בהזדמנויות. אפשר להמשיך.</div>':
     (opps.length?`<div class="fh4">בהזדמנויות (${opps.length})</div>`+opps.map(a=>line(a.x,`${E(a.x.funnel)} / ${E(a.x.stage)} · ${E(a.x.who||"ללא אחראי/ת")}`,a.why)).join(""):"")+
     (leads.length?`<div class="fh4">בלידים (${leads.length})</div>`+leads.map(a=>line(a.x,`${E(a.x.type||"ללא סוג")} · ${E(stOf(a.x))}${oppOf(a.x)?` · הועבר להזדמנויות (${E(oppOf(a.x))})`:""}`,a.why)).join(""):"")+
@@ -1582,7 +1670,7 @@ function showFound(){
 function oppForm(o,isNew=false){
   const people=C.lists.contactPeople, cur=isNew?null:meetingOf(o);   // cur: the meeting of its stage; changed here (22.12 10:47)
   $("drawer").innerHTML=`<button class="x" id="dx" aria-label="סגור">×</button><h3>${isNew?"הזדמנות חדשה":"עריכה: "+E(o.name)}</h3>
-  <div style="color:var(--muted);font-size:13px">${isNew?"נשמרת כבקשה. הסוכן נותן לה מזהה ומוסיף אותה לקובץ תוך כדקה. שדות חובה: שם ההזדמנות, טלפון, אחראי/ת, שלב.":E(o.id)+" · השינוי נשמר כבקשה, ואני מעדכן אותו בקובץ תוך כדקה"}</div>
+  <div style="color:var(--muted);font-size:13px">${isNew?"מופיעה בטבלה מיד. את המזהה נותן הסוכן כשהוא כותב לקובץ. שדות חובה: שם ההזדמנות, טלפון, אחראי/ת, שלב.":E(o.id)}</div>
   <div class="sec"><div class="form">${OPP_EDIT.map(([k,h,kind])=>{const v=o[k]||"",id="of_"+k;
     const all=OPP_BOXES.flatMap(f=>f.stages).filter(x=>!isNew||!OPP_NEW_OFF.includes(x));   // one list, both funnels (11:28); 21.12 12:01: + the קוואנטו funnel's stages
     const inp=kind==="stage"?`<select id="${id}">${all.includes(v)?"":`<option value="" selected>${E(v||"—")}</option>`}${all.map(x=>`<option ${x===v?"selected":""}>${E(x)}</option>`).join("")}</select>`
@@ -1653,7 +1741,7 @@ function oppForm(o,isNew=false){
     try{if(changes.length||noteNow||moreNow)await putRequest({...baseReq("opp-update",o.id),changes,...(noteNow?{reasonNote:rnote}:{}),...(moreNow?{contacts:more,contactsOld:o.more}:{})});
       if(move)await putRequest({...baseReq("opp-stage",o.id),stage:st,...(reason?{reason}:{}),...(reason&&rnote?{reasonNote:rnote}:{}),...(meet?{meeting:meet}:{}),...(tzOn?{tz:tzv}:{}),...(remq?{reminder:remq}:{})});
       else if(meet)await putRequest({...baseReq("opp-meeting",o.id),meeting:meet});
-      toast(move&&st===OPP_RETURN?"נשמר כבקשה. תוך כדקה ההזדמנות תעבור לשלב, והליד יחזור ללשונית הלידים. המסך יתעדכן לבד.":"נשמר כבקשה. השינוי ייכנס לקובץ תוך כדקה. המסך יתעדכן לבד.");drawOpps();oppCard(o.id)}
+      toast(move&&st===OPP_RETURN?"נשמר. הליד חוזר ללשונית הלידים כשהסוכן כותב לקובץ.":"נשמר.");drawOpps();oppCard(o.id)}
     catch(e){$("ferr").textContent="השמירה נכשלה: "+(e.message||e);$("fsave").disabled=false}
   };
 }
@@ -1682,8 +1770,8 @@ async function oppNewSave(){   // 21.12 12:26 (D-017): the agent checks all of t
       $("of_found").scrollIntoView({block:"center"});return}}
   $("fsave").disabled=true;
   try{await putRequest({...baseReq("opp-new","O-new"),fields,stage:st,...(reason?{reason}:{}),...(rnote?{reasonNote:rnote}:{}),...(meet?{meeting:meet}:{}),...(tzv?{tz:tzv}:{}),...(note?{note}:{})});
-    toast("ההזדמנות החדשה נשמרה. היא מופיעה בראש הטבלה כ\"ממתין\" עד שהסוכן יוסיף אותה לקובץ, תוך כדקה.");
-    $("drawer").classList.remove("open");if(OQ){OQ="";$("oSearch").value=""}OSEL=null;oFree();drawOpps();$("oTableCard").scrollIntoView({behavior:"smooth",block:"start"})}
+    toast(`ההזדמנות נשמרה ומופיעה בטבלה, בשלב "${st}".`);
+    $("drawer").classList.remove("open");if(OQ){OQ="";$("oSearch").value=""}OSEL=null;oFree();drawOpps();const row=[...$("oTbl").querySelectorAll("tr[data-id]")].filter(r=>r.dataset.id.startsWith("O-new~")).pop();if(row){row.classList.add("ojust");setTimeout(()=>row.classList.remove("ojust"),8000);row.scrollIntoView({behavior:"smooth",block:"center"})}}
   catch(e){err("השמירה נכשלה: "+(e.message||e));$("fsave").disabled=false}
 }
 
@@ -1702,7 +1790,7 @@ function oppLost(o){   // 20.12 12:43: a reason first; then the row leaves the f
     if(is&&reason===o.lostWhy&&lnote===lostNote(o)){$("ferr").textContent="לא שונה כלום";return}
     $("fsave").disabled=true;
     try{await putRequest({...baseReq("opp-lost",o.id),reason,...(lnote?{reasonNote:lnote}:{})});
-      toast(is?"נשמר כבקשה. הסיבה תתעדכן בקובץ תוך כדקה. המסך יתעדכן לבד.":"נשמר כבקשה. ההזדמנות תעבור להפסד בקובץ תוך כדקה. המסך יתעדכן לבד.");drawOpps();oppCard(o.id)}
+      toast(is?"הסיבה נשמרה.":"נשמר. ההזדמנות עברה להפסד.");drawOpps();oppCard(o.id)}
     catch(e){$("ferr").textContent="השמירה נכשלה: "+(e.message||e);$("fsave").disabled=false}
   };
 }
@@ -1720,7 +1808,7 @@ function oShow(f){   // a stage or a whole funnel ("build|"); the same again, or
 function oApply(){   // which rows show: the chosen stage or tile, then the column filters. Their lists count what the rest leaves, like the leads table
   const hit=(v,s)=>s.endsWith("|")?v.startsWith(s):v===s, v=$("oppsView"), tile=OSEL&&OSEL.startsWith("o:")?OFILT[OSEL.slice(2)]:null;
   const rows=[...$("oTbl").querySelectorAll("tbody tr")].map(r=>{const lostRow=r.classList.contains("olost");
-    return {r,view:OSEL?(tile?tile.ids.has(r.dataset.id):hit(r.dataset.f,OSEL)):!lostRow||!!OQ,cnt:!r.classList.contains("onew")&&(!lostRow||!!tile),fn:r.dataset.fn,st:r.dataset.st}});
+    return {r,view:OSEL?(tile?tile.ids.has(r.dataset.id):hit(r.dataset.f,OSEL)):!lostRow||!!OQ,cnt:!lostRow||!!tile,fn:r.dataset.fn,st:r.dataset.st}});
   const okF=x=>!S.ofsel||S.ofsel.has(x.fn), okS=x=>!S.osel||S.osel.has(x.st), viewed=rows.filter(x=>x.view);
   const opts=(xs,get,order,sel)=>[...new Set([...order,...xs.map(get)])].filter(Boolean).map(k=>[k,xs.filter(x=>get(x)===k).length]).filter(x=>x[1]||(sel&&sel.has(x[0])));
   CF_OPTS.oFunnel=opts(viewed.filter(okS),x=>x.fn,OPP_BOXES.map(f=>f.name),S.ofsel);
@@ -1757,26 +1845,27 @@ async function show(v,back){const on=v==="opps";
   if(VIEW!==v){if(!back)HIST.push(VIEW);$("drawer").classList.remove("open");scrollTo(0,0)}   // a card from one tab does not stay open over the other
   setView(v);try{sessionStorage.setItem("leads.view",v)}catch(_){}
   if(v==="leads")draw();if(v==="home"){drawHome();await needOpps()}
-  if(on&&!OPPS){try{OPPS=await loadOpps();drawOpps()}catch(e){$("oSub").textContent="לא הצלחתי לטעון את לשונית ההזדמנויות: "+(e.message||e)}}
+  if(on&&!OPPS){try{await takeOpps();drawOpps()}catch(e){$("oSub").textContent="לא הצלחתי לטעון את לשונית ההזדמנויות: "+(e.message||e)}}
 }
 document.querySelectorAll("#vtabs [data-v]").forEach(b=>b.onclick=()=>show(b.dataset.v));
 $("vback").onclick=()=>{if(HIST.length)show(HIST.pop(),true)};
-async function reloadOpps(){if(!CAN_OPPS||VIEW==="leads")return;try{OPPS=await loadOpps();drawOpps()}catch(e){$("oSub").textContent="רענון ההזדמנויות נכשל: "+(e.message||e)}}
+async function reloadOpps(){if(!CAN_OPPS||(VIEW==="leads"&&!HELD.some(isO)))return;try{await takeOpps();drawOpps()}catch(e){$("oSub").textContent="רענון ההזדמנויות נכשל: "+(e.message||e)}}
 function gate(msg,err){$("gateMsg").textContent=msg||"כדי לראות את הלידים צריך להתחבר עם חשבון ה-Microsoft של החברה.";$("gateErr").textContent=err||"";$("login").style.display=msalApp?"":"none";$("gate").classList.add("show")}
 /* 29/12/2026 (יעל): export to Excel or PDF. Reads only what is already on the page; opportunities only for who sees that tab */
 $("export").onclick=async()=>{await needOpps();const opps=document.body.classList.contains("v-opps");
   XP.open({title:"לידים והזדמנויות",first:opps?"opps":VIEW==="home"?"leads":"shown",asof:$("upd").textContent||fd(TODAY),warn:"יש בקובץ שמות וטלפונים של לקוחות.",
-    sets:exportSets({leads:LEADS,shown:base().filter(focusFilter).filter(cfOk),opps:CAN_OPPS?OPPS:null,rem:nextRem,ymd:msYmd})})};
+    sets:exportSets({leads:LEADS.map(idOut),shown:base().filter(focusFilter).filter(cfOk).map(idOut),opps:CAN_OPPS&&OPPS?OPPS.map(idOut):null,rem:nextRem,ymd:msYmd})})};
 async function reload(){
   document.body.classList.add("busy");
   if(!reload.view){reload.view=true;const w=/^#L-\d{4}$/.test(location.hash)?"leads":savedView();document.body.classList.toggle("no-opps",!CAN_OPPS);$("tabOpps").hidden=!CAN_OPPS;setView(w==="opps"&&!CAN_OPPS?"home":w)}   // reloadOpps below fills it
   try{TODAY=(()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime()})();
-      [LEADS,REMS_FILE]=await Promise.all([loadLeads(),loadReminders(),loadPending()]);await mergeRems();fillSources();stamp();editState();$("export").disabled=false;$("gate").classList.remove("show");draw();pendBar();watchPending();
+      const was=heldKey();[FILE_LEADS,REMS_FILE]=await Promise.all([loadLeads(),loadReminders(),loadPending()]);const left=settle(h=>!isO(h));putLeads();await mergeRems();fillSources();stamp();editState();$("export").disabled=false;$("gate").classList.remove("show");draw();pendBar();
       const h=location.hash.match(/^#(L-\d{4})$/);if(h&&!reload.opened){reload.opened=true;if(!document.body.classList.contains("v-opps"))card(h[1])}
-      if(CAN_OPPS){if(OPPS)OPPS=null;await reloadOpps();pendBar()}
+      if(CAN_OPPS){OPPS=FILE_OPPS=null;await reloadOpps();if(FILE_OPPS)left.push(...settle(isO));putOpps();if(OPPS)drawOpps();pendBar()}
+      if(left.length||heldKey()!==was)cardAgain(left);
       const ho=location.hash.match(/^#(O-\d{4})$/);if(ho&&CAN_OPPS&&!reload.openedO){reload.openedO=true;await showOpps(true);oppCard(ho[1])}}   // the reminder mail's link
   catch(e){if(!LEADS.length)gate("לא הצלחתי לטעון את הקובץ.",String(e.message||e));else $("upd").textContent="רענון נכשל: "+(e.message||e)}
-  finally{document.body.classList.remove("busy")}
+  finally{document.body.classList.remove("busy");if(LEADS.length)watchPending()}
 }
 $("login").onclick=()=>msalApp.loginRedirect({scopes:C.scopes});
 (async()=>{
