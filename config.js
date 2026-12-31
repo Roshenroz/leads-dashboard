@@ -24,10 +24,11 @@ window.LEADS_CONFIG = {
   // The agent opens the opportunity only after the grace period, and today only after her approval.
   odooMove: { everyone: true, usersSha256: [], graceMinutes: 5 },
   // D-014 (אביטל 10.12 11:18): "מחיקת ליד" moves the lead to the "לידים שנמחקו" tab after a 5-minute cancel window.
-  // Only אביטל, דלית and מיטל (14.12) (SHA-256 of the lower-case sign-in, the same hashes as in reminders.people). The agent checks it too.
+  // Only אביטל, דלית, מיטל (14.12) and יעל (31.12, she manages the dashboard from now on) (SHA-256 of the lower-case sign-in, the same hashes as in reminders.people). The agent checks it too.
   deleteLead: { usersSha256: ["85b10da97ff14e227337f8e8f93ae9f6328d44d2a10691ebb7f08359b50350d1",
                               "1ce6de52d64fdc445441c4c5a08b2f0e4394461106333f6f76cc587be0e93454",
-                              "735f2fd846f176c12d383f73eb73eb5e5991f784ca9aed75e97ed260224b4f0d"], graceMinutes: 5 },
+                              "735f2fd846f176c12d383f73eb73eb5e5991f784ca9aed75e97ed260224b4f0d",
+                              "ccdd2248bbe266d4468d4cb1156f09ee46e3d0a3394fabf062d3d3a765b8c73a"], graceMinutes: 5 },
   // D-018 (אביטל 14.12 12:18): the "לידים קרים" row was shown only to her while she tried it. 20.12 08:53: shown to everyone.
   // usersSha256 (SHA-256 of the lower-case sign-in) is for limiting it again.
   coldLeads: { everyone: true, usersSha256: ["85b10da97ff14e227337f8e8f93ae9f6328d44d2a10691ebb7f08359b50350d1"] },
