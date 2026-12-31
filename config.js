@@ -7,8 +7,8 @@ window.LEADS_CONFIG = {
   redirectUri: "https://roshenroz.github.io/leads-dashboard/",
   scopes: ["User.Read", "Files.ReadWrite.All"],
   // "מעקב לידים- שיווק.xlsx"
-  driveId: "b!aRb-rAG-Zkqm4xhPuOy1mGHlvAKVw1hJuj0CzrQDQrtX-xX0BpxBRb4cNtFjHVEl",
-  itemId: "01WVZSGPSFMM2JF7U2E5B3JM2E6OGWDEI5",
+  driveId: "b!qP_ZVmLkL0ye5-0tabv7WLm_zJhIo9ZOgjWdiPkfKSZ4VuT0ScnmQavyLtw8bmVu",
+  itemId: "01XL42YJUOXGDLZU37TJBIZPGRQOEGCUPM",
   mainSheet: "מעקב לידים",
   notesSheet: "יומן הערות",
   autoRefreshMinutes: 15,
@@ -16,9 +16,9 @@ window.LEADS_CONFIG = {
   // "אחר" also asks for a short text: M stays "אחר" and the text goes to the activity log.
   // 07.12 (אביטל): + "בחר קבלן אחר", "החליט לא לבנות" (before "אחר", which stays last).
   notRelevantReasons: ["מיקום", "מחיר", "שלב בתהליך", "בחר קבלן אחר", "החליט לא לבנות", "אחר"],
-  // D-003 (01.12): the request queue, team@'s OneDrive → "דשבורדים/בקשות עדכון" (same drive as the file).
+  // D-003 (01.12): the request queue, "דשבורדים/לידים/בקשות עדכון" in RoshDocs since 31.12 (D-037; same drive as the file).
   // "שמור" writes one small JSON file there; only the agent writes to the workbook.
-  requestsFolderId: "01WVZSGPRZTWB3NU67S5EY7Z2J7ODGHPHE",
+  requestsFolderId: "01XL42YJXHLDEPWWMXG5E2Y3RAMHX2ITL5",
   // "העבר לאודו" (D-004 / odoo-sales-agent D-018). אביטל 06.12 09:17: shown to everyone who can edit in the dashboard
   // (write access to the request folder). usersSha256 (SHA-256 of the lower-case sign-in) is for limiting it again.
   // The agent opens the opportunity only after the grace period, and today only after her approval.
