@@ -57,7 +57,7 @@ window.LEADS_CONFIG = {
     sheet: "תזכורות",
     emailTime: "07:30",
     people: [
-      { name: "אביטל", sha: "85b10da97ff14e227337f8e8f93ae9f6328d44d2a10691ebb7f08359b50350d1" },
+      { name: "צוות רושנרוז", sha: "85b10da97ff14e227337f8e8f93ae9f6328d44d2a10691ebb7f08359b50350d1" },
       { name: "יעל אוחנה דניאל", sha: "ccdd2248bbe266d4468d4cb1156f09ee46e3d0a3394fabf062d3d3a765b8c73a" },
       { name: "מיטל מילברג", sha: "735f2fd846f176c12d383f73eb73eb5e5991f784ca9aed75e97ed260224b4f0d" },
       { name: "דלית מילברג", sha: "1ce6de52d64fdc445441c4c5a08b2f0e4394461106333f6f76cc587be0e93454" },
