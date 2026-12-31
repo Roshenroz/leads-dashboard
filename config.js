@@ -40,7 +40,8 @@ window.LEADS_CONFIG = {
                                  "6c9209893e837d2dd189ba549d6c917171292e92ee41f0f1c96ffe912fbe4d10",
                                  "1ce6de52d64fdc445441c4c5a08b2f0e4394461106333f6f76cc587be0e93454",
                                  "735f2fd846f176c12d383f73eb73eb5e5991f784ca9aed75e97ed260224b4f0d",
-                                 "42e7df5f4701212c806b37ecab978b49f91bb784e15a8d0f871848110f33e4cd"],   // 30.12 (יעל): + דנה, view only
+                                 "42e7df5f4701212c806b37ecab978b49f91bb784e15a8d0f871848110f33e4cd",   // 30.12 (יעל): + דנה, view only
+                                 "31216c5172fe18a85501c5a8027c18627ffdb8a8985ebd17de5783b5a0f2f96a"],   // 31.12 (יעל): + דבי, view only
                    editSha256: ["85b10da97ff14e227337f8e8f93ae9f6328d44d2a10691ebb7f08359b50350d1",
                                 "ccdd2248bbe266d4468d4cb1156f09ee46e3d0a3394fabf062d3d3a765b8c73a",
                                 "1ce6de52d64fdc445441c4c5a08b2f0e4394461106333f6f76cc587be0e93454"],
